@@ -2357,19 +2357,16 @@ async function adminCloseSeason() {
 
 async function adminResetData() {
   const group = AUTH.getGroup();
-  if (!confirm(`ACHTUNG: Alle Daten der Gruppe "${group?.name}" werden gelöscht. Wirklich?`)) return;
+  if (!confirm(`ACHTUNG: Alle Spieldaten der Gruppe "${group?.name}" werden gelöscht (Mitglieder, Tassen, Kasse, Welt, Weltraum). Chat und Umfragen bleiben. Wirklich?`)) return;
   if (!confirm('Wirklich sicher? Das kann nicht rückgängig gemacht werden!')) return;
   try {
-    const { createClient } = window.supabase;
-    const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    await sb.from('entries').delete().eq('group_id', group.id);
-    await sb.from('daily_stats').delete().eq('group_id', group.id);
-    await sb.from('seasons').delete().eq('group_id', group.id);
-    await sb.from('hall_of_fame').delete().eq('group_id', group.id);
-    await sb.from('group_treasury').delete().eq('group_id', group.id);
-    await sb.from('members').delete().eq('group_id', group.id);
+    const left = await DB.resetGroup();
+    if (left.length) {
+      alert(`Nicht vollständig zurückgesetzt.\n\nHier stehen noch Daten: ${left.join(', ')}.\n\nBitte in der Datenbank prüfen, bevor weitergespielt wird.`);
+      if (left.includes('members')) return; // Spieler sind noch da → angemeldet bleiben
+    }
     AUTH.clearAll();
-    showToast('Alle Daten zurückgesetzt', 'success');
+    if (!left.length) showToast('Alle Spieldaten zurückgesetzt', 'success');
     setTimeout(() => location.reload(), 1500);
   } catch (e) { showToast(e.message, 'error'); }
 }

@@ -392,6 +392,40 @@ const DB = (() => {
     };
   }
 
+  // ── Gruppe zurücksetzen (Admin) ──────────────────────────────────────────────
+  // ⚠️ supabase-js wirft bei .delete() NICHT: ein Fehler steht in `error`, und ein nicht
+  // erlaubtes Löschen meldet sogar Erfolg mit 0 Zeilen. Deshalb wird jede Tabelle
+  // danach nachgezählt. Vorher blieb so die Gruppenkasse stehen, und ihre Boni (bis
+  // 278 CC/Tag für ALLE) liefen nach dem Zurücksetzen ab der ersten Stunde weiter.
+  // Chat (messages) und Umfragen (survey_responses) bleiben bewusst erhalten.
+  // Reihenfolge: abhängige Tabellen zuerst, members zuletzt.
+  // Rückgabe: Liste der Tabellen, in denen noch etwas steht ([] = alles leer).
+  const RESET_TABLES = [
+    'world_buildings', 'world_investments', 'world_alliances', 'world_sabotage',
+    'world_producer_tracks', 'world_producer_investments',
+    'space_waves', 'space_help', 'space_trades', 'space_planets', 'space_clan',
+    'loans', 'entries', 'daily_stats', 'seasons', 'hall_of_fame', 'group_treasury', 'members',
+  ];
+  async function resetGroup() {
+    if (!_groupId) throw new Error('Keine Gruppe gewählt');
+    // Kasse zuerst auf null stellen — wirkt auch dann, wenn Löschen nicht erlaubt ist.
+    await _sb.from('group_treasury').upsert(
+      { group_id: _groupId, balance: 0, contributions: {}, unlocked_goals: {} }, { onConflict: 'group_id' });
+    const left = [];
+    for (const table of RESET_TABLES) {
+      const { error: delErr } = await _sb.from(table).delete().eq('group_id', _groupId);
+      if (delErr && ['42P01', 'PGRST205'].includes(delErr.code)) continue; // Tabelle gibt es nicht
+      const { data, error } = await _sb.from(table).select('*').eq('group_id', _groupId).limit(1);
+      if (error) { left.push(table); continue; }
+      const row = (data || [])[0];
+      if (!row) continue;
+      const emptyTreasury = table === 'group_treasury' && !(parseFloat(row.balance) > 0)
+        && !Object.keys(row.contributions || {}).length && !Object.keys(row.unlocked_goals || {}).length;
+      if (!emptyTreasury) left.push(table);
+    }
+    return left;
+  }
+
   // ── User registrieren ────────────────────────────────────────────────────────
   async function registerUser(name) {
     const { data: existing } = await _sb.from('members').select('id')
@@ -521,22 +555,45 @@ const DB = (() => {
     const groupPerDay = (await _fetchGroupPerks()).perDay || 0; // Gruppenkasse-Passiv für alle
     const passiveInvestDay = (typeof worldPassivePerDay === 'function') ? worldPassivePerDay(member, byCountry) : 0; // 🏦 Stille Anlage
     const perDay = researchPerDay + buildingPerDay + worldPerDay + worldBldPerDay + tradeBonus.day + groupPerDay + passiveInvestDay;
-    if (perDay <= 0) return { earned: 0, tradeBonusDay: 0 };
+    const nothing = { earned: 0, tradeBonusDay: 0 };
 
-    const cosm = member.cosmetics || {};
-    const lastClaim = cosm.lastPassiveClaim ? new Date(cosm.lastPassiveClaim) : new Date(member.joinDate || today());
-    const hoursDiff = (Date.now() - lastClaim.getTime()) / (1000 * 60 * 60);
-    if (hoursDiff < 1) return { earned: 0, tradeBonusDay: 0 }; // Max einmal pro Stunde
+    // cosmetics FRISCH lesen: `member` kann aus addCups stammen und älter sein als der
+    // letzte Claim eines zweiten Geräts — dann würde dieselbe Zeit doppelt bezahlt.
+    const { data: freshM, error: freshErr } = await _sb.from('members').select('cosmetics').eq('id', memberId).single();
+    if (freshErr || !freshM) return nothing;
+    const cosm = freshM.cosmetics || {};
+    const last = cosm.lastPassiveClaim || null;
+    const hoursDiff = last ? (Date.now() - new Date(last).getTime()) / (1000 * 60 * 60) : 0;
+    if (last && hoursDiff < 1) return nothing; // Max einmal pro Stunde
+
+    // Uhr stellen — nur wenn sie seit dem Lesen niemand anders gestellt hat (true = geschafft).
+    const setClock = async (from, to) => {
+      const q = _sb.from('members').update({ cosmetics: { ...cosm, lastPassiveClaim: to } }).eq('id', memberId);
+      const { data, error } = await (from ? q.eq('cosmetics->>lastPassiveClaim', from)
+                                          : q.is('cosmetics->>lastPassiveClaim', null)).select('id');
+      return !error && !!data && data.length > 0;
+    };
+    const nowIso = new Date().toISOString();
+
+    // Die Uhr startet beim ERSTEN Kontakt und läuft mit, solange es noch kein Passiv-
+    // Einkommen gibt. Vorher zählte die Zeit ab Beitritt: Wer nach 10 Tagen seine erste
+    // Tages-Forschung kaufte, bekam diese 10 Tage (bis 14) sofort rückwirkend ausgezahlt.
+    if (!last || perDay <= 0) { await setClock(last, nowIso); return nothing; }
 
     const earned  = Math.round(perDay * (hoursDiff / 24) * 100) / 100;
     let capped    = Math.min(earned, perDay * 14); // Max 14 Tages-Passiv auf einmal (deckt Urlaub/längere Abwesenheit ab)
     // 🧠 CIQ Kaffeekartell (Selbst-Buff, 1h): alle eigenen CC-Einnahmen verdoppelt (auch Passiv).
     if (typeof ciqKartellMult === 'function') capped = Math.round(capped * ciqKartellMult(_cosmP) * 100) / 100;
-    if (capped < 0.01) return { earned: 0, tradeBonusDay: 0 };
+    if (capped < 0.01) return nothing;
 
-    await _sb.rpc('add_coins', { p_member_id: memberId, p_amount: capped });
-    const newCosmetics = { ...cosm, lastPassiveClaim: new Date().toISOString() };
-    await _sb.from('members').update({ cosmetics: newCosmetics }).eq('id', memberId);
+    // Erst die Uhr, dann das Geld: von zwei gleichzeitigen Geräten gewinnt genau eines.
+    if (!(await setClock(last, nowIso))) return nothing;
+    const { error: payErr } = await _sb.rpc('add_coins', { p_member_id: memberId, p_amount: capped });
+    if (payErr) {
+      console.error('Passiv-Gutschrift fehlgeschlagen:', payErr.message);
+      await setClock(nowIso, last); // Zeit zurückgeben, nächster Versuch zahlt sie aus
+      return nothing;
+    }
     return { earned: capped, tradeBonusDay: tradeBonus.day };
   }
 
@@ -3409,7 +3466,7 @@ const DB = (() => {
     spendCoins, fetchTreasury, contributeToTreasury, syncTreasuryGoals,
     applyDailyLevy, checkWeeklyChallenge,
     purchaseResearchItem, saveCosmetics, buyCiqPerk, applyCiqAttack, fetchMemberMapData,
-    updateMapData, addCoins, appendTodayLog, appendTodayLogFresh, dayStats, weekStats, claimPassive, recordSalarySnapshot, recordSalarySnapshotsAll,
+    resetGroup, updateMapData, addCoins, appendTodayLog, appendTodayLogFresh, dayStats, weekStats, claimPassive, recordSalarySnapshot, recordSalarySnapshotsAll,
     saveDungeonData, dungeonFight, buyKriegerItem, repairArmor, buyKriegerPotion, sellKriegerPotion, buyKriegerCompanion, buyKriegerMount,
     payBaristaBartGroup, addPenaltyToTreasury, payEigeneTasseGroup,
     claimLoginBonus, claimDailyTask,
