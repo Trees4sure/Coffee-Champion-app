@@ -3,8 +3,21 @@ const DB = (() => {
   let _sb = null;
   let _groupId = null;
 
-  function init() {
-    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Der Geräteschlüssel aus der Anmeldung geht bei jeder Anfrage mit.
+  function init(token) {
+    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+      token ? { global: { headers: { 'x-group-token': token } } } : undefined);
+  }
+  // Funktion gibt es in dieser Datenbank (noch) nicht
+  const _rpcMissing = e => !!e && ['PGRST202', '42883'].includes(e.code);
+
+  // 'ok' | 'passwort' (muss angemeldet werden) | 'spaeter' (sollte, geht aber noch ohne)
+  async function checkAccess() {
+    const { data, error } = await _sb.rpc('zugang_pruefen');
+    if (_rpcMissing(error)) return 'ok';
+    if (error) throw new Error(error.message);
+    if (data && data.gruppe && data.gruppe === _groupId) return 'ok';
+    return data && data.pflicht ? 'passwort' : 'spaeter';
   }
 
   function setGroup(id) { _groupId = id; }
@@ -344,25 +357,33 @@ const DB = (() => {
   // ── Gruppe erstellen ─────────────────────────────────────────────────────────
   async function createGroup(name, password) {
     const hash = await hashPassword(password);
-    const { data, error } = await _sb.from('groups')
-      .insert({ name: name.trim(), password_hash: hash })
-      .select('id, name').single();
+    let { data, error } = await _sb.rpc('create_group', { p_name: name.trim(), p_hash: hash });
+    if (_rpcMissing(error)) ({ data, error } = await _sb.from('groups')
+      .insert({ name: name.trim(), password_hash: hash }).select('id, name').single());
     if (error) {
       if (error.code === '23505') throw new Error('Gruppenname bereits vergeben');
       throw new Error(error.message);
     }
-    _groupId = data.id;
-    return data;
+    return _enterGroup(data);
   }
 
   // ── Gruppe beitreten ─────────────────────────────────────────────────────────
   async function joinGroup(name, password) {
     const hash = await hashPassword(password);
-    const { data, error } = await _sb.rpc('check_group_password', { p_name: name.trim(), p_hash: hash });
+    let { data, error } = await _sb.rpc('login_group', { p_name: name.trim(), p_hash: hash });
+    if (_rpcMissing(error)) {
+      ({ data, error } = await _sb.rpc('check_group_password', { p_name: name.trim(), p_hash: hash }));
+      data = (data || [])[0];
+    }
     if (error) throw new Error(error.message);
-    if (!data || data.length === 0) throw new Error('Falscher Gruppenname oder Passwort');
-    _groupId = data[0].id;
-    return { id: data[0].id, name: data[0].name };
+    if (!data) throw new Error('Falscher Gruppenname oder Passwort');
+    return _enterGroup(data);
+  }
+
+  function _enterGroup(g) {
+    _groupId = g.id;
+    if (g.token) init(g.token);
+    return { id: g.id, name: g.name, token: g.token };
   }
 
   // ── Daten laden ──────────────────────────────────────────────────────────────
@@ -390,6 +411,20 @@ const DB = (() => {
       treasury: tr.data || { balance: 0, contributions: {}, unlocked_goals: {} },
       entries: []
     };
+  }
+
+  // ── Gruppe zurücksetzen (Admin) ──────────────────────────────────────────────
+  // Läuft komplett in der Datenbank (alles oder nichts). Früher löschte die App Tabelle
+  // für Tabelle; wo das nicht erlaubt war, blieb der Stand still stehen, etwa die
+  // Gruppenkasse mit ihren Boni. Chat und Umfragen bleiben bewusst erhalten.
+  async function resetGroup(memberId, password) {
+    const { data, error } = await _sb.rpc('reset_group',
+      { p_group_id: _groupId, p_hash: await hashPassword(password), p_member_id: memberId });
+    if (_rpcMissing(error)) throw new Error('Zurücksetzen ist in der Datenbank noch nicht eingerichtet. Es wurde nichts gelöscht.');
+    if (error) throw new Error(error.message);
+    if (data && data.ok) return data.geloescht;
+    throw new Error({ wrong_password: 'Falsches Gruppenpasswort', not_admin: 'Nur der Admin kann zurücksetzen' }[data && data.error]
+      || 'Zurücksetzen fehlgeschlagen');
   }
 
   // ── User registrieren ────────────────────────────────────────────────────────
@@ -521,22 +556,45 @@ const DB = (() => {
     const groupPerDay = (await _fetchGroupPerks()).perDay || 0; // Gruppenkasse-Passiv für alle
     const passiveInvestDay = (typeof worldPassivePerDay === 'function') ? worldPassivePerDay(member, byCountry) : 0; // 🏦 Stille Anlage
     const perDay = researchPerDay + buildingPerDay + worldPerDay + worldBldPerDay + tradeBonus.day + groupPerDay + passiveInvestDay;
-    if (perDay <= 0) return { earned: 0, tradeBonusDay: 0 };
+    const nothing = { earned: 0, tradeBonusDay: 0 };
 
-    const cosm = member.cosmetics || {};
-    const lastClaim = cosm.lastPassiveClaim ? new Date(cosm.lastPassiveClaim) : new Date(member.joinDate || today());
-    const hoursDiff = (Date.now() - lastClaim.getTime()) / (1000 * 60 * 60);
-    if (hoursDiff < 1) return { earned: 0, tradeBonusDay: 0 }; // Max einmal pro Stunde
+    // cosmetics FRISCH lesen: `member` kann aus addCups stammen und älter sein als der
+    // letzte Claim eines zweiten Geräts — dann würde dieselbe Zeit doppelt bezahlt.
+    const { data: freshM, error: freshErr } = await _sb.from('members').select('cosmetics').eq('id', memberId).single();
+    if (freshErr || !freshM) return nothing;
+    const cosm = freshM.cosmetics || {};
+    const last = cosm.lastPassiveClaim || null;
+    const hoursDiff = last ? (Date.now() - new Date(last).getTime()) / (1000 * 60 * 60) : 0;
+    if (last && hoursDiff < 1) return nothing; // Max einmal pro Stunde
+
+    // Uhr stellen — nur wenn sie seit dem Lesen niemand anders gestellt hat (true = geschafft).
+    const setClock = async (from, to) => {
+      const q = _sb.from('members').update({ cosmetics: { ...cosm, lastPassiveClaim: to } }).eq('id', memberId);
+      const { data, error } = await (from ? q.eq('cosmetics->>lastPassiveClaim', from)
+                                          : q.is('cosmetics->>lastPassiveClaim', null)).select('id');
+      return !error && !!data && data.length > 0;
+    };
+    const nowIso = new Date().toISOString();
+
+    // Die Uhr startet beim ERSTEN Kontakt und läuft mit, solange es noch kein Passiv-
+    // Einkommen gibt. Vorher zählte die Zeit ab Beitritt: Wer nach 10 Tagen seine erste
+    // Tages-Forschung kaufte, bekam diese 10 Tage (bis 14) sofort rückwirkend ausgezahlt.
+    if (!last || perDay <= 0) { await setClock(last, nowIso); return nothing; }
 
     const earned  = Math.round(perDay * (hoursDiff / 24) * 100) / 100;
     let capped    = Math.min(earned, perDay * 14); // Max 14 Tages-Passiv auf einmal (deckt Urlaub/längere Abwesenheit ab)
     // 🧠 CIQ Kaffeekartell (Selbst-Buff, 1h): alle eigenen CC-Einnahmen verdoppelt (auch Passiv).
     if (typeof ciqKartellMult === 'function') capped = Math.round(capped * ciqKartellMult(_cosmP) * 100) / 100;
-    if (capped < 0.01) return { earned: 0, tradeBonusDay: 0 };
+    if (capped < 0.01) return nothing;
 
-    await _sb.rpc('add_coins', { p_member_id: memberId, p_amount: capped });
-    const newCosmetics = { ...cosm, lastPassiveClaim: new Date().toISOString() };
-    await _sb.from('members').update({ cosmetics: newCosmetics }).eq('id', memberId);
+    // Erst die Uhr, dann das Geld: von zwei gleichzeitigen Geräten gewinnt genau eines.
+    if (!(await setClock(last, nowIso))) return nothing;
+    const { error: payErr } = await _sb.rpc('add_coins', { p_member_id: memberId, p_amount: capped });
+    if (payErr) {
+      console.error('Passiv-Gutschrift fehlgeschlagen:', payErr.message);
+      await setClock(nowIso, last); // Zeit zurückgeben, nächster Versuch zahlt sie aus
+      return nothing;
+    }
     return { earned: capped, tradeBonusDay: tradeBonus.day };
   }
 
@@ -3398,7 +3456,7 @@ const DB = (() => {
   }
 
   return {
-    init, setGroup, createGroup, joinGroup,
+    init, setGroup, checkAccess, createGroup, joinGroup,
     fetchData, registerUser, addCups, closeSeason, autoCloseSeasonIfDue,
     getTitle, getSeasonId, getSeasonName, calcStreak,
     getLeaderboard, getDailyStats, getSeasons,
@@ -3409,7 +3467,7 @@ const DB = (() => {
     spendCoins, fetchTreasury, contributeToTreasury, syncTreasuryGoals,
     applyDailyLevy, checkWeeklyChallenge,
     purchaseResearchItem, saveCosmetics, buyCiqPerk, applyCiqAttack, fetchMemberMapData,
-    updateMapData, addCoins, appendTodayLog, appendTodayLogFresh, dayStats, weekStats, claimPassive, recordSalarySnapshot, recordSalarySnapshotsAll,
+    resetGroup, updateMapData, addCoins, appendTodayLog, appendTodayLogFresh, dayStats, weekStats, claimPassive, recordSalarySnapshot, recordSalarySnapshotsAll,
     saveDungeonData, dungeonFight, buyKriegerItem, repairArmor, buyKriegerPotion, sellKriegerPotion, buyKriegerCompanion, buyKriegerMount,
     payBaristaBartGroup, addPenaltyToTreasury, payEigeneTasseGroup,
     claimLoginBonus, claimDailyTask,
