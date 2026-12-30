@@ -326,7 +326,7 @@ function _cafeKasseBar(member, st) {
   const coins = member.coins || 0;
   return `<div class="cc-cafe-kasse">
     <div class="cc-cafe-kasse-main">
-      <span class="cc-cafe-kasse-lbl">🏦 Café-Kasse</span>
+      <span class="cc-cafe-kasse-lbl">${ccIcon("hall")} Café-Kasse</span>
       <span class="cc-cafe-kasse-val">${_cFmt(st.kasse)} CC</span>
     </div>
     <div class="cc-cafe-deposit">
@@ -412,16 +412,16 @@ function _cafeRenderBetrieb(member, st, b) {
     ${_cafeLevelBar(st)}
 
     <div class="cc-cafe-statbar">
-      <div class="cc-cafe-stat"><span class="l">⭐ Ruf</span><span class="n">${Math.round(st.ruf)}%</span></div>
-      <div class="cc-cafe-stat"><span class="l">❤️ Zufriedenheit</span><span class="n">${Math.round(m.zufr/1.4*100)}%</span></div>
-      <div class="cc-cafe-stat"><span class="l">💰 Gewinn/Tag</span><span class="n ${nettoCls}">${m.netto>=0?'+':''}${_cFmt(m.netto)}</span></div>
-      <div class="cc-cafe-stat"><span class="l">📊 Auslastung</span><span class="n">${m.auslastung}%</span></div>
+      <div class="cc-cafe-stat"><span class="l">${ccIcon("star")} Ruf</span><span class="n">${Math.round(st.ruf)}%</span></div>
+      <div class="cc-cafe-stat"><span class="l">${ccIcon("heart")} Zufriedenheit</span><span class="n">${Math.round(m.zufr/1.4*100)}%</span></div>
+      <div class="cc-cafe-stat"><span class="l">${ccIcon("bean")} Gewinn/Tag</span><span class="n ${nettoCls}">${m.netto>=0?'+':''}${_cFmt(m.netto)}</span></div>
+      <div class="cc-cafe-stat"><span class="l">${ccIcon("bars")} Auslastung</span><span class="n">${m.auslastung}%</span></div>
     </div>
 
     ${_cafeTasksPanel(member, st, b, m)}
 
     <div class="cc-cafe-guv">
-      <div class="cc-cafe-guv-head">🏦 Filiale — ${_cEsc(b.name)} <span class="cc-cafe-kassepill">Kasse: ${_cFmt(st.kasse)} CC</span></div>
+      <div class="cc-cafe-guv-head">${ccIcon("hall")} Filiale — ${_cEsc(b.name)} <span class="cc-cafe-kassepill">Kasse: ${_cFmt(st.kasse)} CC</span></div>
       <div class="cc-cafe-guv-grid">
         <div class="cc-cafe-kpi"><span class="k">Umsatz/Tag</span><span class="v">${_cFmt(m.umsatz)} CC</span></div>
         <div class="cc-cafe-kpi"><span class="k">Miete</span><span class="v neg">−${_cFmt(m.miete)}</span></div>
@@ -467,7 +467,7 @@ function _cafeRenderBetrieb(member, st, b) {
 function _cafeLevelBar(st) {
   const li = cafeLevelInfo(st.lifetime.umsatz);
   return `<div class="cc-cafe-levelbar">
-    <div class="cc-cafe-levelmain"><span class="cc-cafe-levelno">☕ Café-Level ${li.level}</span>
+    <div class="cc-cafe-levelmain"><span class="cc-cafe-levelno">${ccIcon("cup")} Café-Level ${li.level}</span>
       <span class="cc-cafe-levelxp">${_cFmt(li.into)} / ${_cFmt(li.span)} XP</span></div>
     <div class="cc-cafe-levelprog"><span style="width:${li.pct}%"></span></div>
   </div>`;
@@ -479,7 +479,7 @@ function _cafeTasksPanel(member, st, b, m) {
       : t.done ? `<button class="cc-task-claim" data-cafe-task="${t.id}" data-reward="${t.reward}">+${t.reward} CC abholen</button>`
       : `<span class="cc-task-prog">${_cFmt(Math.min(t.cur,t.target))}/${_cFmt(t.target)}${t.unit}</span>`;
     return `<div class="cc-task ${t.claimed?'is-claimed':t.done?'is-done':''}">
-      <span class="cc-task-ic">${t.icon}</span>
+      <span class="cc-task-ic">${ccIcon(({ruf:'star',zufr:'heart',gewinn:'bean',auslast:'bars',gaeste:'profile',kasse:'hall'})[t.id] || 'check')}</span>
       <div class="cc-task-body">
         <div class="cc-task-lbl">${_cEsc(t.label)}</div>
         <div class="cc-task-bar"><span style="width:${t.pct}%"></span></div>
@@ -488,7 +488,7 @@ function _cafeTasksPanel(member, st, b, m) {
     </div>`;
   }).join('');
   return `<div class="cc-cafe-tasks">
-    <div class="cc-cafe-tasks-head">📋 Tägliche Aufgaben</div>
+    <div class="cc-cafe-tasks-head">${ccIcon("aim")} Tägliche Aufgaben</div>
     ${rows}
   </div>`;
 }
@@ -510,7 +510,7 @@ function _cafeRezeptePanel(member, st, b) {
     </div>`;
   }).join('');
   return `<div class="cc-cafe-rezepte">
-    <div class="cc-cafe-rezepte-head">📖 Rezepte — freischaltbare Getränke (aus der Café-Kasse)</div>
+    <div class="cc-cafe-rezepte-head">${ccIcon("map")} Rezepte — freischaltbare Getränke (aus der Café-Kasse)</div>
     <div class="cc-rez-grid">${cards}</div>
   </div>`;
 }

@@ -725,6 +725,8 @@ function karteExploreTile(tx, ty, mapData, worldSeed, opts) {
 
 // ── Canvas-Rendering ──────────────────────────────────────────────────────────
 function karteRender(canvas, mapData, worldSeed, vpX, vpY, research) {
+  const art = CCScene.load(canvas, ['buildings'], () =>
+    karteRender(canvas, mapData, worldSeed, vpX, vpY, research));
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
@@ -927,11 +929,13 @@ function karteRender(canvas, mapData, worldSeed, vpX, vpY, research) {
     ctx.strokeStyle = building ? 'rgba(212,175,55,0.35)' : 'rgba(212,175,55,0.6)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(bpx + 1, bpy + 1, wPx - 2, hPx - 2);
-    // Emoji mittig, skaliert mit Footprint
-    const fs = Math.floor(Math.min(wPx, hPx) * 0.7);
-    ctx.font = `${fs}px sans-serif`;
-    ctx.fillStyle = '#fff';
-    ctx.fillText(building ? '🚧' : def.emoji, bpx + wPx / 2, bpy + hPx / 2);
+    const size = Math.min(wPx, hPx);
+    const x = bpx + wPx / 2, y = bpy + hPx / 2;
+    if (!CCArt.drawBuilding(ctx, art.buildings, building ? 'baustelle' : def.key, x, y, size)) {
+      ctx.font = `${Math.floor(size * .7)}px sans-serif`;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(building ? '🚧' : def.emoji, x, y);
+    }
     // Resttage bei Baustelle
     if (building) {
       const rem = karteBuildRemaining(b.completesAt, nowTs);

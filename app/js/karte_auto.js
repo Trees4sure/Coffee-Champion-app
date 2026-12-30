@@ -526,19 +526,19 @@ function karteAutoMountControls() {
 
   if (_karteAutoRunning) {
     wrap.innerHTML = `
-      <div style="font-weight:700">🥾 Unterwegs …</div>
+      <div style="font-weight:700">${CCArt.picture("feet")} Unterwegs …</div>
       <div id="karte-auto-progress" style="font-size:12px;margin-top:4px">👣 0 Felder</div>
       <button class="cc-karte-popup-close" id="karte-auto-stop" style="width:100%;margin-top:8px">⏹ Anhalten</button>`;
   } else {
     const ok = left >= KARTE_AUTO_MIN_STEPS;
     wrap.innerHTML = `
-      <div style="font-weight:700">🥾 Auto-Wanderung</div>
+      <div style="font-weight:700">${CCArt.picture("feet")} Auto-Wanderung</div>
       <div style="font-size:11px;opacity:.7;margin-top:3px;line-height:1.4">
         Läuft den Tag allein ab, deckt Feld für Feld auf und sammelt alles ein.
         Am Ende gibt es eine Zusammenfassung statt vieler Popups.
       </div>
       <button class="cc-build-btn" id="karte-auto-go" style="width:100%;margin-top:8px" ${ok ? '' : 'disabled'}>
-        ${ok ? `🥾 Losgehen — ${left} Schritte · ${KARTE_AUTO_COST} 🫘`
+        ${ok ? `Losgehen · ${left} Schritte · ${KARTE_AUTO_COST} ${ccIcon("bean")} CC`
              : `Erst ab ${KARTE_AUTO_MIN_STEPS} freien Schritten (${left} übrig)`}
       </button>`;
   }

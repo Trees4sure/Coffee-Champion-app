@@ -1973,7 +1973,7 @@ const WR_TABS = [
 ];
 function wrTabsHtml() {
   return `<div class="wr-tabs">${WR_TABS.map(t =>
-    `<button class="wr-tab${_wrTab === t.key ? ' active' : ''}" data-wr-tab="${t.key}"
+    `<button class="wr-tab${_wrTab === t.key ? ' active' : ''}" data-wr-tab="${t.key}" aria-label="${_wrEsc(t.name)}" title="${_wrEsc(t.name)}"
       >${t.art
           // ⚠️ Der Rückfall gehört an den ELTERN-Knoten (`wr-art-fail` auf dem <span>),
           // nicht an das <img> selbst — sonst bliebe der Tab ohne jedes Symbol, wenn ein
@@ -1981,7 +1981,7 @@ function wrTabsHtml() {
           ? `<span class="wr-tab-art"><img src="assets/space/${t.art}.png" alt=""
                onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
              ><span class="wr-tab-fb">${t.icon}</span></span>`
-          : t.icon
+          : ccIcon(({karte:'world', tech:'potion', handel:'hall', log:'calendar', aufgaben:'aim', stats:'bars'})[t.key] || 'star')
         } <span class="wr-tab-l">${t.name}</span></button>`).join('')}</div>`;
 }
 function wrSetTab(key) {
@@ -2007,7 +2007,7 @@ function wrRender() {
             ⚠️ Bewusst AUSSERHALB von `wr-sticky`: der Kopf ist auf dem Telefon schon eng
             (JPs Kritik an der Rohstoffzeile), und dieser Link muss nicht mitscrollen. */''}
       <div class="wr-handbuch-line">
-        <a href="weltraum_regeln.html" target="_blank" rel="noopener">📖 Handbuch</a>
+        <a href="weltraum_regeln.html" target="_blank" rel="noopener">${ccIcon('map')} Handbuch</a>
         <span class="wr-sub">— Ringe, Schild, Forschung, Kosten: alle Regeln mit den echten Zahlen</span>
       </div>
       ${wrWaveHtml(m)}
@@ -2015,18 +2015,18 @@ function wrRender() {
       ${wrHelpCallsHtml(m)}
       ${wrTripStripHtml(m, trips)}
       <div class="wr-map-card"${_wrTab === 'karte' ? '' : ' hidden'}>
-        <div class="wr-card-title">🌌 Sternkarte <span class="wr-sub">— geteilt mit deinem Kaffee-Clan</span></div>
+        <div class="wr-card-title">Galaxiekarte <span class="wr-sub">· Kaffee-Clan</span></div>
         <div class="wr-canvas-wrap">
-          <canvas id="wr-canvas" class="wr-canvas" width="${WR_CANVAS_W}" height="${WR_CANVAS_H}"></canvas>
+          <canvas aria-label="Galaxiekarte mit Planeten, Quadranten und Flotten" id="wr-canvas" class="wr-canvas" width="${WR_CANVAS_W}" height="${WR_CANVAS_H}"></canvas>
           <div class="wr-zoom">
-            <button type="button" class="wr-zoom-btn" data-wr-zoom="in" title="Vergrößern">➕</button>
-            <button type="button" class="wr-zoom-btn" data-wr-zoom="out" title="Verkleinern">➖</button>
+            <button type="button" class="wr-zoom-btn" data-wr-zoom="in" title="Vergrößern">+</button>
+            <button type="button" class="wr-zoom-btn" data-wr-zoom="out" title="Verkleinern">−</button>
             ${/* 🛰️ 27s: JP wollte die Ansicht abschaltbar („der Übersicht halber").
                   Der Knopf sitzt bei den Zoom-Knöpfen, weil beides dasselbe ist: eine
                   Einstellung der KARTE, keine Spielhandlung. */''}
             <button type="button" class="wr-zoom-btn${_wrShowOthers ? ' wr-zoom-on' : ''}"
               data-wr-others="1" title="Flotten der Mitspieler ${_wrShowOthers ? 'ausblenden' : 'einblenden'}"
-              >${_wrShowOthers ? '👥' : '👤'}</button>
+              >${ccIcon('profile')}</button>
           </div>
         </div>
         <div class="wr-legend">
@@ -6124,6 +6124,7 @@ function wrWerftHtml(m) {
   }
 
   return `<div class="wr-card">
+    <div class="wr-yard-scene" role="img" aria-label="Ein Großkampfschiff im orbitalen Trockendock"></div>
     <div class="wr-werft-head">
       <span class="wr-werft-art wr-ship-zoom" data-wr-winfo="1" title="Groß ansehen"
         ><img src="assets/space/base_werft_${yl}.png" alt="" onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
@@ -7583,6 +7584,40 @@ function wrLeadShip(fleet) {
   return best;
 }
 
+// Der Bug zeigt in den Quelldateien schräg nach links unten. Abweichungen
+// je Silhouette ausgleichen, dann in Richtung des aktuellen Reiseabschnitts drehen.
+const WR_BOW_DEGREES = {
+  ship_berger:144, ship_bomber:138, ship_dunkle_roestung:132, ship_ernter:139,
+  ship_fregatte:143, ship_grossjaeger:145, ship_jaeger:144, ship_kreuzer:127,
+  ship_kutter:145, ship_spaeher:142, ship_traeger:152, ship_schlachtschiff:151,
+  ship_kolonie:150, ship_mutterschiff:154
+};
+function wrFlightAngle(art, dx, dy, returning) {
+  return Math.atan2(dy, dx) - (WR_BOW_DEGREES[art] || 145) * Math.PI / 180 + (returning ? Math.PI : 0);
+}
+function wrFlightSprite(ctx, lead, x, y, dx, dy, returning, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Ein kleiner Kurskeil bleibt bei runden Schiffen und während des Ladens sichtbar.
+  ctx.rotate(Math.atan2(dy, dx) + (returning ? Math.PI : 0));
+  ctx.beginPath(); ctx.moveTo(size*.66, 0); ctx.lineTo(size*.46, -size*.10);
+  ctx.lineTo(size*.46, size*.10); ctx.closePath();
+  ctx.fillStyle = '#ffde8d'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = '#020712'; ctx.shadowBlur = 3;
+  const angle = wrFlightAngle(lead?.art, dx, dy, returning);
+  ctx.rotate(angle);
+  if (!lead || !wrDrawImg(ctx, lead.art, 0, 0, size)) {
+    ctx.rotate(Math.atan2(dy, dx) + (returning ? Math.PI : 0) - angle);
+    ctx.beginPath(); ctx.moveTo(size*.4, 0); ctx.lineTo(-size*.3, size*.24);
+    ctx.lineTo(-size*.18, 0); ctx.lineTo(-size*.3, -size*.24); ctx.closePath();
+    ctx.fillStyle = '#b7e5ff'; ctx.fill();
+  }
+  ctx.restore();
+}
+
 // ── Canvas: Hex-Quadranten mit Nebel ────────────────────────────────────────
 function wrDrawMap() {
   const cv = document.getElementById('wr-canvas');
@@ -7594,6 +7629,11 @@ function wrDrawMap() {
   ctx.clearRect(0, 0, W, H);
   // Sternenhintergrund — deterministisch, damit er beim Neuzeichnen nicht flackert
   ctx.fillStyle = '#080b18'; ctx.fillRect(0, 0, W, H);
+  const {nebula} = CCScene.load(cv, ['nebula'], wrDrawMap);
+  if (nebula) {
+    ctx.drawImage(nebula,0,0,W,H);
+    ctx.fillStyle = '#02091455'; ctx.fillRect(0,0,W,H);
+  }
   let seed = 1337;
   for (let i = 0; i < 160; i++) {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -7625,11 +7665,14 @@ function wrDrawMap() {
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = home ? 'rgba(212,170,55,.13)' : (revealed ? 'rgba(90,140,200,.09)' : 'rgba(150,160,200,.05)');
+    ctx.fillStyle = home ? '#10636b85' : revealed ? '#041128bd' : '#1a325060';
     ctx.fill();
-    ctx.strokeStyle = sel ? '#ffd15c' : (revealed ? 'rgba(140,180,230,.35)' : 'rgba(120,130,170,.22)');
-    ctx.lineWidth = sel ? 2.5 : 1;
+    ctx.save();
+    if (sel) { ctx.shadowBlur = 10; ctx.shadowColor = '#ffab3d'; }
+    ctx.strokeStyle = sel || home ? '#ffda80' : revealed ? '#82cee177' : '#9eb6e177';
+    ctx.lineWidth = sel ? 3.8 : home ? 2.5 : 1.2;
     ctx.stroke();
+    ctx.restore();
 
     if (home) {
       // Echtes Raumhafen-Portrait (assets/space/base_N.png), Emoji nur als Rückfall.
@@ -7655,7 +7698,16 @@ function wrDrawMap() {
       // 📡 Geortete Quadranten (wt_e6) tragen ein Sensor-Symbol statt der leeren Schwade —
       // der Nebel bleibt, aber er ist nicht mehr blind.
       const sensed = wrSensed(q);
-      ctx.fillText(sensed ? '📡' : '🌫️', x, y - 4);
+      ctx.save();
+      ctx.strokeStyle = sel ? '#fff1b2' : sensed ? '#95ffe7' : '#b5c5ee9e';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([12, 5]);
+      ctx.beginPath(); ctx.arc(x, y-5, 11, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x-15,y-5); ctx.lineTo(x+15,y-5);
+      ctx.moveTo(x,y-20); ctx.lineTo(x,y+10); ctx.stroke();
+      if (sensed) { ctx.fillStyle='#95ffe7'; ctx.beginPath(); ctx.arc(x,y-5,5,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
       ctx.font = '10px system-ui';
       ctx.fillStyle = wrScoutable(q) ? '#9fd1ff' : 'rgba(200,200,220,.4)';
       ctx.fillText(wrScoutable(q) ? 'aufklärbar' : 'zu weit', x, y + 20);
@@ -7690,11 +7742,19 @@ function wrDrawMap() {
         ctx.fill();
       }
       ctx.beginPath(); ctx.arc(px, py, selP ? o.r + 3 : o.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.cleared_by ? (p.cleared_by === me ? '#7ad48a' : '#68a0d8')
-                                   : wrResMeta(p.resource_type).color;
-      ctx.fill();
-      ctx.lineWidth = selP ? 3 : 1.2;
-      ctx.strokeStyle = selP ? '#ffd15c' : 'rgba(0,0,0,.5)';
+      const hue = p.cleared_by ? (p.cleared_by === me ? '#7ad48a' : '#68a0d8') : wrResMeta(p.resource_type).color;
+      const surface = ctx.createRadialGradient(px-o.r*.42,py-o.r*.46,0,px,py,o.r*1.1);
+      surface.addColorStop(0, '#fffaea'); surface.addColorStop(.28,hue);
+      surface.addColorStop(.95,'#08132a'); ctx.fillStyle=surface; ctx.fill();
+      if (['erz','kristall'].includes(p.resource_type)) {
+        const sample = _wrHash(String(p.id)) % 4 + 1;
+        const family = p.resource_type === 'erz' ? 'erz' : 'kri';
+        ctx.save(); ctx.clip(); ctx.globalAlpha=.72;
+        wrDrawImg(ctx,'planet_'+family+'_a'+sample,px,py,o.r*2.35);
+        ctx.restore();
+      }
+      ctx.lineWidth = selP ? 3 : 1.8;
+      ctx.strokeStyle = selP ? '#ffd15c' : hue;
       ctx.stroke();
       // ── 26h: Kolonie-Markierung (JP) — Punkt in Spielerfarbe MITTIG, darum ein Ring
       // je Ausbaustufe 1–3 (Optik wie die Raumhafen-Stufen). Die Farbe kommt
@@ -7711,15 +7771,15 @@ function wrDrawMap() {
           ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
         }
         ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🪐', px, py - o.r - 6);
+        ctx.fillStyle = col; ctx.fillText('◆', px, py - o.r - 6);
       }
       // Verteidigung: Schild-Marker (Geschütze) bzw. Antenne (Quadranten-Station)
       if (wrIsStation(p)) {
         ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('📡', px + o.r + 5, py - o.r - 2);
+        wrDrawImg(ctx, 'base_station', px + o.r + 5, py - o.r - 2, 17);
       } else if (wrDefLevel(p) > 0) {
         ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🛡️', px + o.r + 4, py - o.r - 1);
+        wrDrawImg(ctx, 'ic_def', px + o.r + 4, py - o.r - 1, 13);
       }
       // Ungeschützt befreit → gestrichelter Warnring, solange die Frist läuft (26h)
       if (!p.colonized_by && p.cleared_by && wrFallbackAt(p, _wrMember)) {
@@ -7759,10 +7819,7 @@ function wrDrawMap() {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       // Das Leitschiff des Verbands zeigen statt eines generischen 🚀
       const lead = wrLeadShip(wrTripShipsDisplay(trip));
-      if (!(lead && wrDrawImg(ctx, lead.art, fx, fy, 46))) {
-        ctx.font = '18px system-ui'; ctx.fillStyle = '#fff';
-        ctx.fillText(lead?.icon || '🚀', fx, fy);
-      }
+      wrFlightSprite(ctx, lead, fx, fy, tc.x-cx, tc.y-cy, now > a, 46);
     }
   }
 
@@ -7796,10 +7853,7 @@ function wrDrawMap() {
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const lead = wrLeadShip(o.trip.ships || {});
-    if (!(lead && wrDrawImg(ctx, lead.art, fx, fy, 22))) {
-      ctx.font = '12px system-ui'; ctx.fillStyle = '#fff';
-      ctx.fillText(lead?.icon || '🚀', fx, fy);
-    }
+    wrFlightSprite(ctx, lead, fx, fy, tc.x-cx, tc.y-cy, now > ar, 22);
     ctx.font = '9px system-ui'; ctx.fillStyle = o.color;
     ctx.fillText(o.name, fx, fy + 20);
     ctx.restore();

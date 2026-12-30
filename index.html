@@ -231,19 +231,29 @@
       .btn-hero-primary, .btn-hero-secondary { width: 100%; max-width: 320px; text-align: center; }
       footer { flex-direction: column; align-items: center; text-align: center; }
     }
+    .cc-icon { width:1.15em; height:1.15em; vertical-align:-.22em; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    :root { --gold:#efb966; --goldB:#ffe2ab; --muted:#cbb59b; --bg:#140e0b; --bg2:#20160f; --bg3:#2d1f15; }
+    .hero { background:linear-gradient(180deg,#10090564,#120b0799 46%,var(--bg)),url('app/assets/cafe/scene_klassisch.jpg') center/cover; }
+    .hero h1,.section-title,.nav-logo,.footer-logo { font-family:Georgia,serif; }
+    .hero h1 { font-size:clamp(2.2rem,8vw,6.2rem); color:#ffdfaa; text-shadow:0 3px 20px #100905; letter-spacing:.025em; }
+    .hero h1 span { font:600 .35em Inter,sans-serif; letter-spacing:.2em; }
+    .hero-sub {color:#ffebcb; text-shadow:0 1px 5px #100905}
+    .hero-badge,.btn-hero-secondary,.preview-card {background:#1b100bde}
+    .feat-icon,.step-icon,.pc-icon {color:var(--gold)}
+    @media(max-width:520px) {nav {padding:0 12px;gap:8px} .nav-logo {font-size:.77rem;letter-spacing:1px} .nav-cta {padding:9px;font-size:.74rem;white-space:nowrap} .hero {padding-inline:12px} .hero h1 {font-size:clamp(2rem,13vw,4rem)}}
   </style>
 </head>
 <body>
 
 <!-- ── NAV ── -->
 <nav>
-  <div class="nav-logo">&#x2615; COFFEE CHAMPION</div>
+  <div class="nav-logo"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg> COFFEE CHAMPION</div>
   <a href="#start" class="nav-cta">Kostenlos starten</a>
 </nav>
 
 <!-- ── HERO ── -->
 <section class="hero">
-  <div class="hero-badge">&#x26A1; Die Meisterschaft für echte Kaffee-Champions &#x26A1;</div>
+  <div class="hero-badge"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bolt"/></svg> Die Meisterschaft für echte Kaffee-Champions <svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bolt"/></svg></div>
   <h1>COFFEE<br>CHAMPION<span>FÜR EUER BÜRO-TEAM</span></h1>
   <p class="hero-sub">
     Verwandelt eure tägliche Kaffeepause in eine echte Meisterschaft.<br>
@@ -251,28 +261,28 @@
     Kein Setup. Kein Account erforderlich.
   </p>
   <div class="hero-btns">
-    <a href="#start" class="btn-hero-primary">&#x2615; Jetzt kostenlos starten</a>
+    <a href="#start" class="btn-hero-primary"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg> Jetzt kostenlos starten</a>
     <a href="#features" class="btn-hero-secondary">Mehr erfahren</a>
   </div>
 
   <div class="hero-preview">
     <div class="preview-card">
-      <div class="pc-icon">&#x1F3C6;</div>
+      <div class="pc-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#trophy"/></svg></div>
       <div class="pc-val">1</div>
       <div class="pc-lbl">Klick zum Start</div>
     </div>
     <div class="preview-card">
-      <div class="pc-icon">&#x2615;</div>
+      <div class="pc-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg></div>
       <div class="pc-val">∞</div>
       <div class="pc-lbl">Tassen tracken</div>
     </div>
     <div class="preview-card">
-      <div class="pc-icon">&#x1F4C8;</div>
+      <div class="pc-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bars"/></svg></div>
       <div class="pc-val">20</div>
       <div class="pc-lbl">Achievements</div>
     </div>
     <div class="preview-card">
-      <div class="pc-icon">&#x1F5A8;</div>
+      <div class="pc-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#printer"/></svg></div>
       <div class="pc-val">A3</div>
       <div class="pc-lbl">Poster-Generator</div>
     </div>
@@ -289,25 +299,25 @@
   <div class="steps">
     <div class="step">
       <div class="step-num">01</div>
-      <div class="step-icon">&#x1F517;</div>
+      <div class="step-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#share"/></svg></div>
       <h3>Link öffnen</h3>
       <p>Öffnet die App im Browser — auf dem Handy oder am PC. Keine Installation nötig.</p>
     </div>
     <div class="step">
       <div class="step-num">02</div>
-      <div class="step-icon">&#x1F464;</div>
+      <div class="step-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#profile"/></svg></div>
       <h3>Namen wählen</h3>
       <p>Jeder tippt einfach seinen Namen. Kein Passwort, keine Email, kein Account.</p>
     </div>
     <div class="step">
       <div class="step-num">03</div>
-      <div class="step-icon">&#x2615;</div>
+      <div class="step-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg></div>
       <h3>Tassen tracken</h3>
       <p>Nach jedem Kaffee kurz antippen — die Rangliste aktualisiert sich live für alle.</p>
     </div>
     <div class="step">
       <div class="step-num">04</div>
-      <div class="step-icon">&#x1F3C6;</div>
+      <div class="step-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#trophy"/></svg></div>
       <h3>Monat gewinnen</h3>
       <p>Am Monatsende wird der Sieger gekürt. Poster drucken, aufhängen, nächste Runde.</p>
     </div>
@@ -323,56 +333,56 @@
   <p class="section-sub">Mehr als nur eine Strichliste — ein echtes Wettkampf-System für euer Büro.</p>
   <div class="features">
     <div class="feature">
-      <div class="feat-icon">&#x1F3C5;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#medal"/></svg></div>
       <div>
         <div class="feat-title">Live-Rangliste</div>
         <div class="feat-desc">Podium mit Gold, Silber, Bronze. Aktualisiert sich alle 30 Sekunden automatisch.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F451;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#crown"/></svg></div>
       <div>
         <div class="feat-title">10 Titel-Stufen</div>
         <div class="feat-desc">Von "Kaffee-Neuling" bis "Kaiser des Koffeins" — jede Tasse bringt euch weiter.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F3C6;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#trophy"/></svg></div>
       <div>
         <div class="feat-title">20 Achievements</div>
         <div class="feat-desc">Früh-Kaffee, Serientrinker, Monatssieger — geheime Errungenschaften zum Entdecken.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F5A8;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#printer"/></svg></div>
       <div>
         <div class="feat-title">Poster-Generator</div>
         <div class="feat-desc">Ein Klick — ein druckfertiger A3-Aushang mit echten Ranglisten-Daten.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F525;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#flame"/></svg></div>
       <div>
         <div class="feat-title">Streak-System</div>
         <div class="feat-desc">Tägliche Serien tracken. Wer trinkt die meisten Tage am Stück?</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F4C5;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#calendar"/></svg></div>
       <div>
         <div class="feat-title">Monats-Saisons</div>
         <div class="feat-desc">Jeden Monat ein neuer Champion. Hall of Fame für alle Sieger.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F4F1;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#share"/></svg></div>
       <div>
         <div class="feat-title">Mobile-First</div>
         <div class="feat-desc">Funktioniert auf jedem Handy, Tablet und PC — kein App-Store nötig.</div>
       </div>
     </div>
     <div class="feature">
-      <div class="feat-icon">&#x1F4CA;</div>
+      <div class="feat-icon"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bars"/></svg></div>
       <div>
         <div class="feat-title">Statistiken</div>
         <div class="feat-desc">Täglicher Verlauf, Saison-Vergleich, persönlicher Fortschritt — alles im Blick.</div>
@@ -383,7 +393,7 @@
 
 <!-- ── MOTTO ── -->
 <div class="motto-section">
-  <div class="motto-text">&#x26A1; Mehr Kaffee &nbsp;·&nbsp; Mehr Power &nbsp;·&nbsp; Mehr wir &#x26A1;</div>
+  <div class="motto-text"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bolt"/></svg> Mehr Kaffee &nbsp;·&nbsp; Mehr Power &nbsp;·&nbsp; Mehr wir <svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bolt"/></svg></div>
   <div class="motto-sub">Die einzige Meisterschaft, die ihr täglich gewinnen könnt</div>
 </div>
 
@@ -396,7 +406,7 @@
   <div class="pricing">
 
     <div class="price-card">
-      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px">☕</div>
+      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg></div>
       <div class="price-name">Röstereien</div>
       <div class="price-period" style="margin-bottom:14px">Direkter Zugang zur kaffeeverrücktesten Büro-Community</div>
       <ul class="price-features">
@@ -408,8 +418,8 @@
     </div>
 
     <div class="price-card featured">
-      <div class="featured-badge">&#x2B50; INTERESSE?</div>
-      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px">🏆</div>
+      <div class="featured-badge"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#star"/></svg> INTERESSE?</div>
+      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#trophy"/></svg></div>
       <div class="price-name">Kaffeemaschinen</div>
       <div class="price-period" style="margin-bottom:14px">Wo Kaffee gezählt wird, werden Maschinen gebraucht</div>
       <ul class="price-features">
@@ -422,7 +432,7 @@
     </div>
 
     <div class="price-card">
-      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px">🫘</div>
+      <div class="feat-icon" style="font-size:2rem;margin-bottom:10px"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#bean"/></svg></div>
       <div class="price-name">Zubehör &amp; Mehr</div>
       <div class="price-period" style="margin-bottom:14px">Tassen, Filter, Sirup, Snacks — alles rund ums Büro-Kaffeeritual</div>
       <ul class="price-features">
@@ -441,14 +451,14 @@
 
 <!-- ── START CTA ── -->
 <section class="section" id="start" style="text-align:center;padding-top:64px;padding-bottom:96px">
-  <div style="font-size:3rem;margin-bottom:20px">&#x2615;</div>
+  <div style="font-size:3rem;margin-bottom:20px"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg></div>
   <h2 class="section-title" style="margin-bottom:12px">Bereit für die <span>Championship</span>?</h2>
   <p class="section-sub" style="margin-bottom:40px">
     Einfach den Link teilen. Kein Account, keine Kreditkarte, kein Stress.<br>
     Eure erste Saison startet heute.
   </p>
   <a href="app/" class="btn-hero-primary" style="display:inline-block">
-    &#x1F3C6; Gruppe jetzt erstellen — kostenlos
+    <svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#trophy"/></svg> Gruppe jetzt erstellen — kostenlos
   </a>
   <p style="color:var(--muted);font-size:0.8rem;margin-top:16px;letter-spacing:0.5px">
     Keine Kreditkarte. Keine Installation. Kein Konto erforderlich.
@@ -459,13 +469,13 @@
 
 <!-- ── FOOTER ── -->
 <footer>
-  <div class="footer-logo">&#x2615; COFFEE CHAMPION</div>
+  <div class="footer-logo"><svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg> COFFEE CHAMPION</div>
   <div class="footer-links">
     <a href="#">Datenschutz</a>
     <a href="#">Impressum</a>
     <a href="#">Kontakt</a>
   </div>
-  <div class="footer-copy">© 2026 Coffee Champion · Mit &#x2615; gemacht</div>
+  <div class="footer-copy">© 2026 Coffee Champion · Mit <svg class="cc-icon" aria-hidden="true"><use href="app/assets/art/ui.svg#cup"/></svg> gemacht</div>
 </footer>
 
 </body>

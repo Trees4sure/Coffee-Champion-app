@@ -1,0 +1,130 @@
+// Start mit node --test tests/*.test.js. Verwendet die echten Spielkataloge ohne Netzwerk.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const app = path.join(__dirname, '..', 'app');
+const read = file => fs.readFileSync(path.join(app, file), 'utf8');
+const env = vm.createContext({ window: {}, console, localStorage: { getItem: () => null } });
+const run = source => vm.runInContext(source, env);
+for (const name of ['art', 'research', 'research-view', 'karte', 'krieger', 'weltraum']) {
+  vm.runInContext(read('js/' + name + '.js'), env, { filename: name + '.js' });
+}
+const { CCArt, CCScene, wrFlightAngle } = run('({CCArt, CCScene, wrFlightAngle})');
+
+test('Alle Forschungseinträge und Kombinationen haben eine Grafik', () => {
+  for (const { id } of run('[...getAllResearchItems(), ...RESEARCH_COMBOS]')) {
+    assert.match(CCArt.picture(id), /class="cc-art /, id);
+  }
+  assert.equal(CCArt.picture('unbekannt', 'Ersatz'), 'Ersatz');
+});
+
+test('Alle regulären Gegner und der Boss haben eigene Porträts, unabhängig von der Zonenreihenfolge', () => {
+  const portraits = new Set();
+  for (const { tier, flavor } of run('KRIEGER_ENEMIES')) {
+    for (let i = 0; i < flavor.length; i++) {
+      const portrait = CCArt.portrait(tier, i);
+      assert.match(portrait, /art-enemies/, flavor[i]);
+      assert.ok(!portraits.has(portrait), flavor[i]);
+      portraits.add(portrait);
+    }
+  }
+  assert.equal(CCArt.portrait('unbekannt', 0, 'Ersatz'), 'Ersatz');
+});
+
+test('Kriegerausrüstung und Verbrauchsgüter verwenden die richtigen Bildgruppen', () => {
+  for (const item of run('KRIEGER_ITEMS')) {
+    assert.match(CCArt.equipment(item), /art-(gear|tools|vestments)/, item.key);
+  }
+  for (const { key } of run('[...KRIEGER_MOUNTS, ...KRIEGER_COMPANIONS, ...KRIEGER_TOOLS, ...KRIEGER_POTIONS]')) {
+    assert.match(CCArt.picture(key), /art-(gear|tools)/, key);
+  }
+  assert.notEqual(CCArt.equipment({ key: 'ramme_siege' }), CCArt.equipment({ key: 'moerser_siege' }));
+});
+
+test('Kartenansicht und Bauauswahl haben für jedes Gebäude dasselbe Sprite', () => {
+  const seen = new Set();
+  const image = { naturalWidth: 640, naturalHeight: 640 };
+  const ctx = { drawImage(img, x, y, w, h, dx, dy, dw, dh) {
+    assert.equal(img, image);
+    assert.ok(x >= 0 && y >= 0 && x + w <= 640 && y + h <= 640);
+    assert.deepEqual([dx, dy, dw, dh], [10, 20, 20, 20]);
+    const pos = [x, y].join(',');
+    assert.ok(!seen.has(pos));
+    seen.add(pos);
+  }};
+  for (const key of run("[...KARTE_BUILDINGS.map(b => b.key), 'baustelle']")) {
+    assert.match(CCArt.picture('build-' + key), /art-buildings/, key);
+    assert.ok(CCArt.drawBuilding(ctx, image, key, 20, 30, 20), key);
+  }
+  assert.equal(CCArt.drawBuilding(ctx, null, 'cafe', 20, 30, 20), false);
+});
+
+test('Alle Schiffe zeigen beim Hin- und Rückflug entlang ihres Kurses', () => {
+  const angles = run('WR_BOW_DEGREES');
+  for (const { art } of run('SPACE_SHIPS')) {
+    assert.ok(fs.existsSync(path.join(app, 'assets/space', art + '.png')), art);
+    assert.ok(Number.isFinite(angles[art]), art);
+    for (const [dx, dy] of [[1, 0], [1, -3], [-2, 1], [0, -1]]) {
+      for (const back of [false, true]) {
+        const a = wrFlightAngle(art, dx, dy, back) + angles[art] * Math.PI / 180;
+        const length = Math.hypot(dx, dy) * (back ? -1 : 1);
+        assert.ok(Math.abs(Math.cos(a) * length - dx) < 1e-8, art);
+        assert.ok(Math.abs(Math.sin(a) * length - dy) < 1e-8, art);
+      }
+    }
+  }
+});
+
+test('Nur der neueste Kartenausschnitt wird nachgeladen, entfernte Canvas bleiben inaktiv', async () => {
+  const images = [];
+  env.Image = class { constructor() { images.push(this); } };
+  const canvas = { isConnected: true }, old = { isConnected: true }, calls = [];
+  CCScene.load(canvas, ['atlas'], () => calls.push('alt'));
+  CCScene.load(canvas, ['atlas'], () => calls.push('neu'));
+  CCScene.load(old, ['atlas'], () => calls.push('entfernt'));
+  old.isConnected = false;
+  assert.equal(images.length, 1);
+  images[0].onload();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['neu']);
+});
+
+test('Symbol- und Bildverweise führen zu vorhandenen Dateien', () => {
+  const svg = read('assets/art/ui.svg');
+  const files = ['index.html', '../index.html', ...fs.readdirSync(path.join(app, 'js'))
+    .filter(n => n.endsWith('.js')).map(n => 'js/' + n)];
+  for (const file of files) {
+    for (const [, id] of read(file).matchAll(/(?:ui\.svg#|ccIcon\(['"])([\w-]+)/g)) {
+      assert.ok(svg.includes('id="' + id + '"'), file + ' / ' + id);
+    }
+  }
+  for (const [, file] of read('css/art.css').matchAll(/url\('([^']+)'\)/g)) {
+    assert.ok(fs.existsSync(path.join(app, 'css', file)), file);
+  }
+});
+
+test('Die Startseite trennt Erde, Raumhafen und Weltraum-Technik', () => {
+  const button = {}, member = { research: { kaffeesamen: true } };
+  const view = run('CCResearchView');
+  const visits = [];
+  env.switchView = (...args) => visits.push(args);
+  view.shortcut(button, member);
+  assert.match(button.innerHTML, /Forschung auf der Erde.*1 \/ 48/);
+  button.onclick();
+
+  for (const it of run('[...getAllResearchItems(), ...RESEARCH_COMBOS]')) member.research[it.id] = true;
+  view.shortcut(button, member);
+  assert.match(button.innerHTML, /Raumhafen.*0 \/ 3/);
+  button.onclick();
+
+  for (const id of run('SPACE_GATE_ITEMS')) member.research[id] = true;
+  member.space = { tech: { wt_a3: true } };
+  view.shortcut(button, member);
+  assert.match(button.innerHTML, /Weltraum-Technik.*1 \/ 42/);
+  button.onclick();
+  assert.equal(run('_wrTab'), 'tech');
+  assert.deepEqual(visits, [['imperium', 'baum'], ['imperium', 'baum'], ['imperium']]);
+});

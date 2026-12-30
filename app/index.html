@@ -16,12 +16,13 @@
   <link rel="stylesheet" href="css/cafe.css"><!-- NEU: Café-Simulator -->
   <link rel="stylesheet" href="css/weltraum.css"><!-- NEU: Weltraum-Endgame -->
   <link rel="stylesheet" href="css/chat.css"><!-- NEU: Chat-Presets-Schublade, MUSS nach style.css stehen -->
+  <link rel="stylesheet" href="css/art.css">
 </head>
 <body>
 
 <!-- ── Loading ────────────────────────────────────────────────────────────── -->
 <div id="loading-screen" class="screen">
-  <div class="loading-trophy">🏆</div>
+  <div class="loading-trophy"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#trophy"/></svg></div>
   <div class="loading-text">Lade Meisterschaft…</div>
 </div>
 
@@ -29,7 +30,7 @@
 <div id="group-screen" class="screen hidden">
   <div class="group-card">
     <div class="group-logo">
-      <div class="trophy-icon">🏆</div>
+      <div class="trophy-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#trophy"/></svg></div>
       <h1>COFFEE CHAMPION</h1>
       <p>Starte oder tritt einer Gruppe bei</p>
     </div>
@@ -63,7 +64,7 @@
 <div id="auth-screen" class="screen hidden">
   <div class="auth-card">
     <div class="auth-header">
-      <h2>☕ Wer bist du?</h2>
+      <h2><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg> Wer bist du?</h2>
       <p>Wähle deinen Namen oder trag dich neu ein</p>
     </div>
     <div class="user-grid" id="user-buttons"></div>
@@ -80,7 +81,7 @@
 
   <!-- Header -->
   <header>
-    <div class="header-trophy">🏆</div>
+    <div class="header-trophy"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#trophy"/></svg></div>
     <div class="header-center">
       <div class="header-title">COFFEE CHAMPION</div>
       <div class="header-subtitle" id="header-groupname"></div>
@@ -91,7 +92,7 @@
       <div>
         <div class="header-user" id="header-username"></div>
       </div>
-      <div class="header-avatar" id="btn-logout" title="Abmelden" style="cursor:pointer">☕</div>
+      <div class="header-avatar" id="btn-logout" title="Abmelden" style="cursor:pointer"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg></div>
     </div>
   </header>
 
@@ -101,7 +102,7 @@
     <!-- Rangliste -->
     <div class="view active" id="view-rangliste">
       <div class="add-cups-bar">
-        <div class="add-cups-title">☕ Tassen eintragen</div>
+        <div class="add-cups-title"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg> Tassen eintragen</div>
         <div class="quick-buttons">
           <button class="btn-quick" data-quick="1">+1</button>
           <button class="btn-quick" data-quick="2">+2</button>
@@ -113,25 +114,26 @@
           <button class="btn-add" id="btn-custom-add">+ Eintragen</button>
         </div>
       </div>
+      <button type="button" class="research-link" id="research-link" hidden></button>
       <!-- Pinnwand -->
       <div class="pinnwand-display hidden" id="pinnwand-display">
-        <span class="pinnwand-icon">📌</span>
+        <span class="pinnwand-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#pin"/></svg></span>
         <span class="pinnwand-text" id="pinnwand-text"></span>
         <span class="pinnwand-by" id="pinnwand-by"></span>
         <button class="pinnwand-clear" id="btn-pinnwand-clear" title="Entfernen">✕</button>
       </div>
       <div class="pinnwand-bar">
         <div class="pinnwand-presets">
-          <button class="preset-btn" data-msg="☕ Kaffee alle!">☕ Kaffee alle!</button>
-          <button class="preset-btn" data-msg="🥛 Milch leer!">🥛 Milch leer!</button>
-          <button class="preset-btn" data-msg="🍩 Kuchen im Pausenraum!">🍩 Kuchen!</button>
-          <button class="preset-btn" data-msg="💀 Brauche Nektar!">💀 Nektar!</button>
-          <button class="preset-btn" data-msg="🫘 Kann jemand Kaffee besorgen?">🫘 Nachschub!</button>
-          <button class="preset-btn" data-msg="⚡ Wer kommt mit zur Küche?">⚡ Küche!</button>
+          <button class="preset-btn" data-msg="☕ Kaffee alle!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg> Kaffee alle!</button>
+          <button class="preset-btn" data-msg="🥛 Milch leer!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#milk"/></svg> Milch leer!</button>
+          <button class="preset-btn" data-msg="🍩 Kuchen im Pausenraum!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cake"/></svg> Kuchen!</button>
+          <button class="preset-btn" data-msg="💀 Brauche Nektar!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#potion"/></svg> Nektar!</button>
+          <button class="preset-btn" data-msg="🫘 Kann jemand Kaffee besorgen?"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bean"/></svg> Nachschub!</button>
+          <button class="preset-btn" data-msg="⚡ Wer kommt mit zur Küche?"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bolt"/></svg> Küche!</button>
         </div>
         <div class="pinnwand-custom-row">
           <input type="text" id="pinnwand-input" placeholder="Eigene Nachricht…" maxlength="80" autocomplete="off">
-          <button class="btn-add" id="btn-pinnwand-post">📌 Posten</button>
+          <button class="btn-add" id="btn-pinnwand-post"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#pin"/></svg> Posten</button>
         </div>
       </div>
 
@@ -141,18 +143,18 @@
       </div>
       <div class="podium" id="podium"></div>
       <div class="lb-card" id="leaderboard-table"></div>
-      <p class="motto" style="margin-top:16px">⚡ Mehr Kaffee. Mehr Power. Mehr wir. ⚡</p>
+      <p class="motto" style="margin-top:16px"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bolt"/></svg> Mehr Kaffee. Mehr Power. Mehr wir. <svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bolt"/></svg></p>
     </div>
 
     <!-- Profil -->
     <div class="view" id="view-profil">
       <div class="profile-header">
-        <div class="profile-avatar">☕</div>
+        <div class="profile-avatar"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg></div>
         <div class="profile-name" id="profile-name">–</div>
         <div class="profile-title" id="profile-title">–</div>
         <div class="profile-stats">
           <div class="stat-box"><div class="stat-val" id="profile-cups">0</div><div class="stat-lbl">Tassen</div></div>
-          <div class="stat-box"><div class="stat-val" id="profile-streak">0</div><div class="stat-lbl">Serie 🔥</div></div>
+          <div class="stat-box"><div class="stat-val" id="profile-streak">0</div><div class="stat-lbl">Serie <svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#flame"/></svg></div></div>
           <div class="stat-box"><div class="stat-val" id="season-cups">0</div><div class="stat-lbl">Saison</div></div>
         </div>
       </div>
@@ -162,7 +164,7 @@
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="next-tier-bar" style="width:0%"></div></div>
         <div class="progress-label" id="next-tier-label"></div>
         <div class="beans-wrap">
-          <div class="section-title" style="margin-top:12px">🫘 Bohnen-Wand <small style="font-size:.65rem">(1 Bohne = 10 Tassen)</small></div>
+          <div class="section-title" style="margin-top:12px"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bean"/></svg> Bohnen-Wand <small style="font-size:.65rem">(1 Bohne = 10 Tassen)</small></div>
           <div id="beans-container"></div>
         </div>
       </div>
@@ -182,14 +184,14 @@
 
       <!-- NEU: Profil-Untertabs (Tagesstatistik / CIQ / Achievements+Tagesaufgabe+Sprüche) -->
       <div class="period-tabs" id="profile-subtabs">
-        <button class="period-btn active" data-profile-subtab="stats">📊 Tagesstatistik</button>
-        <button class="period-btn" data-profile-subtab="ciq">🧠 CIQ</button>
-        <button class="period-btn" data-profile-subtab="achievements">🏆 Achievements</button>
+        <button class="period-btn active" data-profile-subtab="stats"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bars"/></svg> Tagesstatistik</button>
+        <button class="period-btn" data-profile-subtab="ciq"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#potion"/></svg> CIQ</button>
+        <button class="period-btn" data-profile-subtab="achievements"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#trophy"/></svg> Achievements</button>
       </div>
 
       <div class="tab-panel" id="profile-subtab-stats">
         <div class="progress-section" id="today-log-section" style="display:none">
-          <div class="section-title">☕ Heute erhalten</div>
+          <div class="section-title"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg> Heute erhalten</div>
           <div id="today-log-list" class="today-log-list"></div>
         </div>
       </div>
@@ -213,18 +215,18 @@
 
       <div style="padding:8px 0 16px">
         <div class="section-title" style="margin-bottom:8px">Session</div>
-        <button class="btn-leave" id="btn-leave-group">🚪 Gruppe verlassen</button>
-        <p style="color:var(--muted);font-size:.72rem;margin-top:8px;text-align:center">Name wechseln → ☕ oben rechts tippen</p>
+        <button class="btn-leave" id="btn-leave-group"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#profile"/></svg> Gruppe verlassen</button>
+        <p style="color:var(--muted);font-size:.72rem;margin-top:8px;text-align:center">Zum Wechseln auf dein Profilbild oben rechts tippen.</p>
       </div>
     </div>
 
     <!-- Statistiken / Auswertung -->
     <div class="view" id="view-statistiken">
       <div class="period-tabs">
-        <button class="period-btn active" data-period="monat">📅 Monat</button>
-        <button class="period-btn" data-period="quartal">📊 Quartal</button>
-        <button class="period-btn" data-period="jahr">🗓 Jahr</button>
-        <button class="period-btn" data-period="gehalt">💰 Gehalt</button>
+        <button class="period-btn active" data-period="monat"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#calendar"/></svg> Monat</button>
+        <button class="period-btn" data-period="quartal"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bars"/></svg> Quartal</button>
+        <button class="period-btn" data-period="jahr"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#calendar"/></svg> Jahr</button>
+        <button class="period-btn" data-period="gehalt"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bean"/></svg> Gehalt</button>
       </div>
       <div class="period-nav">
         <button class="period-arrow" id="btn-period-prev">‹</button>
@@ -242,7 +244,7 @@
     <div class="view" id="view-halloffame">
       <div class="hof-grid" id="hof-container"></div>
       <button class="hof-poster-btn" id="btn-poster" style="margin-top:16px">
-        🖼 Meisterschafts-Poster generieren
+        <svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#printer"/></svg> Meisterschafts-Poster generieren
       </button>
     </div>
 
@@ -262,7 +264,7 @@
       <div class="admin-section">
         <div class="admin-subtitle">Aktionen</div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="btn-secondary" id="btn-admin-close-season">📅 Aktuelle Saison abschließen</button>
+          <button class="btn-secondary" id="btn-admin-close-season"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#calendar"/></svg> Aktuelle Saison abschließen</button>
           <button class="btn-danger" id="btn-admin-reset">⚠️ Alle Daten zurücksetzen</button>
         </div>
       </div>
@@ -281,18 +283,18 @@
       <div class="messages-list" id="messages-list"></div>
       <div class="messages-input-bar">
         <button class="presets-toggle" id="btn-presets-toggle" type="button" aria-expanded="false">
-          <span class="presets-toggle-label">💬 Schnell-Sprüche</span>
+          <span class="presets-toggle-label"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#chat"/></svg> Schnell-Sprüche</span>
           <span class="presets-count" id="presets-count">6</span>
           <span class="presets-caret" id="presets-caret">▾</span>
         </button>
         <div class="presets-drawer hidden" id="presets-drawer">
           <div class="pinnwand-presets">
-            <button class="preset-btn" data-msg="☕ Kaffee alle!">☕ Kaffee alle!</button>
-            <button class="preset-btn" data-msg="🥛 Milch leer!">🥛 Milch leer!</button>
-            <button class="preset-btn" data-msg="🍩 Kuchen im Pausenraum!">🍩 Kuchen!</button>
-            <button class="preset-btn" data-msg="💀 Brauche Nektar!">💀 Nektar!</button>
-            <button class="preset-btn" data-msg="🫘 Kann jemand Kaffee besorgen?">🫘 Nachschub!</button>
-            <button class="preset-btn" data-msg="⚡ Wer kommt mit zur Küche?">⚡ Küche!</button>
+            <button class="preset-btn" data-msg="☕ Kaffee alle!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cup"/></svg> Kaffee alle!</button>
+            <button class="preset-btn" data-msg="🥛 Milch leer!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#milk"/></svg> Milch leer!</button>
+            <button class="preset-btn" data-msg="🍩 Kuchen im Pausenraum!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#cake"/></svg> Kuchen!</button>
+            <button class="preset-btn" data-msg="💀 Brauche Nektar!"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#potion"/></svg> Nektar!</button>
+            <button class="preset-btn" data-msg="🫘 Kann jemand Kaffee besorgen?"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bean"/></svg> Nachschub!</button>
+            <button class="preset-btn" data-msg="⚡ Wer kommt mit zur Küche?"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bolt"/></svg> Küche!</button>
           </div>
           <div class="pinnwand-presets" id="pinnwand-packs"></div>
         </div>
@@ -309,7 +311,7 @@
     <!-- QR Code -->
     <div class="view" id="view-qrcode">
       <div class="qr-card">
-        <div class="qr-title">📱 App teilen</div>
+        <div class="qr-title"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#share"/></svg> App teilen</div>
         <div class="qr-sub">Scanne den Code, um zur App zu gelangen</div>
         <div class="qr-wrap"><div id="qr-container"></div></div>
         <div id="qr-url"></div>
@@ -320,16 +322,16 @@
 
   <!-- Nav -->
   <nav>
-    <button class="nav-btn active" data-view="rangliste"><span class="nav-icon">🏆</span>Rangliste</button>
+    <button class="nav-btn active" data-view="rangliste"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#trophy"/></svg></span>Rangliste</button>
     <!-- NEU -->
-    <button class="nav-btn" data-view="imperium"><span class="nav-icon">🏛️</span>Imperium</button>
-    <button class="nav-btn" data-view="profil"><span class="nav-icon">👤</span>Profil</button>
-    <button class="nav-btn" data-view="statistiken"><span class="nav-icon">📊</span>Statistik</button>
-    <button class="nav-btn" data-view="halloffame"><span class="nav-icon">🎖</span>Hall of Fame</button>
-    <button class="nav-btn" data-view="saisons"><span class="nav-icon">📅</span>Saisons</button>
-    <button class="nav-btn" data-view="nachrichten"><span class="nav-icon">💬</span>Chat</button>
-    <button class="nav-btn hidden" data-view="admin" id="nav-admin"><span class="nav-icon">⚙️</span>Admin</button>
-    <button class="nav-btn" data-view="qrcode"><span class="nav-icon">📱</span>Teilen</button>
+    <button class="nav-btn" data-view="imperium"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#hall"/></svg></span>Imperium</button>
+    <button class="nav-btn" data-view="profil"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#profile"/></svg></span>Profil</button>
+    <button class="nav-btn" data-view="statistiken"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#bars"/></svg></span>Statistik</button>
+    <button class="nav-btn" data-view="halloffame"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#medal"/></svg></span>Hall of Fame</button>
+    <button class="nav-btn" data-view="saisons"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#calendar"/></svg></span>Saisons</button>
+    <button class="nav-btn" data-view="nachrichten"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#chat"/></svg></span>Chat</button>
+    <button class="nav-btn hidden" data-view="admin" id="nav-admin"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#settings"/></svg></span>Admin</button>
+    <button class="nav-btn" data-view="qrcode"><span class="nav-icon"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#share"/></svg></span>Teilen</button>
   </nav>
 
 </div><!-- /app-screen -->
@@ -340,7 +342,7 @@
 <!-- ── Toast + Achievement ─────────────────────────────────────────────────── -->
 <div id="toast-container"></div>
 <div id="achievement-popup">
-  <div class="ach-popup-label">🏅 Achievement freigeschaltet!</div>
+  <div class="ach-popup-label"><svg class="cc-icon" aria-hidden="true"><use href="assets/art/ui.svg#medal"/></svg> Achievement freigeschaltet!</div>
   <div class="ach-icon"></div>
   <div class="ach-name"></div>
   <div class="ach-desc"></div>
@@ -355,6 +357,8 @@
 <script src="js/achievements.js"></script>
 <script src="js/research.js"></script><!-- NEU: vor db.js! -->
 <script src="js/db.js"></script>
+<script src="js/art.js"></script>
+<script src="js/research-view.js"></script>
 <script src="js/karte.js"></script><!-- NEU: Pixel Exploration Karte, vor imperium.js! -->
 <script src="js/krieger.js"></script><!-- NEU: Kaffee-Krieger RPG, braucht karte.js (_tileRng), vor imperium.js! -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><!-- NEU: Weltkarte -->

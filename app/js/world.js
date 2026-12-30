@@ -197,7 +197,7 @@ function producerCountryColor(iso, rankMap, foreignGovtIsoSet) {
   if (rank === 2) return '#a0a0a0'; // Silber
   if (rank === 3) return '#cd7f32'; // Bronze
   if (foreignGovtIsoSet && foreignGovtIsoSet.has(iso)) return '#5a1a1a'; // fremd regiert
-  return '#14301c'; // unbesetztes Anbauland (dunkelgrün)
+  return '#365e44'; // unbesetztes Anbauland (dunkelgrün)
 }
 function producerInvestedTotal(investments, memberId) {
   let s = 0;
@@ -434,7 +434,7 @@ function getCountryColor(iso, rankMap, foreignGovtIsoSet) {
   if (rank === 2) return '#a0a0a0'; // Silber: Baurecht I
   if (rank === 3) return '#cd7f32'; // Bronze: Baurecht II
   if (foreignGovtIsoSet && foreignGovtIsoSet.has(iso)) return '#5a1a1a'; // fremde Regierung
-  return '#2a2010'; // unbesetzt
+  return '#926844'; // unbesetzt
 }
 
 // ── Rang-Berechnung aus rohen Investitionen (clientseitig, für Karte & Diff) ──
@@ -503,41 +503,47 @@ let _worldAllianceCache = []; // alle world_alliances der Gruppe (für Länder-S
 async function _buildWeltkarte(member, el) {
   if (!canAccessWorldMap(member)) {
     el.innerHTML = `<div class="cc-world-lock">
-      <div class="cc-world-lock-icon">🌍🔒</div>
+      <div class="cc-world-lock-icon">${CCArt.picture("welthandelslizenz")}</div>
       <p><strong>Weltkarte gesperrt</strong></p>
-      <p class="cc-world-lock-hint">Schalte zuerst die <strong>🌍 Welthandels-Lizenz</strong> frei:
-      Forschung → Kombinations-Freischaltungen, <strong>200 CC</strong> — dafür müssen
-      <strong>alle Tier-1-Forschungen</strong> abgeschlossen sein. Dann öffnet sich die globale Expansion.</p>
+      <p class="cc-world-lock-hint">Schließe alle Forschungen der ersten Stufe ab. Unter <strong>Forschung → Kombinationen</strong>
+      kannst du dann die <strong>Welthandels-Lizenz</strong> kaufen.</p>
     </div>`;
     return;
   }
-  if (typeof L === 'undefined') {
-    el.innerHTML = `<p style="color:var(--muted);padding:16px">🌍 Karten-Bibliothek (Leaflet) nicht geladen.</p>`;
-    return;
-  }
 
+  const options = [...WORLD_COUNTRIES, ...PRODUCER_COUNTRIES]
+    .sort((a,b) => a.name.localeCompare(b.name, 'de'))
+    .map(c => `<option value="${c.iso}">${_esc2(c.name)}</option>`).join('');
   el.innerHTML = `
-    <p class="cc-world-intro">🌍 Investiere CoffeeCoins in G20-Länder und sichere dir <strong>Einfluss</strong>.
+    <div class="atlas-head">${CCArt.picture('scan')} <h2>Weltkarte</h2>
+      <select aria-label="Land auswählen" id="atlas-country">
+        <option value="">Alle Länder</option>${options}
+      </select>
+    </div>
+    <p class="cc-world-intro">Investiere CoffeeCoins in G20-Länder und sichere dir <strong>Einfluss</strong>.
       Wer kumulativ am meisten investiert, regiert das Land — CC sind permanent ausgegeben.</p>
-    <div id="cc-world-map"></div>
+    <div class="atlas-frame"><div id="cc-world-map"></div></div>
     <div class="cc-world-legend">
       <span><i style="background:#d4aa37"></i>Regierung</span>
       <span><i style="background:#a0a0a0"></i>Baurecht I</span>
       <span><i style="background:#cd7f32"></i>Baurecht II</span>
       <span><i style="background:#5a1a1a"></i>fremd regiert</span>
-      <span><i style="background:#2a2010"></i>frei</span>
-      <span><i style="background:#14301c;border:2px solid #3fae5a"></i>🫘 Anbauland</span>
+      <span><i style="background:#926844"></i>frei</span>
+      <span><i style="background:#365e44;border:2px solid #9adb93"></i>Anbauland</span>
     </div>
     <div id="cc-world-sheet" class="cc-world-sheet hidden"></div>
     <div id="cc-producer-panel"></div>
     <div id="cc-world-stats"></div>
     <div id="cc-world-devs"></div>`;
 
+  const host = el.querySelector('#cc-world-map');
+  const picker = el.querySelector('#atlas-country');
+  picker.disabled = true;
   // Investitionen der Gruppe laden (für Einfärbung) — robust, falls Backend noch nicht migriert
   let investments = [];
   try { investments = await DB.fetchAllWorldInvestments(); }
   catch (e) {
-    document.getElementById('cc-world-map').innerHTML =
+    host.innerHTML =
       `<p style="color:var(--muted);padding:16px">🌍 Weltkarte-Backend noch nicht aktiv. Bitte SQL-Migration in Supabase ausführen.</p>`;
     console.warn('fetchAllWorldInvestments:', e.message);
     return;
@@ -616,17 +622,53 @@ async function _buildWeltkarte(member, el) {
 
   const { rankMap, foreignGovt } = worldRanksForMember(investments, member.id);
 
+  if (!host.isConnected) return;
   if (_worldMap) { try { _worldMap.remove(); } catch (e) {} _worldMap = null; }
-  const map = L.map('cc-world-map', {
-    center: [25, 10], zoom: 1, minZoom: 1, maxZoom: 5, worldCopyJump: true,
-    attributionControl: false, scrollWheelZoom: true,
+  _worldGeoLayer = null;
+  let map;
+  const layers = new Map();
+  let selectedLayer;
+  picker.onchange = () => showCountry(picker.value, true);
+  if (typeof L === 'undefined') {
+    picker.disabled = false;
+    host.textContent = 'Karte nicht verfügbar. Oben kannst du weiterhin ein Land auswählen.';
+    return;
+  }
+  map = L.map(host, {
+    center: [25, 10], zoom: 1, minZoom: 0, maxZoom: 5, worldCopyJump: true,
+    attributionControl: true, scrollWheelZoom: true, zoomSnap: 0.25,
   });
   _worldMap = map;
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 6,
+    subdomains: 'abcd', maxZoom: 6, opacity: .38,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
   }).addTo(map);
 
   const geo = await fetch('assets/g20.geojson').then(r => r.json()).catch(() => null);
+  if (!host.isConnected || _worldMap !== map) return;
+  picker.disabled = false;
+  function showCountry(iso, zoom) {
+    if (selectedLayer) {
+      _worldGeoLayer.resetStyle(selectedLayer);
+      selectedLayer.closeTooltip();
+    }
+    selectedLayer = layers.get(iso);
+    picker.value = iso;
+    if (!iso) {
+      el.querySelector('#cc-world-sheet')?.classList.add('hidden');
+      if (_worldGeoLayer) map.fitBounds(_worldGeoLayer.getBounds(), {padding:[10,10]});
+      return;
+    }
+    if (selectedLayer) {
+      selectedLayer.setStyle({color:'#ffdd82',weight:3,fillOpacity:.96}).bringToFront();
+      if (zoom) map.fitBounds(selectedLayer.getBounds(), {padding:[28,28],maxZoom:5});
+      selectedLayer.openTooltip();
+    }
+    const producer = _producerByIso(iso);
+    const country = _worldByIso(iso);
+    if (producer) _openProducerSheet(producer, member);
+    else if (country) _openCountrySheet(country, member);
+  }
   if (geo) {
     _worldGeoLayer = L.geoJSON(geo, {
       style: (f) => {
@@ -634,23 +676,26 @@ async function _buildWeltkarte(member, el) {
         // 🫘 Anbauländer: grüner Rahmen markiert den Typ (Füllfarbe bleibt rang-abhängig).
         if (isProducerIso(iso)) return {
           fillColor: producerCountryColor(iso, producerRankMap, producerForeignGovt),
-          weight: 2, color: '#3fae5a', fillOpacity: 0.78,
+          weight: 1.7, color: '#9adb93', fillOpacity: 0.88,
         };
         return {
           fillColor: getCountryColor(iso, rankMap, foreignGovt),
-          weight: 1, color: 'rgba(0,0,0,0.6)', fillOpacity: 0.78,
+          weight: 1, color: '#efc080', fillOpacity: 0.86,
         };
       },
       onEachFeature: (f, layer) => {
         const iso = f.properties.iso;
-        const pc = _producerByIso(iso);
-        if (pc) { layer.on('click', () => { if (typeof _openProducerSheet === 'function') _openProducerSheet(pc, member); }); return; }
-        const c = _worldByIso(iso);
-        if (!c) return;
-        layer.on('click', () => _openCountrySheet(c, member));
+        const country = _producerByIso(iso) || _worldByIso(iso);
+        if (!country) return;
+        layers.set(iso, layer);
+        layer.bindTooltip(_esc2(country.name), {className:'atlas-label',direction:'center'});
+        layer.on('click', () => showCountry(iso, false));
       },
     }).addTo(map);
     try { map.fitBounds(_worldGeoLayer.getBounds(), { padding: [10, 10] }); } catch (e) {}
+  }
+  else {
+    host.textContent = 'Karte nicht verfügbar. Oben kannst du weiterhin ein Land auswählen.';
   }
   // Leaflet braucht ein invalidateSize, wenn der Container erst sichtbar wird
   setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 150);
@@ -659,6 +704,9 @@ async function _buildWeltkarte(member, el) {
 async function _openCountrySheet(country, member) {
   const sheet = document.getElementById('cc-world-sheet');
   if (!sheet) return;
+  const selector = document.getElementById('atlas-country');
+  if (selector) selector.value = country.iso;
+  sheet.dataset.country = country.iso;
   sheet.classList.remove('hidden');
   sheet.innerHTML = `<p style="color:var(--muted);padding:14px">Lade ${country.flag} ${country.name}…</p>`;
 
@@ -819,9 +867,10 @@ async function _openCountrySheet(country, member) {
   const allianceBlock = (typeof renderAllianceSection === 'function')
     ? renderAllianceSection(country, member, governor, _worldAllianceCache, myGovernedCountryId, _worldInvCache, _worldBldCache) : '';
 
+  if (!sheet.isConnected || sheet.dataset.country !== country.iso || sheet.classList.contains('hidden')) return;
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
-      <span>${country.flag} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
+      <span>${CCArt.picture('welthandelslizenz')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
       <button class="cc-world-close" data-world-close>✕</button>
     </div>
     <div class="cc-world-slots">${rows}</div>
@@ -845,15 +894,22 @@ async function _openCountrySheet(country, member) {
       <button class="cc-build-btn" data-world-passive="1">🏦 Anlegen</button>
     </div>
     ${_passiveWithdrawBlock}
-    <div class="cc-world-section-title">🏗️ Gebäude <span>(gehören dem Land)</span></div>
+    <div class="cc-world-section-title">${ccIcon("hall")} Gebäude <span>(gehören dem Land)</span></div>
     <p class="cc-world-pctnote">${pctNote}</p>
     <div class="cc-world-blds">${bldRows}</div>
-    <div class="cc-world-section-title">☕ Garde</div>
+    <div class="cc-world-section-title">${ccIcon("shield")} Garde</div>
     <div class="cc-world-garde">${gardeBlock}</div>
     ${sabotageBlock ? `<div class="cc-world-section-title">⚔️ Sabotage</div><div class="cc-world-sabotage">${sabotageBlock}</div>` : ''}
     ${allianceBlock}`;
 
-  sheet.querySelector('[data-world-close]').onclick = () => sheet.classList.add('hidden');
+  sheet.querySelector('[data-world-close]').onclick = () => {
+    sheet.classList.add('hidden');
+    const picker = document.getElementById('atlas-country');
+    if (picker) {
+      picker.value = '';
+      picker.dispatchEvent(new Event('change'));
+    }
+  };
   const investBtn = sheet.querySelector('[data-world-invest]');
   if (investBtn) investBtn.onclick = () => _handleWorldInvest(country, member);
   const passiveBtn = sheet.querySelector('[data-world-passive]');
@@ -884,6 +940,9 @@ async function _openCountrySheet(country, member) {
 async function _openProducerSheet(country, member) {
   const sheet = document.getElementById('cc-world-sheet');
   if (!sheet) return;
+  const selector = document.getElementById('atlas-country');
+  if (selector) selector.value = country.iso;
+  sheet.dataset.country = country.iso;
   sheet.classList.remove('hidden');
   sheet.innerHTML = `<p style="color:var(--muted);padding:14px">Lade ${country.flag} ${country.name}…</p>`;
 
@@ -942,9 +1001,10 @@ async function _openProducerSheet(country, member) {
     ? `<p class="cc-world-pctnote cc-world-passive-fee">⚠️ ${out.spoiled} ${PRODUCER_UNIT}/Tag verderben (Transport ${out.kapazitaet} < Produktion ${out.rawOutput}) — Logistik 🚛 ausbauen.</p>`
     : '';
 
+  if (!sheet.isConnected || sheet.dataset.country !== country.iso || sheet.classList.contains('hidden')) return;
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
-      <span>${country.flag} <strong>${_esc2(country.name)}</strong> · 🫘 ${_esc2(country.specialty)}</span>
+      <span>${CCArt.picture('estate')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
       <button class="cc-world-close" data-world-close>✕</button>
     </div>
     <div class="cc-world-slots">${slotRows}</div>
@@ -957,11 +1017,18 @@ async function _openProducerSheet(country, member) {
       ${myRank ? `Dein Anteil (${Math.round(rankPct * 100)}%): <strong>🌾 ${myDelivOeko} Öko · ${myDelivStd} Standard</strong> ${PRODUCER_UNIT}/Tag${myLohn > 0 ? ` · 💸 Löhne ${myLohn} CC/Tag` : ''}` : `Ohne Rang erhältst du keinen Ernteanteil.`}
     </p>
     ${verderb}
-    <div class="cc-world-section-title">🌱 Bau-Stränge <span>(Land-Ebene, L0–L5)</span></div>
+    <div class="cc-world-section-title">${ccIcon("leaf")} Bau-Stränge <span>(Land-Ebene, L0–L5)</span></div>
     <div class="cc-world-blds">${trackRows}</div>
     <p class="cc-world-pctnote">Investieren = Bau-Strang hochziehen: du zahlst CC, das Land-Level steigt für alle, und du sammelst Einfluss (Rang). Ernte-Einlösung folgt separat.</p>`;
 
-  sheet.querySelector('[data-world-close]').onclick = () => sheet.classList.add('hidden');
+  sheet.querySelector('[data-world-close]').onclick = () => {
+    sheet.classList.add('hidden');
+    const picker = document.getElementById('atlas-country');
+    if (picker) {
+      picker.value = '';
+      picker.dispatchEvent(new Event('change'));
+    }
+  };
   sheet.querySelectorAll('[data-prod-track]').forEach(b => b.onclick = () => {
     const tr = _producerTrack(b.dataset.prodTrack); if (tr) _handleUpgradeProducerTrack(country, member, tr);
   });
@@ -997,7 +1064,7 @@ async function _producerRefreshAndReopen(country, member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) {
+  if (el?.dataset.section === 'welt') {
     el.innerHTML = '';
     await _buildWeltkarte(currentUserData || member, el);
     await _openProducerSheet(country, currentUserData || member);
@@ -1261,7 +1328,7 @@ async function _producerRefreshAndReopenPanel(member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
+  if (el?.dataset.section === 'welt') { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
 }
 
 // Nach einer Aktion: Coins/Header aktualisieren, Karte neu einfärben, Panel erneut öffnen
@@ -1272,7 +1339,7 @@ async function _worldRefreshAndReopen(country, member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) {
+  if (el?.dataset.section === 'welt') {
     el.innerHTML = '';
     await _buildWeltkarte(currentUserData || member, el);
     if (country) await _openCountrySheet(country, currentUserData || member);
@@ -1669,7 +1736,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
     .filter(x => x.s.ranks || x.s.myBld.length || worldPassiveTotal(x.u) > 0 || (x.u.map_data?.worldDev?.fund?.principal || 0) > 0)
     .sort((a, b) => (b.s.governments - a.s.governments) || (b.s.invested - a.s.invested) || (b.s.perDay - a.s.perDay));
   if (!list.length) return `
-    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>📊 Welt-Statistik</summary>
+    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>${ccIcon("bars")} Welt-Statistik</summary>
       <p class="cc-world-empty">Noch keine Welt-Aktivität in der Gruppe. Investiere als Erster!</p></details>
     <details class="cc-world-acc" data-acc="gallery"${_worldAccOpen.gallery ? ' open' : ''}><summary>🏛️ Länder &amp; Gebäude</summary>
       <p class="cc-world-empty">Noch keine Gebäude weltweit.</p></details>`;
@@ -1726,7 +1793,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
   const taxHint = hasTax ? '' : `<p class="cc-world-taxhint">🪙 Steuer-Statistik aktiv nach SQL-Migration <code>19d_world_tax_log</code>.</p>`;
 
   return `
-    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>📊 Welt-Statistik</summary>
+    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>${ccIcon("bars")} Welt-Statistik</summary>
       <div class="cc-wstat-list">${rows}</div>
       ${taxHint}
     </details>
@@ -1872,7 +1939,7 @@ async function _worldRefreshTab(member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
+  if (el?.dataset.section === 'welt') { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
 }
 
 // ── Kaffeebörse: Panel + Aktionen (nutzt spend_coins / add_coins / save_map_data) ─

@@ -58,7 +58,7 @@ let charts          = {};
 // ── Views ─────────────────────────────────────────────────────────────────────
 const views = ['rangliste','profil','statistiken','halloffame','saisons','nachrichten','admin','imperium','qrcode']
 
-function switchView(view) {
+function switchView(view, section) {
   // Beim Verlassen des Imperium-Tabs eine offene Kaffee-Krieger-Dungeon-Session abschließen
   // (postet die Chat-Zusammenfassung; 2026-07-16 Chat-Entlastung).
   if (activeView === 'imperium' && view !== 'imperium' && typeof _kriegerFlushSession === 'function') {
@@ -80,7 +80,7 @@ function switchView(view) {
       hc.innerHTML = `<span style="font-size:11px">🫘</span>${Math.floor(currentUserData.coins)}`;
     }
   }
-  if (view === 'imperium')    renderImperium();
+  if (view === 'imperium')    renderImperium(section === 'baum');
   if (view === 'statistiken') renderStats();
   if (view === 'halloffame')  renderHallOfFame();
   if (view === 'saisons')     renderSeasons();
@@ -651,6 +651,15 @@ function renderLeaderboard() {
   const podium = document.getElementById('podium');
   const container = document.getElementById('leaderboard-table');
   if (!container) return;
+  const link = document.getElementById('research-link');
+  if (link) {
+    link.hidden = !currentUserData;
+    if (currentUserData) {
+      CCResearchView.shortcut(link, currentUserData);
+      const style = cafeStilDef(cafeState(currentUserData).stil);
+      document.querySelector('#view-rangliste .add-cups-bar').style.setProperty('--cafe-thumb', `url("${new URL(style.thumb, document.baseURI).href}")`);
+    }
+  }
   // „Wohltäter" = größter Einzahler in die Gruppenkasse
   const benefactorId = (typeof treasuryTopContributor === 'function')
     ? treasuryTopContributor(appData?.treasury, leaderboardData.map(u => u.id)) : null;
@@ -660,9 +669,9 @@ function renderLeaderboard() {
   const podiumPos   = ['silver','gold','bronze'];
   podium.innerHTML = podiumOrder.map((u, i) => u ? `
     <div class="podium-place podium-${podiumPos[i]}">
-      <div class="podium-rank">${['🥈','🥇','🥉'][i]}</div>
+      <div class="podium-rank"><span class="rank-medal">${[2,1,3][i]}</span></div>
       <div class="podium-name">${_esc2(u.cosmetics?.avatar || '☕')} ${_esc(u.name)}</div>
-      <div class="podium-cups">${u.totalCups} ☕</div>
+      <div class="podium-cups">${u.totalCups} ${ccIcon('cup')}</div>
       <div class="podium-title">${_esc(DB.getTitle(u.totalCups))}${_esc(_zusatztitelSuffix(u))}${benefactorBadge(u)}</div>
     </div>` : '<div class="podium-place podium-empty"></div>').join('');
   container.innerHTML = `<table>

@@ -1449,18 +1449,18 @@ function kriegerAutoMountControls(member, state, seed, COLS, ROWS, MARGIN, body)
 
   if (locked) {
     wrap.innerHTML = `
-      <div style="font-weight:700;opacity:.55">🔒 Auto-Lauf</div>
+      <div style="font-weight:700;opacity:.55">${ccIcon("lock")} Auto-Lauf</div>
       <div style="font-size:11px;opacity:.55;margin-top:3px">
         Freigeschaltet ab Krieger-Stufe ${KRIEGER_AUTO_MIN_LEVEL} (aktuell ${level}).
       </div>`;
   } else if (_kriegerAutoRunning) {
     wrap.innerHTML = `
-      <div style="font-weight:700">🤖 Patrouille läuft …</div>
+      <div style="font-weight:700">${ccIcon("sword")} Patrouille läuft …</div>
       <div id="krieger-auto-progress" style="font-size:12px;margin-top:4px">👣 0/${left}</div>
       <button class="cc-karte-popup-close" id="krieger-auto-stop" style="width:100%;margin-top:8px">⏹ Lauf stoppen</button>`;
   } else {
     wrap.innerHTML = `
-      <div style="font-weight:700">🤖 Auto-Lauf</div>
+      <div style="font-weight:700">${ccIcon("sword")} Auto-Lauf</div>
       <div style="font-size:11px;opacity:.7;margin-top:3px;line-height:1.4">
         Der Krieger räumt zuerst alle erreichbaren offenen Kämpfe ab und erkundet erst
         dann weiter. Er wählt seine Ausrüstung selbst, füllt unterwegs seine HP auf und
@@ -1468,7 +1468,7 @@ function kriegerAutoMountControls(member, state, seed, COLS, ROWS, MARGIN, body)
       </div>
       <button class="cc-build-btn" id="krieger-auto-go" style="width:100%;margin-top:8px"
         ${left <= 0 ? 'disabled' : ''}>
-        ${left <= 0 ? '👣 Heute keine Schritte mehr' : `🤖 Starten — ${left} Schritte · ${cost} 🫘`}
+        ${left <= 0 ? '👣 Heute keine Schritte mehr' : `Starten · ${left} Schritte · ${cost} ${ccIcon("bean")} CC`}
       </button>`;
   }
   body.appendChild(wrap);
