@@ -268,6 +268,17 @@ function showGroupScreen() {
   show('group-screen');
 }
 
+// Einmal je Gerät das Gruppenpasswort. Spieler und Spielstand bleiben angemeldet.
+function showPasswordOnce(group, canSkip) {
+  showGroupScreen(); switchGroupTab('join');
+  document.getElementById('join-name').value = group.name || '';
+  document.querySelector('#panel-join .tab-hint').textContent =
+    'Bitte einmal das Gruppenpasswort eingeben. Dein Spieler und dein Spielstand bleiben.';
+  const later = document.getElementById('btn-join-later');
+  later.classList.toggle('hidden', !canSkip);
+  later.onclick = async () => { show('loading-screen'); hide('group-screen'); await loadAndShowApp(); };
+}
+
 async function selectExistingUser(uid, users) {
   const user = users.find(u => u.id === uid);
   if (!user) return;
@@ -2359,14 +2370,12 @@ async function adminResetData() {
   const group = AUTH.getGroup();
   if (!confirm(`ACHTUNG: Alle Spieldaten der Gruppe "${group?.name}" werden gelöscht (Mitglieder, Tassen, Kasse, Welt, Weltraum). Chat und Umfragen bleiben. Wirklich?`)) return;
   if (!confirm('Wirklich sicher? Das kann nicht rückgängig gemacht werden!')) return;
+  const pass = prompt('Zum Zurücksetzen bitte das Gruppenpasswort eingeben:');
+  if (!pass) return;
   try {
-    const left = await DB.resetGroup();
-    if (left.length) {
-      alert(`Nicht vollständig zurückgesetzt.\n\nHier stehen noch Daten: ${left.join(', ')}.\n\nBitte in der Datenbank prüfen, bevor weitergespielt wird.`);
-      if (left.includes('members')) return; // Spieler sind noch da → angemeldet bleiben
-    }
+    await DB.resetGroup(currentUser.id, pass);
     AUTH.clearAll();
-    if (!left.length) showToast('Alle Spieldaten zurückgesetzt', 'success');
+    showToast('Alle Spieldaten zurückgesetzt', 'success');
     setTimeout(() => location.reload(), 1500);
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -2452,7 +2461,7 @@ async function loadAndShowApp() {
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
-  DB.init();
+  DB.init(AUTH.getGroup()?.token);
 
   // Event Listener
   document.getElementById('tab-create-btn').addEventListener('click', () => switchGroupTab('create'));
@@ -2506,5 +2515,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const savedGroup = AUTH.getGroup();
   if (!savedGroup) { hide('loading-screen'); showGroupScreen(); return; }
   DB.setGroup(savedGroup.id);
+  let access = 'ok';
+  try { access = await DB.checkAccess(); } catch (e) { /* offline: loadAndShowApp meldet den Fehler */ }
+  if (access !== 'ok') { showPasswordOnce(savedGroup, access === 'spaeter'); return; }
   await loadAndShowApp();
 });

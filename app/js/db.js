@@ -3,8 +3,21 @@ const DB = (() => {
   let _sb = null;
   let _groupId = null;
 
-  function init() {
-    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Der Geräteschlüssel aus der Anmeldung geht bei jeder Anfrage mit.
+  function init(token) {
+    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+      token ? { global: { headers: { 'x-group-token': token } } } : undefined);
+  }
+  // Funktion gibt es in dieser Datenbank (noch) nicht
+  const _rpcMissing = e => !!e && ['PGRST202', '42883'].includes(e.code);
+
+  // 'ok' | 'passwort' (muss angemeldet werden) | 'spaeter' (sollte, geht aber noch ohne)
+  async function checkAccess() {
+    const { data, error } = await _sb.rpc('zugang_pruefen');
+    if (_rpcMissing(error)) return 'ok';
+    if (error) throw new Error(error.message);
+    if (data && data.gruppe && data.gruppe === _groupId) return 'ok';
+    return data && data.pflicht ? 'passwort' : 'spaeter';
   }
 
   function setGroup(id) { _groupId = id; }
@@ -344,25 +357,33 @@ const DB = (() => {
   // ── Gruppe erstellen ─────────────────────────────────────────────────────────
   async function createGroup(name, password) {
     const hash = await hashPassword(password);
-    const { data, error } = await _sb.from('groups')
-      .insert({ name: name.trim(), password_hash: hash })
-      .select('id, name').single();
+    let { data, error } = await _sb.rpc('create_group', { p_name: name.trim(), p_hash: hash });
+    if (_rpcMissing(error)) ({ data, error } = await _sb.from('groups')
+      .insert({ name: name.trim(), password_hash: hash }).select('id, name').single());
     if (error) {
       if (error.code === '23505') throw new Error('Gruppenname bereits vergeben');
       throw new Error(error.message);
     }
-    _groupId = data.id;
-    return data;
+    return _enterGroup(data);
   }
 
   // ── Gruppe beitreten ─────────────────────────────────────────────────────────
   async function joinGroup(name, password) {
     const hash = await hashPassword(password);
-    const { data, error } = await _sb.rpc('check_group_password', { p_name: name.trim(), p_hash: hash });
+    let { data, error } = await _sb.rpc('login_group', { p_name: name.trim(), p_hash: hash });
+    if (_rpcMissing(error)) {
+      ({ data, error } = await _sb.rpc('check_group_password', { p_name: name.trim(), p_hash: hash }));
+      data = (data || [])[0];
+    }
     if (error) throw new Error(error.message);
-    if (!data || data.length === 0) throw new Error('Falscher Gruppenname oder Passwort');
-    _groupId = data[0].id;
-    return { id: data[0].id, name: data[0].name };
+    if (!data) throw new Error('Falscher Gruppenname oder Passwort');
+    return _enterGroup(data);
+  }
+
+  function _enterGroup(g) {
+    _groupId = g.id;
+    if (g.token) init(g.token);
+    return { id: g.id, name: g.name, token: g.token };
   }
 
   // ── Daten laden ──────────────────────────────────────────────────────────────
@@ -393,37 +414,17 @@ const DB = (() => {
   }
 
   // ── Gruppe zurücksetzen (Admin) ──────────────────────────────────────────────
-  // ⚠️ supabase-js wirft bei .delete() NICHT: ein Fehler steht in `error`, und ein nicht
-  // erlaubtes Löschen meldet sogar Erfolg mit 0 Zeilen. Deshalb wird jede Tabelle
-  // danach nachgezählt. Vorher blieb so die Gruppenkasse stehen, und ihre Boni (bis
-  // 278 CC/Tag für ALLE) liefen nach dem Zurücksetzen ab der ersten Stunde weiter.
-  // Chat (messages) und Umfragen (survey_responses) bleiben bewusst erhalten.
-  // Reihenfolge: abhängige Tabellen zuerst, members zuletzt.
-  // Rückgabe: Liste der Tabellen, in denen noch etwas steht ([] = alles leer).
-  const RESET_TABLES = [
-    'world_buildings', 'world_investments', 'world_alliances', 'world_sabotage',
-    'world_producer_tracks', 'world_producer_investments',
-    'space_waves', 'space_help', 'space_trades', 'space_planets', 'space_clan',
-    'loans', 'entries', 'daily_stats', 'seasons', 'hall_of_fame', 'group_treasury', 'members',
-  ];
-  async function resetGroup() {
-    if (!_groupId) throw new Error('Keine Gruppe gewählt');
-    // Kasse zuerst auf null stellen — wirkt auch dann, wenn Löschen nicht erlaubt ist.
-    await _sb.from('group_treasury').upsert(
-      { group_id: _groupId, balance: 0, contributions: {}, unlocked_goals: {} }, { onConflict: 'group_id' });
-    const left = [];
-    for (const table of RESET_TABLES) {
-      const { error: delErr } = await _sb.from(table).delete().eq('group_id', _groupId);
-      if (delErr && ['42P01', 'PGRST205'].includes(delErr.code)) continue; // Tabelle gibt es nicht
-      const { data, error } = await _sb.from(table).select('*').eq('group_id', _groupId).limit(1);
-      if (error) { left.push(table); continue; }
-      const row = (data || [])[0];
-      if (!row) continue;
-      const emptyTreasury = table === 'group_treasury' && !(parseFloat(row.balance) > 0)
-        && !Object.keys(row.contributions || {}).length && !Object.keys(row.unlocked_goals || {}).length;
-      if (!emptyTreasury) left.push(table);
-    }
-    return left;
+  // Läuft komplett in der Datenbank (alles oder nichts). Früher löschte die App Tabelle
+  // für Tabelle; wo das nicht erlaubt war, blieb der Stand still stehen, etwa die
+  // Gruppenkasse mit ihren Boni. Chat und Umfragen bleiben bewusst erhalten.
+  async function resetGroup(memberId, password) {
+    const { data, error } = await _sb.rpc('reset_group',
+      { p_group_id: _groupId, p_hash: await hashPassword(password), p_member_id: memberId });
+    if (_rpcMissing(error)) throw new Error('Zurücksetzen ist in der Datenbank noch nicht eingerichtet. Es wurde nichts gelöscht.');
+    if (error) throw new Error(error.message);
+    if (data && data.ok) return data.geloescht;
+    throw new Error({ wrong_password: 'Falsches Gruppenpasswort', not_admin: 'Nur der Admin kann zurücksetzen' }[data && data.error]
+      || 'Zurücksetzen fehlgeschlagen');
   }
 
   // ── User registrieren ────────────────────────────────────────────────────────
@@ -3455,7 +3456,7 @@ const DB = (() => {
   }
 
   return {
-    init, setGroup, createGroup, joinGroup,
+    init, setGroup, checkAccess, createGroup, joinGroup,
     fetchData, registerUser, addCups, closeSeason, autoCloseSeasonIfDue,
     getTitle, getSeasonId, getSeasonName, calcStreak,
     getLeaderboard, getDailyStats, getSeasons,
