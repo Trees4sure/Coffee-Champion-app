@@ -37,6 +37,17 @@ const CCArt = (() => {
       'wams', 'kaftan', 'kettenhemd', 'umhang', 'tarnumhang', 'mantel', 'reitstiefel', 'sandalen',
       'siegelring', 'basaramulett', 'sonnenscheibe', 'feder', 'kompass', 'streitkolben', 'entermesser', 'schuhe'
     ]],
+    guards: [5, 4, [
+      'sp_mittelalter','sp_steppe','sp_spaeher','sp_europa','sp_handel',
+      'sp_freibeuter','sp_suedamerika','sp_orient','burg_soeldner','burg_bogen',
+      'burg_hauptmann','burg_hund','burg_magier','burg_giftmisch','burg_mauer',
+      'burg_herr','zit1_herr','zit2_herr','zit3_herr','zit4_herr'
+    ]],
+    sites: [4, 6, [
+      'burg_mittelalter','burg_steppe','burg_spaeher','burg_europa',
+      'burg_handel','burg_freibeuter','burg_suedamerika','burg_orient',
+      ...Array.from({length:16}, (_, i) => 'zit' + String(i+1).padStart(2, '0'))
+    ]],
     enemies: [6, 4, [
       't1-0','t1-1','t1-2','t2-0','t2-1','t2-2',
       't3-0','t3-1','t3-2','t4-0','t4-1','t4-2',
@@ -68,7 +79,7 @@ const CCArt = (() => {
     return `<i class="cc-art art-${file}" aria-hidden="true" style="background-size:${cols*100}% ${rows*100}%;background-position:${x}% ${y}%"></i>`;
   }
   function portrait(tier, flavor, fallback) {
-    return picture(tier + '-' + flavor, fallback);
+    return picture(tier + '-' + flavor) || picture(tier, fallback);
   }
   function equipment(item, slot = item?.slot) {
     if (!item) return picture(slot);
@@ -79,7 +90,34 @@ const CCArt = (() => {
     const s = sprites.get('build-' + key);
     return !!s && CCScene.cell(ctx, image, s.cols, s.rows, s.index, x, y, size);
   }
-  return { picture, portrait, equipment, drawBuilding };
+  function drawSprite(ctx, images, key, x, y, size) {
+    const s = sprites.get(key);
+    return !!s && CCScene.cell(ctx, images[s.file], s.cols, s.rows, s.index, x, y, size);
+  }
+  // Kleine Statuszeichen auch bei 20 px über Form UND Farbe unterscheiden.
+  function badge(ctx, x, y, size, state) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 20, size / 20);
+    ctx.fillStyle = state === 'open' ? '#9a470b' : '#006759';
+    ctx.strokeStyle = '#fff2ca';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    if (state === 'open') {
+      ctx.moveTo(-4, 5); ctx.lineTo(-4, -1); ctx.arc(0, -1, 4, Math.PI, 2*Math.PI);
+      ctx.lineTo(4, 5);
+    } else {
+      ctx.moveTo(-5, 0); ctx.lineTo(-1, 4); ctx.lineTo(5, -4);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  return { picture, portrait, equipment, drawBuilding, drawSprite, badge };
 })();
 
 // Ein Bild pro Datei. Während des Ladens zählt nur der neueste Ausschnitt des Canvas.

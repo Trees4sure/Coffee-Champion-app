@@ -2283,6 +2283,7 @@ function _kriegerRenderDungeon(member, state, seed, COLS, ROWS, MARGIN, body) {
     <div class="krieger-xp-wrap"><div class="krieger-xp-bar" style="width:${prog.pct}%"></div></div>
     <canvas aria-label="Dungeon – Gold für erkundete Felder, Türkis für mögliche Schritte" id="krieger-canvas" class="cc-karte-canvas" width="640" height="560" data-scale="2" style="margin-top:8px"></canvas>
     <div class="dungeon-legend"><span>Erkundet</span><span>Erreichbar</span><span>Fels</span></div>
+    <div class="kr-legend"><span>∩ Tor offen</span><span>${ccIcon('check')} Erobert / Siegel erhalten</span></div>
     <button class="cc-karte-buy-steps" id="krieger-buy-steps" style="display:${exLeft > 0 ? '' : 'none'}">
       +${KRIEGER_EXTRA_STEPS} Schritte kaufen &nbsp;&middot;&nbsp; ${_exStepCost} ${ccIcon("bean")} CC &nbsp;<span style="opacity:.65">(noch ${exLeft}×)</span>
     </button>
@@ -2632,7 +2633,7 @@ function _kriegerOwnStats(dd) {
   return { atk, def, crit, hp: Math.round((80 + level * 4) * tb.hpMult), setCulture };
 }
 
-function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, key) {
+function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, key, target = null) {
   const enemyDef = kriegerEnemyDef(tier);
   if (!enemyDef) return;
   // Deterministisch aus den Feld-Koordinaten (2026-07-13b): gleiches Feld → immer
@@ -2687,8 +2688,8 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
       <div class="cc-karte-popup-inner" style="max-width:360px;width:100%">
         <div class="cc-karte-popup-hdr">${ccIcon("sword")} ${tier === 'boss' ? 'Bosskampf' : 'Gegner entdeckt'}</div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="text-align:center;font-size:2em" class="fight-portrait">${CCArt.portrait(tier, flavorIdx, _esc2(flavorEmoji))}</div>
-          <div class="fight-name"><strong>${_esc2(flavorName)}</strong> ${_esc2(enemyDef.name)}<span style="font-weight:400;opacity:.7;font-size:.85em">${eLevel > 0 ? ' · Stufe ' + eLevel : ''}${fLabel}</span></div>
+          ${_krFightArt(tier, flavorIdx, _esc2(flavorEmoji), target)}
+          <div class="fight-name"><strong>${_esc2(flavorName)}</strong> ${flavorName === enemyDef.name ? '' : _esc2(enemyDef.name)}<span style="font-weight:400;opacity:.7;font-size:.85em">${eLevel > 0 ? ' · Stufe ' + eLevel : ''}${fLabel}</span></div>
           <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.85">
             <span>Gegner · ${eHp} HP · ${ccIcon("sword")} ${eAtk} ${ccIcon("shield")} ${eDef}</span>
             <span>Du · ${ccIcon("sword")} ${own.atk} ${ccIcon("shield")} ${own.def} ${ccIcon("aim")} ${own.crit}%</span>
@@ -2696,7 +2697,7 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
           <div class="krieger-hp-bar-wrap" style="height:7px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.1)"><div class="krieger-hp-bar player" style="width:${hpPct}%;height:100%;background:${hpNow <= hpMax * 0.34 ? '#e07a5f' : '#6bbf59'}"></div></div>
           <div style="text-align:center;font-size:11px;opacity:.85">${ccIcon("heart")} ${hpNow}/${hpMax} HP${canFight && hpNow <= hpMax * 0.34 ? ' — wenig! Heilung per Cold Brew oder morgen.' : ''}</div>
           ${ability ? `<div style="font-size:11px;color:#e59b6b;text-align:center">${ccIcon("bolt")} ${_esc2(ability.name)} — ${_esc2(ability.desc)}</div>` : ''}
-          ${setBonus ? `<div style="font-size:11px;color:#FAC775;text-align:center">✨ Set-Bonus aktiv: ${_esc2(setBonus.name)} — ${_esc2(setBonus.desc)}</div>` : ''}
+          ${setBonus ? `<div style="font-size:11px;color:#FAC775;text-align:center">${ccIcon('star')} Set-Bonus aktiv · ${_esc2(setBonus.name)} — ${_esc2(setBonus.desc)}</div>` : ''}
           ${ownedPotions.length ? `
           <div style="font-size:11px;opacity:.7;text-align:center;margin-top:2px">Optional · Cold Brew und ein Stärkungstrank</div>
           <div id="krieger-potion-picker" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">
@@ -2726,7 +2727,7 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
     };
   });
   const goBtn = document.getElementById('krieger-fight-go');
-  if (goBtn) goBtn.onclick = () => _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, selectedBuff, selectedHeal, eLevel);
+  if (goBtn) goBtn.onclick = () => _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, selectedBuff, selectedHeal, eLevel, target);
 }
 
 // ── Dungeon-Session-Chat (2026-07-16) ────────────────────────────────────────
@@ -2901,14 +2902,19 @@ function _showKriegerToolPrompt(tx, ty, member, state, seed, COLS, ROWS, MARGIN)
 }
 
 // ══ 🔱 Spezialisten & 🏰 Burgen — UI (2026-07-21) ═════════════════════════════
-// Kontext des laufenden Sonderkampfs. _runKriegerFight bekommt bereits 12 Parameter —
-// statt weitere anzuhängen, hinterlegt der Aufrufer hier, WORUM es geht; die Sieg-
-// Buchhaltung unten liest es aus und räumt es danach wieder ab.
-let _krSpecialCtx = null;
+// Das Ziel gehört zum Dialog. Nach Abbruch darf kein anderer Kampf dieses Ziel erben.
+function _krFightArt(tier, flavor, fallback, target) {
+  const place = target?.citKey || target?.castleKey;
+  const site = place && [...KRIEGER_CASTLES, ...KRIEGER_CITADELS].find(c => c.key === place);
+  const wall = target?.kind === 'cit_wall';
+  const face = wall ? CCArt.picture(place) : CCArt.portrait(tier, flavor, fallback);
+  const label = site ? `<div class="kr-location">${wall ? '' : CCArt.picture(place)}${_esc2(site.name)}</div>` : '';
+  return `${label}<div class="fight-portrait">${face}</div>`;
+}
 
 // Gate-Absage als Popup (nie als verlorener Kampf — der Spieler soll immer genau sehen,
 // was ihm fehlt, bevor irgendetwas passiert).
-function _krShowGateBlock(title, reason) {
+function _krShowGateBlock(title, reason, artKey) {
   const popup = document.getElementById('krieger-popup');
   if (!popup) { showToast(reason, 'info'); return; }
   popup.classList.remove('hidden');
@@ -2917,6 +2923,7 @@ function _krShowGateBlock(title, reason) {
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:340px;width:100%">
         <div class="cc-karte-popup-hdr">${_esc2(title)}</div>
+        ${artKey ? `<div class="fight-portrait">${CCArt.picture(artKey)}</div>` : ''}
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="font-size:13px;line-height:1.5;white-space:pre-line">${_esc2(reason)}</div>
           <button class="cc-build-btn" id="kr-gate-close">Verstanden</button>
@@ -2930,13 +2937,13 @@ function _krShowGateBlock(title, reason) {
 function _showKriegerSpecialist(member, state, site, seed, COLS, ROWS, MARGIN) {
   const sp = site.def;
   if (kriegerHasSeal(state.dd, sp.gateCulture)) {
-    _krShowGateBlock(`🔱 ${sp.name}`, `Diesen Gegner hast du bereits besiegt — sein ${KRIEGER_CULTURE_NAMES[sp.gateCulture]}-Siegel liegt in deiner Tasche.`);
+    _krShowGateBlock(sp.name, `Diesen Gegner hast du bereits besiegt — sein ${KRIEGER_CULTURE_NAMES[sp.gateCulture]}-Siegel liegt in deiner Tasche.`, sp.tier);
     return;
   }
   const gate = kriegerSpecialistGate(state.dd, sp);
-  if (!gate.ok) { _krShowGateBlock(`${sp.icon} ${sp.name}`, gate.reason); return; }
-  _krSpecialCtx = { kind: 'specialist', culture: sp.gateCulture, name: sp.name, icon: sp.icon };
-  _showKriegerFightPrompt(member, state, sp.tier, seed, COLS, ROWS, MARGIN, site.key);
+  if (!gate.ok) { _krShowGateBlock(sp.name, gate.reason, sp.tier); return; }
+  const target = { kind: 'specialist', culture: sp.gateCulture, name: sp.name, icon: sp.icon };
+  _showKriegerFightPrompt(member, state, sp.tier, seed, COLS, ROWS, MARGIN, site.key, target);
 }
 
 // ── 🔥 Zitadelle des Aschegürtels (2026-07-30) ────────────────────────────────
@@ -2960,29 +2967,29 @@ function _showKriegerCitadel(member, state, site, seed, COLS, ROWS, MARGIN) {
 
   // Schon erobert — respawnt nie (wie die Burgen).
   if (st.lord) {
-    _krShowGateBlock(`${cit.icon} ${cit.name}`,
-      `🚩 Erobert. Der Aschegürtel erinnert sich an dich.\n\n${nr} · `
-      + `${kriegerCitadelsTaken(state.dd)}/${KRIEGER_CITADELS.length} Zitadellen gefallen.`);
+    _krShowGateBlock(cit.name,
+      `Erobert. Der Aschegürtel erinnert sich an dich.\n\n${nr} · `
+      + `${kriegerCitadelsTaken(state.dd)}/${KRIEGER_CITADELS.length} Zitadellen gefallen.`, cit.key);
     return;
   }
 
   // Phase 1: die Bastion steht noch.
   if (!st.wall) {
     const gate = kriegerCitadelGate(state.dd, cit);
-    if (!gate.ok) { _krShowGateBlock(`${cit.icon} ${cit.name}`, gate.reason + `\n\n${nr}`); return; }
+    if (!gate.ok) { _krShowGateBlock(cit.name, gate.reason + `\n\n${nr}`, cit.key); return; }
     const wd = KRIEGER_CITADEL_STATS[g.wall] || {};
-    _krSpecialCtx = { kind: 'cit_wall', citKey: cit.key, name: cit.name, icon: cit.icon,
+    const target = { kind: 'cit_wall', citKey: cit.key, name: cit.name, icon: cit.icon,
                       siteIdx: idx };
-    _showKriegerFightPrompt(member, state, g.wall, seed, COLS, ROWS, MARGIN, site.key);
+    _showKriegerFightPrompt(member, state, g.wall, seed, COLS, ROWS, MARGIN, site.key, target);
     return;
   }
 
   // Phase 2: die Mauer ist gefallen, der Herr wartet.
   const lg = kriegerCitadelLordGate(state.dd, cit);
-  if (!lg.ok) { _krShowGateBlock(`${cit.icon} ${cit.name}`, lg.reason + `\n\n${nr}`); return; }
-  _krSpecialCtx = { kind: 'cit_lord', citKey: cit.key, name: cit.name, icon: cit.icon,
+  if (!lg.ok) { _krShowGateBlock(cit.name, lg.reason + `\n\n${nr}`, cit.key); return; }
+  const target = { kind: 'cit_lord', citKey: cit.key, name: cit.name, icon: cit.icon,
                     siteIdx: idx };
-  _showKriegerFightPrompt(member, state, g.lord, seed, COLS, ROWS, MARGIN, site.key);
+  _showKriegerFightPrompt(member, state, g.lord, seed, COLS, ROWS, MARGIN, site.key, target);
 }
 
 // ── Hex-Burghof ──────────────────────────────────────────────────────────────
@@ -3010,6 +3017,7 @@ function _krRenderBurghof(canvas, state, site, seed) {
   ctx.fillStyle = '#2b241c';
   ctx.fillRect(0, 0, W, H);
 
+  const art = CCScene.load(canvas, ['guards','sites'], () => _krRenderBurghof(canvas, state, site, seed));
   const st = kriegerCastleState(state.dd, site.def.key);
   const layout = kriegerGarrisonLayout(site.idx, seed);
   const byKey = new Map(layout.map(g => [g.key, g]));
@@ -3031,20 +3039,21 @@ function _krRenderBurghof(canvas, state, site, seed) {
     ctx.lineWidth = isCenter && cleared ? 2 : 1;
     ctx.stroke();
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (isCenter) {
-      // Burgherr: erst sichtbar/angreifbar, wenn die Garnison gefallen ist
-      ctx.globalAlpha = cleared ? 1 : 0.35;
-      ctx.font = '24px sans-serif';
-      ctx.fillText(st.lord ? '🚩' : (cleared ? '👑' : '🔒'), x, y);
-      ctx.globalAlpha = 1;
-    } else if (g) {
-      ctx.globalAlpha = down ? 0.22 : 1;
-      ctx.font = '22px sans-serif';
-      ctx.fillText(down ? '💀' : g.def.icon, x, y);
-      ctx.globalAlpha = 1;
+    if (!isCenter && !g) continue;
+    const locked = isCenter && !cleared;
+    const won = isCenter ? st.lord : down;
+    const sprite = isCenter ? (locked || won ? site.def.key : 'burg_herr') : g.def.tier;
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha = won ? .38 : locked ? .72 : 1;
+    if (!CCArt.drawSprite(ctx, art, sprite, x, y, 64)) {
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillStyle = '#ffe4aa';
+      ctx.fillText(isCenter ? 'Hof' : g.def.name.slice(0, 2), x, y+5);
     }
+    ctx.restore();
+    if (won) CCArt.badge(ctx, x, y, 26, 'taken');
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -3070,14 +3079,14 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
   if (!popup) return;
   const castle = site.def;
   const st = kriegerCastleState(state.dd, castle.key);
-  const cname = KRIEGER_CULTURE_NAMES[castle.culture] || '';
+  const cname = (KRIEGER_CULTURE_NAMES[castle.culture] || '').replace(/^\S+\s+/, '');
 
   // Phase 1 — Mauer steht noch: Gate prüfen, sonst Sturm anbieten.
   if (!st.wall) {
     const gate = kriegerCastleGate(state.dd, castle);
-    if (!gate.ok) { _krShowGateBlock(`${castle.icon} ${castle.name}`, gate.reason); return; }
-    _krSpecialCtx = { kind: 'wall', castleKey: castle.key, castleIdx: site.idx, name: castle.name };
-    _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_WALL.tier, seed, COLS, ROWS, MARGIN, site.key);
+    if (!gate.ok) { _krShowGateBlock(castle.name, gate.reason, castle.key); return; }
+    const target = { kind: 'wall', castleKey: castle.key, castleIdx: site.idx, name: castle.name };
+    _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_WALL.tier, seed, COLS, ROWS, MARGIN, site.key, target);
     return;
   }
 
@@ -3090,16 +3099,16 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
   popup.innerHTML = `
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:380px;width:100%">
-        <div class="cc-karte-popup-hdr">${castle.icon} ${_esc2(castle.name)}${cname ? ' · ' + _esc2(cname) : ''}</div>
+        <div class="kr-location">${CCArt.picture(castle.key)} ${_esc2(castle.name)}${cname ? ' · ' + _esc2(cname) : ''}</div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="font-size:12px;opacity:.85;text-align:center">
-            ${taken ? '🚩 Erobert — diese Burg gehört dir.'
+            ${taken ? ccIcon('check') + ' Erobert · Diese Burg gehört dir.'
                     : (remaining > 0
-                        ? `⬡ Burghof: noch <b>${remaining}</b> von ${layout.length} Verteidigern`
-                        : '👑 Die Garnison ist gefallen — der Burgherr erwartet dich in der Mitte.')}
+                        ? `Burghof · noch <b>${remaining}</b> von ${layout.length} Verteidigern`
+                        : ccIcon('crown') + ' Der Burgherr erwartet dich in der Mitte.')}
           </div>
           <canvas id="kr-burghof" width="330" height="290" style="width:100%;border-radius:8px"></canvas>
-          <div style="font-size:11px;opacity:.65;text-align:center">Tipp auf eine Wabe zum Kämpfen</div>
+          <div style="font-size:11px;opacity:.65;text-align:center">${taken ? 'Alle Waben gesichert' : remaining ? 'Tippe auf ein Porträt. Haken markieren geräumte Waben.' : 'Tippe auf den Burgherrn.'}</div>
           <button class="cc-build-btn" id="kr-burg-close">Schließen</button>
         </div>
       </div>
@@ -3119,22 +3128,22 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
           showToast('🔒 Erst die Garnison — der Burgherr zeigt sich nicht vorher.', 'info'); return;
         }
         const lg = kriegerLordGate(state.dd, castle);
-        if (!lg.ok) { _krShowGateBlock(`👑 Burgherr der ${castle.name}`, lg.reason); return; }
-        _krSpecialCtx = { kind: 'lord', castleKey: castle.key, castleIdx: site.idx, name: castle.name, siteKey: site.key };
-        _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_LORD.tier, seed, COLS, ROWS, MARGIN, site.key);
+        if (!lg.ok) { _krShowGateBlock(`Burgherr der ${castle.name}`, lg.reason, 'burg_herr'); return; }
+        const target = { kind: 'lord', castleKey: castle.key, castleIdx: site.idx, name: castle.name, siteKey: site.key };
+        _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_LORD.tier, seed, COLS, ROWS, MARGIN, site.key, target);
         return;
       }
       const g = kriegerGarrisonLayout(site.idx, seed).find(x => x.key === key);
       if (!g) return;                                  // leere Wabe
       if (cst.hex[key]) { showToast('💀 Diese Wabe ist bereits geräumt.', 'info'); return; }
-      _krSpecialCtx = { kind: 'garrison', castleKey: castle.key, castleIdx: site.idx, hexKey: key, name: g.def.name, siteKey: site.key };
-      _showKriegerFightPrompt(member, state, g.def.tier, seed, COLS, ROWS, MARGIN, site.key);
+      const target = { kind: 'garrison', castleKey: castle.key, castleIdx: site.idx, hexKey: key, name: g.def.name, siteKey: site.key };
+      _showKriegerFightPrompt(member, state, g.def.tier, seed, COLS, ROWS, MARGIN, site.key, target);
     });
   }
   document.getElementById('kr-burg-close')?.addEventListener('click', () => popup.classList.add('hidden'));
 }
 
-async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, potionKey, potionKey2, eLevel) {
+async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, potionKey, potionKey2, eLevel, _sc) {
   const popup = document.getElementById('krieger-popup');
   const btn = document.getElementById('krieger-fight-go');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Kämpft …'; }
@@ -3165,7 +3174,8 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   if (!inner) return;
   inner.innerHTML = `
     <div class="cc-karte-popup-hdr">${ccIcon("sword")} ${tier === 'boss' ? 'Bosskampf' : 'Kampf'}</div>
-    <div class="fight-portrait">${CCArt.portrait(tier, flavorIdx, '')}</div>
+    ${_krFightArt(tier, flavorIdx, '', _sc)}
+    <div class="fight-name">${_esc2(enemyDef.name)}</div>
     <div class="krieger-hp-bar-wrap"><div class="krieger-hp-bar enemy" id="krieger-ehp" style="width:100%"></div></div>
     <div class="krieger-hp-bar-wrap"><div class="krieger-hp-bar player" id="krieger-php" style="width:100%"></div></div>
     <div id="krieger-log" style="max-height:160px;overflow-y:auto;margin-top:8px"></div>
@@ -3361,9 +3371,6 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   // ── 🔱/🏰 Sonderkampf-Buchhaltung (2026-07-21) ────────────────────────────────
   // Spezialisten/Burgen stehen NICHT in dd.encounters (ihre Felder sind fest aus dem
   // Welt-Seed), deshalb greift die defeatedAt/permaDead-Logik oben für sie nicht — der
-  // Fortschritt wird hier gebucht. Der Kontext kommt vom Aufrufer über _krSpecialCtx.
-  const _sc = _krSpecialCtx;
-  _krSpecialCtx = null;                      // in jedem Fall abräumen, auch bei Niederlage
   if (_sc && result.won) {
     try {
       if (_sc.kind === 'specialist') {

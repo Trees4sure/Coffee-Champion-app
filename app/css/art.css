@@ -293,3 +293,17 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 @media (min-width:800px) {
   .wr-yard-scene {max-height:300px;aspect-ratio:auto;height:30vw}
 }
+
+/* Sonderziele und Burghof */
+.art-guards {background-image:url('../assets/art/guards.webp');border-radius:50%}
+.art-sites {background-image:url('../assets/art/sites.webp')}
+.fight-portrait .art-sites {border:0;box-shadow:none}
+.kr-location,.kr-legend {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;color:#ffdd9e}
+.kr-location {font:700 1rem var(--cc-serif);margin:0 auto 6px}
+.kr-location .cc-art {width:48px}
+.kr-legend {font-size:12px;margin:6px auto}
+.kr-legend span:last-child {color:#94edce}
+#kr-burghof {touch-action:manipulation;cursor:pointer}
+#kr-burg-close,#kr-gate-close,#krieger-fight-actions button,.krieger-potion-pick {min-height:44px}
+.krieger-fight-overlay {overscroll-behavior:contain}
+.krieger-fight-overlay .cc-karte-popup-inner {min-width:0;overflow-wrap:anywhere}

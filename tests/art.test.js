@@ -128,3 +128,43 @@ test('Die Startseite trennt Erde, Raumhafen und Weltraum-Technik', () => {
   assert.equal(run('_wrTab'), 'tech');
   assert.deepEqual(visits, [['imperium', 'baum'], ['imperium', 'baum'], ['imperium']]);
 });
+
+test('Spezialisten, Garnison, Mauerwächter und Herrscher haben 20 eigene Porträts', () => {
+  const enemies = run(`[...KRIEGER_SPECIALISTS, ...KRIEGER_GARRISON, KRIEGER_CASTLE_WALL,
+    KRIEGER_CASTLE_LORD, ...Object.values(KRIEGER_CITADEL_STATS).filter(e => e.tier.endsWith('_herr'))]`);
+  const faces = enemies.map(e => CCArt.portrait(e.tier, 0));
+  faces.forEach(face => assert.match(face, /art-guards/));
+  assert.equal(new Set(faces).size, 20);
+});
+
+test('32 Sonderorte nutzen dieselben Motive auf der Karte und im Dialog, auch nach Eroberung', () => {
+  const sites = run('kriegerSpecialSites(81)');
+  const status = run('kriegerSiteStatus');
+  const sprites = new Set();
+  assert.equal(sites.length, 32);
+  for (const site of sites) {
+    const {def, kind} = site;
+    const key = def.key || def.tier;
+    const pic = CCArt.picture(key);
+    assert.match(pic, kind === 'specialist' ? /art-guards/ : /art-sites/);
+    const images = {guards:{naturalWidth:1000,naturalHeight:800},sites:{naturalWidth:640,naturalHeight:960}};
+    assert.ok(CCArt.drawSprite({drawImage(img,x,y) {
+      const col = (x-1)/(img === images.guards ? 200 : 160);
+      const row = (y-1)/(img === images.guards ? 200 : 160);
+      const coords = col*100/(img === images.guards ? 4 : 3)+'% '+row*100/(img === images.guards ? 3 : 5)+'%';
+      assert.ok(pic.includes('background-position:'+coords), key);
+    }},images,key,10,10,20));
+    sprites.add(pic);
+    assert.equal(status({}, site), '');
+    if (kind === 'specialist') {
+      assert.equal(status({seals:{[def.gateCulture]:1}},site),'taken');
+    } else {
+      const state = {wall:1,hex:{}};
+      const dd = {[kind === 'castle' ? 'castles' : 'citadels']:{[key]:state}};
+      assert.equal(status(dd,site),'open');
+      state.lord = 2;
+      assert.equal(status(dd,site),'taken');
+    }
+  }
+  assert.equal(sprites.size,32);
+});

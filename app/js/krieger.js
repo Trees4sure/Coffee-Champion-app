@@ -1472,6 +1472,12 @@ function kriegerSpecialSites(worldSeed) {
   return sites;
 }
 // Steht auf diesem Feld ein Spezialist oder eine Burg? (null = normales Feld)
+function kriegerSiteStatus(dd, site) {
+  if (site.kind === 'specialist') return kriegerHasSeal(dd, site.def.gateCulture) ? 'taken' : '';
+  const st = site.kind === 'castle' ? kriegerCastleState(dd, site.def.key) : kriegerCitadelState(dd, site.def.key);
+  return st.lord ? 'taken' : st.wall ? 'open' : '';
+}
+
 function kriegerSiteAt(tx, ty, worldSeed) {
   kriegerSpecialSites(worldSeed);
   return _kriegerSiteCache?.map.get(`${tx},${ty}`) || null;
@@ -1818,7 +1824,7 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
   }
 
   // Fackeln und Gestein sind an Weltkoordinaten gebunden, auch beim Verschieben.
-  const art = CCScene.load(canvas, ['atlas','characters','gear','enemies'],
+  const art = CCScene.load(canvas, ['atlas','characters','gear','enemies','guards','sites'],
     () => kriegerRender(canvas, dd, worldSeed, vpX, vpY));
   for (const t of wallTiles) {
     const {px,py,wx,wy} = t;
@@ -1964,36 +1970,26 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
       const site = kriegerSiteAt(t.wx, t.wy, worldSeed);
       if (!site) continue;
       const isFog = !explored[`${t.wx},${t.wy}`];
-      let icon = site.def.icon, alpha = isFog ? 0.5 : 1.0;
-      if (site.kind === 'castle') {
-        // Erobert → 🚩 Fahne statt Burg (klar unterscheidbar, „das ist erledigt").
-        if (typeof kriegerCastleTaken === 'function' && kriegerCastleTaken(dd, site.def.key)) {
-          icon = '🚩'; alpha = isFog ? 0.4 : 0.75;
-        }
-      } else if (site.kind === 'citadel') {
-        // 🔥 Zitadellen (2026-07-30). Drei Zustände, damit man auf der Karte sieht, wo man
-        // stehengeblieben ist: unangetastet → eigenes Symbol · Bastion gefallen → 🧱 ·
-        // erobert → 🚩. Ohne diesen Zweig wären sie in den Spezialisten-Fall gelaufen und
-        // hätten dauerhaft das Grundsymbol getragen (kein Absturz, aber kein Fortschritt
-        // sichtbar — `site.def.gateCulture` ist bei Zitadellen undefined).
-        const cst = (typeof kriegerCitadelState === 'function')
-          ? kriegerCitadelState(dd, site.def.key) : { wall: 0, lord: 0 };
-        if (cst.lord)      { icon = '🚩'; alpha = isFog ? 0.4 : 0.75; }
-        else if (cst.wall) { icon = '🧱'; }
-      } else if (typeof kriegerHasSeal === 'function' && kriegerHasSeal(dd, site.def.gateCulture)) {
-        icon = '🔱'; alpha = isFog ? 0.4 : 0.7; // Siegel geholt → Spezialist erledigt
+      const status = kriegerSiteStatus(dd, site);
+      const specialist = site.kind === 'specialist';
+      const x = t.px + T/2, y = t.py + T/2;
+      ctx.save();
+      ctx.globalAlpha = isFog ? .67 : 1;
+      ctx.fillStyle = '#271913';
+      ctx.strokeStyle = specialist ? '#90d8ff' : site.kind === 'castle' ? '#ffcb63' : '#ff7445';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (specialist) ctx.arc(x, y, T*.47, 0, Math.PI*2);
+      else ctx.rect(t.px+1, t.py+1, T-2, T-2);
+      ctx.fill();
+      ctx.clip();
+      if (!CCArt.drawSprite(ctx, art, specialist ? site.def.tier : site.def.key, x, y, T)) {
+        ctx.font = Math.floor(T*.72) + 'px sans-serif';
+        ctx.fillText(site.def.icon, t.px+1, t.py+T-3);
       }
-      // Dezenter Sockel, damit die Landmarke sich vom Untergrund abhebt
-      ctx.globalAlpha = isFog ? 0.25 : 0.4;
-      // 🔥 Zitadellen bekommen einen glutroten Sockel — sie sollen sich auf den ersten
-      // Blick von den goldenen Burgen und den blauen Spezialisten unterscheiden.
-      ctx.fillStyle = site.kind === 'castle'  ? 'rgba(250,199,117,.5)'
-                    : site.kind === 'citadel' ? 'rgba(255,120,70,.5)'
-                                              : 'rgba(180,220,255,.45)';
-      ctx.fillRect(t.px + 1, t.py + 1, T - 2, T - 2);
-      ctx.globalAlpha = alpha;
-      ctx.font = `${Math.floor(T * (site.kind === 'castle' || site.kind === 'citadel' ? 0.78 : 0.66))}px sans-serif`;
-      ctx.fillText(icon, t.px + 1, t.py + T - 2);
+      ctx.stroke();
+      ctx.restore();
+      if (status) CCArt.badge(ctx, x+T*.23, y+T*.23, T*.58, status);
       ctx.globalAlpha = 1.0;
     }
   }
