@@ -8,9 +8,12 @@ Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `c
 - `01e10a1` · guards.webp (5×4) in Reihenfolge von art.js für acht Spezialisten, sechs Garnisonsgegner, Mauerwächter, Burgherr und vier Zitadellenherrscher. sites.webp (4×6) für acht Burgen und zit01–16. Karte, Burghof, Sperrhinweise und Kampf nutzen dieselben IDs. Torbogen bedeutet Durchbruch, Haken bedeutet Sieg. Sonderziel bleibt beim jeweiligen Kampf, damit Abbruch keinen späteren Sieg falsch zuordnet. Keine Änderung an Werten, Freischaltungen oder Datenformat.
 - 18 Tests bestanden, node --check der geänderten Skripte. Lokales Chromium mit Spielskripten und Testdaten (Seed 81), 320/390/1280 px. Karte, Hex-Tipp, Abbrechen, Spezialist, Bastion und eroberte Zitadelle ohne horizontalen Überlauf. Keine Live-Kämpfe oder physischen Geräte. Zwei WebP zusammen 528 088 Bytes.
 
+- `4200b5e` · Die 115 Gegenstände haben 115 verschiedene Bildausschnitte. knights.webp, sun.webp, steppe.webp und sea.webp zeigen je zwei Kulturen mit drei Rängen. relics.webp enthält acht Waffen IV. Vier Nebenwaffen III, drei Sichtgeräte und vier Belagerungsgeräte nutzen tools/vestments. 553 122 Bytes zusätzlich. Sechs antippbare Plätze zeigen nur Besitz und verwenden den bestehenden Ausrüsten-Handler. Shop, Schnellwahl, Inventar und Automatikbericht verwenden die Motive.
+- 18 Tests grün inklusive verschärfter Zuordnungsprüfung. Chromium bei allen drei Breiten mit vollem und leerem Inventar, 115 Karten und Inventarzeilen, allen sechs Auswahlen, Wechsel auf Zweihänder IV über lokale Speicherattrappe. Automatikbericht nur Syntaxprüfung. Kein Kauf gegen echte Daten.
+
 ## Weiter am 31.12. um 08:00
 
-1. Ausrüstung im Shop, Inventar und bei der Auswahl auf alle 115 IDs abgleichen. Gesichter auf Schmuck ausschließen.
+1. Automatikbericht mit Testdaten und vollständige Kampffolge vom Tor bis zum Sieg prüfen. Restliche Emojis in Hinweisen und Untermenüs ersetzen.
 2. Weltraum-Großanlagen, Stationen und Technik an shipyard.webp ausrichten. Hin- und Rückflug bewahren.
 3. Ländergebäude, Handel und Diplomatie, Kaffeemobil, Café-Ausstattung und Personal, Forschung, Quiz, Erfolge, Kasse und Chat auf fehlende Motive und Bedien-Emojis prüfen. Avatare und Chattexte erhalten.
 4. Mobil und breit testen, node --test tests/*.test.js, node --check und PR-Diff prüfen. Diese Übergabe pro Paket aktualisieren.
