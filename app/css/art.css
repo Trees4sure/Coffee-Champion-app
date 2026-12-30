@@ -307,3 +307,30 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 #kr-burg-close,#kr-gate-close,#krieger-fight-actions button,.krieger-potion-pick {min-height:44px}
 .krieger-fight-overlay {overscroll-behavior:contain}
 .krieger-fight-overlay .cc-karte-popup-inner {min-width:0;overflow-wrap:anywhere}
+
+.art-knights {background-image:url('../assets/art/knights.webp')}
+.art-sun {background-image:url('../assets/art/sun.webp')}
+.art-steppe {background-image:url('../assets/art/steppe.webp')}
+.art-sea {background-image:url('../assets/art/sea.webp')}
+.art-relics {background-image:url('../assets/art/relics.webp')}
+.kr-rank,.kr-option small {display:block;font:500 11px/1.35 system-ui;color:#e3bf8a;margin:3px 0}
+.warrior .kr-rank {font-size:10px}
+.kr-choice-hint {text-align:center;background:#23160fe8;color:#ffe4b9;font-size:12px;padding:7px}
+.warrior button.krieger-slot {cursor:pointer;min-height:68px}
+.warrior button[aria-expanded=true] {outline:2px solid #8eecdd}
+#kr-choice {scroll-margin-top:90px;padding:10px;border:1px solid #94633d;background:#251710;border-radius:12px;margin:0 auto 15px;max-width:475px}
+.kr-choice-head {display:flex;align-items:center;justify-content:space-between;color:#ffdea8}
+.kr-choice-head button,.krieger-item-card .cc-build-btn,.krieger-autoequip-btn {min-height:44px}
+.kr-option,.kr-inventory {display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;border:0;border-bottom:1px solid #795533;background:none;text-align:left;padding:8px 0;font:600 13px/1.3 system-ui;color:#ffeacc;overflow-wrap:anywhere}
+.kr-option {cursor:pointer}
+.kr-option:disabled {background:#14342e;opacity:1;cursor:default}
+.kr-option .cc-art,.kr-inventory .cc-art {width:46px}
+.kr-inventory span:last-child,.kr-option small:last-child {color:#9fe1cb}
+.krieger-item-card {overflow-wrap:anywhere;min-width:0}
+.krieger-item-card.locked {opacity:.78}
+.krieger-item-card .cc-build-btn {white-space:normal;max-width:100%}
+.krieger-item-stats {font-size:11px}
+.gear-art .cc-art {width:64px}
+.warrior .krieger-slot {width:clamp(94px,27vw,112px);font:500 11px/1.25 system-ui;hyphens:auto}
+.warrior .kr-rank {color:#ffd593}
+.kr-option .kr-active {display:flex;align-items:center;gap:3px;color:#99e7cd}

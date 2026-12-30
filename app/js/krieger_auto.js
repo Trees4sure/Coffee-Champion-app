@@ -1094,7 +1094,7 @@ async function kriegerAutoRun(member, state, seed, COLS, ROWS, MARGIN) {
       try {
         const gk = ['weapon', 'armor', 'talisman'].map(sl => plan.best.equipped?.[sl] || '-').join('|');
         const g  = rep.gear[gk] || (rep.gear[gk] = {
-          n: 0, wins: 0, text: _kaGearText(plan.best.equipped), set: _kaSetText(plan.best.equipped) });
+          n: 0, wins: 0, keys: gk.split('|'), text: _kaGearText(plan.best.equipped), set: _kaSetText(plan.best.equipped) });
         g.n++;
         if (result.won) g.wins++;
       } catch (err) { /* Regel 3: eine Statistik darf den Kampf nie stören */ }
@@ -1608,7 +1608,8 @@ function _kriegerAutoShowReport(rep, state) {
 
   const gears = Object.values(rep.gear || {}).sort((a, b) => b.n - a.n).slice(0, 4);
   const gearListe = gears.length
-    ? gears.map(g => zeile(`${_kaEsc(g.text)}${g.set ? ` <span style="opacity:.7">${_kaEsc(g.set)}</span>` : ''}`,
+    ? gears.map(g => zeile(`${g.keys?.map(kriegerItemByKey).filter(Boolean)
+        .map(i => CCArt.equipment(i) + ' ' + _kaEsc(i.name)).join(' · ') || _kaEsc(g.text)}${g.set ? ` <span style="opacity:.7">${_kaEsc(g.set)}</span>` : ''}`,
                            `${g.n} Kämpfe · ${g.wins} Siege`)).join('')
     : '';
   const endMsg = {

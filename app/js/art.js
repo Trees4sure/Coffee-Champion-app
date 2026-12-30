@@ -4,7 +4,32 @@ function ccIcon(name) {
 }
 
 const CCArt = (() => {
+  // Je Kultur drei Reihen (I–III), je Reihe Waffe, Rüstung, Talisman und Schuhe.
+  // Die Namen variieren pro Stufe. Die Reihenfolge im Shop hat keinen Einfluss.
+  function setRows(culture, ...rows) {
+    return rows.flatMap((row, i) => row.split(' ').map(kind => `${kind}_${culture}_t${i+1}`));
+  }
   const sheets = {
+    knights: [4, 6, [
+      ...setRows('mittelalter', ...Array(3).fill('schwert ruestung amulett stiefel')),
+      ...setRows('europa', 'rapier wams siegelring schuhe', 'degen harnisch adelssiegel reitstiefel', 'degen harnisch adelssiegel reitstiefel')
+    ]],
+    sun: [4, 6, [
+      ...setRows('orient', 'saebel kaftan basaramulett sandalen', 'saebel kettenhemd wesiramulett kamelstiefel', 'saebel kettenhemd wesiramulett kamelstiefel'),
+      ...setRows('suedamerika', 'keule umhang sonnenscheibe sandalen', 'keule umhang goldscheibe kondorstiefel', 'keule umhang goldscheibe kondorstiefel')
+    ]],
+    steppe: [4, 6, [
+      ...setRows('steppe', ...Array(3).fill('bogen lamellen feder stiefel')),
+      ...setRows('handel', ...Array(3).fill('degen robe siegel schuhe'))
+    ]],
+    sea: [4, 6, [
+      ...setRows('freibeuter', ...Array(3).fill('entermesser mantel kompass seestiefel')),
+      ...setRows('spaeher', ...Array(3).fill('dolch tarnumhang fernrohr pfadstiefel'))
+    ]],
+    relics: [4, 2, [
+      'schwert_mittelalter_t4','degen_europa_t4','saebel_orient_t4','keule_suedamerika_t4',
+      'bogen_steppe_t4','waage_handel_t4','entermesser_freibeuter_t4','armbrust_spaeher_t4'
+    ]],
     coffee: [4, 3, [
       'kaffeesamen', 'wasserquelle', 'kaffeepflanze', 'duengemittel',
       'biogarten', 'kaffeegarten', 'erzeugerkonzession', 'kaffeekette',
@@ -68,7 +93,8 @@ const CCArt = (() => {
     adelssiegel: 'siegelring', lamellen: 'kettenhemd', robe: 'kaftan', seestiefel: 'reitstiefel',
     walking_boots: 'schuhe', trail_runner: 'feet', coffee_nose: 'kaffeeglas_scan',
     compass: 'kompass', old_map: 'chart', thermos: 'espresso', backpack: 'pack',
-    ruestung_mittelalter_t1: 'kettenhemd'
+    streitkolben_mittelalter_t3: 'streitkolben', armbrust_europa_t3: 'armbrust',
+    wurfmesser_orient_t3: 'dolch', kriegsbogen_suedamerika_t3: 'bogen'
   };
   function picture(key, fallback = '') {
     const s = sprites.get(key) || sprites.get(alias[key]);

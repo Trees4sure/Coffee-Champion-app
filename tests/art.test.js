@@ -35,9 +35,15 @@ test('Alle regulären Gegner und der Boss haben eigene Porträts, unabhängig vo
 });
 
 test('Kriegerausrüstung und Verbrauchsgüter verwenden die richtigen Bildgruppen', () => {
+  const seen = new Set();
   for (const item of run('KRIEGER_ITEMS')) {
-    assert.match(CCArt.equipment(item), /art-(gear|tools|vestments)/, item.key);
+    const art = CCArt.equipment(item);
+    assert.match(art, /art-(knights|sea|steppe|sun|relics|tools|vestments)/, item.key);
+    assert.equal(art, CCArt.picture(item.key), item.key);
+    assert.ok(!seen.has(art), item.key);
+    seen.add(art);
   }
+  assert.equal(seen.size, 115);
   for (const { key } of run('[...KRIEGER_MOUNTS, ...KRIEGER_COMPANIONS, ...KRIEGER_TOOLS, ...KRIEGER_POTIONS]')) {
     assert.match(CCArt.picture(key), /art-(gear|tools)/, key);
   }

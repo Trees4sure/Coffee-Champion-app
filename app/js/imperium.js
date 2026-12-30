@@ -3521,6 +3521,14 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
 }
 
 // ── Sub-Tab: Ausrüstung (Shop) ───────────────────────────────────────────────
+function _krCulture(culture) {
+  return _esc2((KRIEGER_CULTURE_NAMES[culture] || 'Kaffeesatz').replace(/^\S+\s+/, ''));
+}
+
+function _krGearLabel(item) {
+  return `<small class="kr-rank">${_krCulture(item.culture)} · Rang ${item.tier}</small>`;
+}
+
 function _kriegerRenderShop(member, state, body) {
   const dd = state.dd;
   const owned = dd.owned || {};
@@ -3533,10 +3541,12 @@ function _kriegerRenderShop(member, state, body) {
   const loadoutHtml = ['weapon', 'armor', 'talisman', 'feet', 'scan', 'siege'].map(slot => {
     const key = equipped[slot];
     const item = key ? kriegerItemByKey(key) : null;
-    return `<div class="krieger-slot${item ? ' filled' : ''}">
+    return `<button type="button" data-choose="${slot}" aria-expanded="false" aria-controls="kr-choice"
+      aria-label="${slotNames[slot]} wählen · ${item ? _esc2(item.name) : 'leer'}" class="krieger-slot${item ? ' filled' : ''}">
       <span class="krieger-slot-icon">${CCArt.equipment(item, slot)}</span>
       <span>${item ? _esc2(item.name) : slotNames[slot] + ' leer'}</span>
-    </div>`;
+      ${item ? _krGearLabel(item) : ''}
+    </button>`;
   }).join('') + `<div class="krieger-slot${mountDef ? ' filled' : ''}">
       <span class="krieger-slot-icon">${CCArt.picture(mountDef?.key || 'pferd_mount', mountDef?.icon)}</span>
       <span>${mountDef ? _esc2(mountDef.name) : 'Reittier leer'}</span>
@@ -3547,7 +3557,7 @@ function _kriegerRenderShop(member, state, body) {
 
   const setCulture = kriegerActiveSetCulture(equipped);
   const setHint = setCulture
-    ? `<div style="font-size:12px;color:#FAC775;text-align:center;margin-bottom:10px">✨ Set aktiv: ${_esc2(KRIEGER_SET_BONUSES[setCulture].name)} — ${_esc2(KRIEGER_SET_BONUSES[setCulture].desc)}</div>`
+    ? `<div style="font-size:12px;color:#FAC775;text-align:center;margin-bottom:10px">${ccIcon('star')} Set aktiv · ${_esc2(KRIEGER_SET_BONUSES[setCulture].name)} — ${_esc2(KRIEGER_SET_BONUSES[setCulture].desc)}</div>`
     : '';
 
   // 🎁 Ausrüstungsfund-Gutschein (siehe krieger.js/db.js): beeinflusst Preis-Anzeige +
@@ -3581,11 +3591,11 @@ function _kriegerRenderShop(member, state, body) {
         item.atk ? `ATK+${item.atk}` : null,
         item.def ? `DEF${item.def > 0 ? '+' : ''}${item.def}` : null,
         item.crit ? `CRIT+${item.crit}%` : null,
-        item.steps ? `👣+${item.steps} Schritte/Tag` : null,
+        item.steps ? `+${item.steps} Schritte/Tag` : null,
       ].filter(Boolean).join(' · ');
-      const mechTxt = item.mechDesc ? `<div style="font-size:10px;color:#e59b6b;margin-top:2px">⚙️ ${_esc2(item.mechDesc)}</div>` : '';
+      const mechTxt = item.mechDesc ? `<div style="font-size:10px;color:#e59b6b;margin-top:2px">${ccIcon('settings')} ${_esc2(item.mechDesc)}</div>` : '';
       return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-        <div class="gear-art">${CCArt.equipment(item)}</div>
+        <div class="gear-art">${CCArt.equipment(item)}</div>${_krGearLabel(item)}
         <div style="font-size:11px;font-weight:700">${_esc2(item.name)}</div>
         <div class="krieger-item-stats">${statTxt}</div>
         ${mechTxt}
@@ -3597,10 +3607,10 @@ function _kriegerRenderShop(member, state, body) {
     // Source of Truth) — fehlender Eintrag → Zeile entfällt (Crash-Sicherheit).
     const setDef = (typeof KRIEGER_SET_BONUSES !== 'undefined') ? KRIEGER_SET_BONUSES?.[culture] : null;
     const setCaption = setDef
-      ? `<div class="krieger-set-caption">✨ Set „${_esc2(setDef.name)}" (Waffe + Rüstung + Talisman): ${_esc2(setDef.desc)}</div>`
+      ? `<div class="krieger-set-caption">${ccIcon('star')} Set „${_esc2(setDef.name)}" (Waffe + Rüstung + Talisman): ${_esc2(setDef.desc)}</div>`
       : '';
     return `<div class="krieger-shop-section">
-      <div class="section-title" style="font-size:13px">${KRIEGER_CULTURE_NAMES[culture]}</div>
+      <div class="section-title" style="font-size:13px">${CCArt.picture('burg_' + culture, ccIcon('shield'))} ${_krCulture(culture)}</div>
       ${setCaption}
       <div class="krieger-shop-grid">${cards}</div>
     </div>`;
@@ -3688,7 +3698,7 @@ function _kriegerRenderShop(member, state, body) {
         else if (locked)  action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${item.minLevel}</span>`;
         else              action = `<button class="cc-build-btn krieger-buy-btn" data-buy-item="${item.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${item.cost} ${ccIcon("bean")}</button>`;
         return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-          <div class="gear-art">${CCArt.equipment(item)}</div>
+          <div class="gear-art">${CCArt.equipment(item)}</div>${_krGearLabel(item)}
           <div style="font-size:11px;font-weight:700">${_esc2(item.name)}</div>
           <div style="font-size:10px;color:var(--muted);margin:2px 0">${_esc2(item.scanDesc || '')}</div>
           <div style="margin-top:5px">${action}</div>
@@ -3702,8 +3712,8 @@ function _kriegerRenderShop(member, state, body) {
   // besessener Stiefel-/Sicht-Slot in einem Zug. Erspart das manuelle Umstecken.
   const completeSets = (typeof kriegerOwnedCompleteSets === 'function') ? kriegerOwnedCompleteSets(dd) : [];
   const autoEquipHtml = completeSets.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:2px 0 10px">
-    <span style="font-size:12px;color:var(--muted)">⚡ Schnell-Ausrüsten:</span>
-    ${completeSets.map(c => `<button class="cc-build-btn krieger-autoequip-btn" data-set="${c}" style="font-size:11px;padding:4px 9px"${setCulture === c ? ' disabled' : ''}>${KRIEGER_CULTURE_NAMES[c]}${setCulture === c ? ' ✓' : ''}</button>`).join('')}
+    <span style="font-size:12px;color:var(--muted)">${ccIcon('bolt')} Schnell-Ausrüsten</span>
+    ${completeSets.map(c => `<button class="cc-build-btn krieger-autoequip-btn" data-set="${c}" style="font-size:11px;padding:4px 9px"${setCulture === c ? ' disabled' : ''}>${CCArt.equipment(kriegerBestOwnedInSlot(dd,'weapon',c))} ${_krCulture(c)}${setCulture === c ? ' ✓' : ''}</button>`).join('')}
   </div>` : '';
 
   // 🔩💣 Werkzeug (2026-07-21): Verbrauchsgüter zum Aufsprengen von Felswänden.
@@ -3738,12 +3748,48 @@ function _kriegerRenderShop(member, state, body) {
   body.innerHTML = `<section class="warrior">
     <div class="warrior-head"><span class="path-kicker">Stufe ${level}</span><h2>Kaffee-Krieger</h2></div>
     <div class="krieger-loadout">${loadoutHtml}</div>
+    <div class="kr-choice-hint">Tippe auf einen Ausrüstungsplatz zum Wechseln.</div>
     <div class="warrior-stats">
       <span>${ccIcon('sword')} Angriff <b>${stats.atk}</b></span>
       <span>${ccIcon('shield')} Abwehr <b>${stats.def}</b></span>
       <span>${ccIcon('aim')} Krit. <b>${stats.crit} %</b></span>
     </div>
-  </section>${autoEquipHtml}${setHint}${schmiedHtml}${scanHtml}${mountHtml}${companionHtml}${sections}${werkzeugHtml}`;
+  </section><section id="kr-choice" hidden></section>${autoEquipHtml}${setHint}${schmiedHtml}${scanHtml}${mountHtml}${companionHtml}${sections}${werkzeugHtml}`;
+
+  // Auswahl nutzt dieselbe Aktion wie die Shopkarte. Weder Käufe noch Kopien im Spielstand.
+  const choice = body.querySelector('#kr-choice');
+  const slots = body.querySelectorAll('[data-choose]');
+  slots.forEach(button => button.onclick = () => {
+    const slot = button.dataset.choose;
+    const close = button.getAttribute('aria-expanded') === 'true';
+    slots.forEach(b => b.setAttribute('aria-expanded', String(!close && b === button)));
+    choice.hidden = close;
+    if (close) { button.focus(); return; }
+    const options = kriegerItemsBySlot(slot).filter(i => owned[i.key]).sort((a,b) => b.tier - a.tier);
+    choice.innerHTML = `<div class="kr-choice-head"><strong>${slotNames[slot]} wählen</strong>
+      <button type="button" class="cc-build-btn">Zurück</button></div>
+      ${options.map(i => `<button type="button" class="kr-option" data-option="${i.key}" ${equipped[slot] === i.key ? 'disabled' : ''}>
+        ${CCArt.equipment(i)}<span>${_esc2(i.name)}${_krGearLabel(i)}
+        <small>${_esc2(i.scanDesc || [i.atk && 'ATK '+i.atk, i.def && 'DEF '+i.def, i.crit && 'Krit. '+i.crit+'%', i.steps && 'Schritte '+i.steps].filter(Boolean).join(' · '))}</small></span>
+        <span class="kr-active">${equipped[slot] === i.key ? ccIcon('check')+' Aktiv' : 'Anlegen'}</span></button>`).join('') || '<p>Du besitzt hier noch nichts. Im Shop findest du die passenden Gegenstände.</p>'}`;
+    const back = choice.querySelector('.kr-choice-head button');
+    back.onclick = () => button.click();
+    choice.querySelectorAll('[data-option]').forEach(option => option.onclick = async () => {
+      const action = body.querySelector(`.krieger-equip-btn[data-equip="${option.dataset.option}"]`);
+      if (!action || action.disabled || choice.hasAttribute('aria-busy')) return;
+      choice.setAttribute('aria-busy','true');
+      option.disabled = true;
+      try {
+        await action.onclick();
+      } finally {
+        choice.removeAttribute('aria-busy');
+        if (option.isConnected) option.disabled = false;
+        else body.querySelector(`[data-choose="${slot}"]`)?.focus();
+      }
+    });
+    back.focus({preventScroll:true});
+    choice.scrollIntoView({block:'start'});
+  });
 
   // Werkzeug-Kauf: gleiches Muster wie der Trank-Kauf (spend_coins + save_dungeon_data),
   // aber ohne eigene DB-Funktion — der Bestand liegt rein in dungeon_data.
@@ -4058,7 +4104,7 @@ function _kriegerRenderProgress(member, state, body) {
   const setCulture = kriegerActiveSetCulture(equipped);
   const ownedItems = KRIEGER_ITEMS.filter(i => (dd.owned || {})[i.key]);
   const itemsHtml = ownedItems.length
-    ? ownedItems.map(i => `<div class="cc-passiv-detail-row"><span>${i.icon} ${_esc2(i.name)}</span><span>${equipped[i.slot] === i.key ? '✓ ausgerüstet' : ''}</span></div>`).join('')
+    ? ownedItems.map(i => `<div class="kr-inventory">${CCArt.equipment(i)}<span>${_esc2(i.name)}${_krGearLabel(i)}</span><span>${equipped[i.slot] === i.key ? ccIcon('check')+' Aktiv' : ''}</span></div>`).join('')
     : '<p class="empty-hint">Noch keine Ausrüstung.</p>';
 
   // 🫘 Die Goldene Kaffeebohne — progressive 5-Kapitel-Questline
@@ -4090,7 +4136,7 @@ function _kriegerRenderProgress(member, state, body) {
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:0 0 6px">Meilensteine: je 1 Sieg gegen Tier 1–4 &amp; den Espresso-Drachen 3× besiegen.</p>
     ${gbChapters}
     ${gb.complete ? '<p style="text-align:center;color:#FAC775;font-weight:700;margin-top:6px">✨ Die Legende ist vollständig!</p>' : ''}
-    <div class="section-title" style="font-size:13px;margin-top:14px">🎒 Ausrüstung (${ownedItems.length}/${KRIEGER_ITEMS.length})</div>
+    <div class="section-title" style="font-size:13px;margin-top:14px">${CCArt.picture('pack')} Ausrüstung (${ownedItems.length}/${KRIEGER_ITEMS.length})</div>
     ${itemsHtml}
   `;
 }
