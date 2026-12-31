@@ -252,3 +252,20 @@ test('Kampfdialoge verbinden die richtige Festung mit ihrer Garnison oder ihrem 
   assert.match(regular, /art-enemies/);
   assert.doesNotMatch(regular, /art-sites|kr-location/);
 });
+
+test('Labor, Hafen und Kolonie nutzen dieselben Bilder für Geschütze und Generatoren', () => {
+  const { SPACE_TECH, SPACE_TURRETS, SPACE_POWER, SPACE_TECH_ASTE, wrTurretImg, wrTechHtml } =
+    run('({SPACE_TECH,SPACE_TURRETS,SPACE_POWER,SPACE_TECH_ASTE,wrTurretImg,wrTechHtml})');
+  const html = wrTechHtml({ space: { tech: {}, base: {}, yard: {} } });
+  assert.equal(SPACE_TECH.length, 42);
+  assert.equal(new Set(SPACE_TECH.map(t => t.art)).size, 42);
+  assert.equal((html.match(/<button [^>]+data-wr-techinfo=/g) || []).length, 42);
+  for (const t of SPACE_TURRETS) {
+    assert.ok(SPACE_TECH.some(item => item.art === t.art), t.key);
+    assert.ok(wrTurretImg(t).includes('assets/weltraum/' + t.art + '.png'), t.key);
+  }
+  for (const t of [...SPACE_TECH_ASTE, ...SPACE_POWER]) {
+    const file = 'assets/' + (t.folder || 'space') + '/' + t.art + '.png';
+    assert.ok(fs.existsSync(path.join(app, file)), file);
+  }
+});

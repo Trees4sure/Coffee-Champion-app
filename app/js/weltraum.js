@@ -3473,7 +3473,7 @@ function wrTechHtml(m) {
           .sort((a, b) => (Date.parse(a.doneAt) || 0) - (Date.parse(b.doneAt) || 0));
         const frei = wrTechSlotsFree(m);
         if (!jobs.length) {
-          return `<div class="wr-sub wr-techslots">🔬 Alle ${WR_TECH_SLOTS}
+          return `<div class="wr-sub wr-techslots">${ccIcon("potion")} Alle ${WR_TECH_SLOTS}
             Laborplätze sind frei.</div>`;
         }
         const zeilen = jobs.map(job => {
@@ -3490,7 +3490,7 @@ function wrTechHtml(m) {
         // sie nennt die EINSCHRÄNKUNG mit: `requires` prüft gegen ABGESCHLOSSENE
         // Forschung, eine Kette im selben Ast lässt sich also nicht stapeln. Ohne diesen
         // Satz sucht man den Fehler bei den Plätzen, wenn wt_b2 neben wt_b1 nicht geht.
-        return zeilen + `<div class="wr-sub wr-techslots">🔬
+        return zeilen + `<div class="wr-sub wr-techslots">${ccIcon("potion")}
           ${jobs.length} von ${WR_TECH_SLOTS} Laborplätzen belegt${frei > 0
             ? ` — noch ${frei} frei.` : '.'}
           <em>Gleichzeitig geht nur, was NICHT aufeinander aufbaut — die nächste Stufe

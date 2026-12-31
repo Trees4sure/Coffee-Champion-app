@@ -19,7 +19,8 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 - `a6a135a` · Ergebnis bleibt bis zum Tipp auf „Zum Burghof“, „Zum Zitadellenherrn“ oder „Schließen“ stehen. Der 900-ms-Wechsel entfällt. Eroberte Orte werden namentlich bestätigt. Automatikbericht mit Ausrüstungsbildern, umbrechenden Zeilen und größeren Schließflächen.
 
 - `5520c3b` · Stilüberarbeitung · Die 20 neuen Rivalen und 24 Festungen wurden bei gleicher Zuordnung neu gezeichnet. Der Burghof nutzt jetzt die petrolfarbene Karte mit Goldrand, die Dialoge wärmeres Licht. 22/22 Tests und Syntaxprüfung. Lokales Chromium mit Seed 81 bei 320/390/1280 px für Burghof, Wache, Abbruch, Spezialist, Bastion, eroberte Zitadelle und Karte.
-- Raumhafen und Werft · 18 freigestellte PNG (868 017 Bytes) in der von JP bestätigten klaren Fassung ersetzen die bisherigen Anlagen und wt_f3–wt_f10. Ruhigere Petrolflächen mit warmen Akzenten, größere Forschungssymbole als echte Buttons. Chromium bei allen drei Breiten mit je zwölf geöffneten und geschlossenen Großansichten. Flugkurs, Panorama und Schiffsmotive unberührt.
+- `52e9cb9` · Raumhafen und Werft · 18 freigestellte PNG (868 017 Bytes) in der von JP bestätigten klaren Fassung ersetzen die bisherigen Anlagen und wt_f3–wt_f10. Ruhigere Petrolflächen mit warmen Akzenten, größere Forschungssymbole als echte Buttons. Chromium bei allen drei Breiten mit je zwölf geöffneten und geschlossenen Großansichten. Flugkurs, Panorama und Schiffsmotive unberührt.
+- 08:00 · Alle übrigen 34 Technikmotive, drei Generatoren und Erzraffinerie erneuert. Diese 38 PNG belegen 988 049 statt 5 685 090 Bytes. Alle 42 Technologien, sechs Geschütze, drei Generatoren und vier Äste in je 55 Großansichten bei allen drei Breiten auf Bildpfad, Laden und Überlauf geprüft. 23/23 Tests.
 
 ## Geprüft und offen
 
@@ -31,7 +32,7 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 ## Auftrag für den 31.12. um 08:00 Uhr
 
-1. PR-Kopf, diese Übergabe und letzte Chatmeldung lesen. Zuerst Erzraffinerie und Schildgenerator sowie die sechs aktiven Geschütze in Bauplatz, Forschung und Großansicht vergleichen. `SPACE_TURRETS` und `wrTurretImg` verwenden Forschungsbilder in assets/weltraum. Die alten turret_*.png werden dort nicht angezeigt. Von den 42 Technologien sind 34 ältere Motive zu sichten, gute behalten. Kleine Rohstoff- und Stationssymbole nachziehen.
+1. All-Paket im direkten Anschluss umgesetzt. Bei weiterer Arbeit dieselbe helle Illustration verwenden. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png bleiben unberührt. Offen sind kleinere Ressourcen- und Statuszeichen.
 2. Dungeon-Rest prüfen. Aktive Begleiter, Reittiere und Sichtgeräte in `_kriegerRenderProgress` mit den vorhandenen Bildern verbinden. Talentaktionen, Kampfprotokoll und Sperrhinweise von Bedien-Emojis befreien. Echten Automatikablauf mit lokaler Antwortattrappe testen.
 3. Quiz in quiz.js von Einladung über 15-Sekunden-Frage bis Rückmeldung und Saisonwertung gestalten. 85 Erfolge nach Motivgruppen zuordnen und in Profil und `showAchievementPopup` prüfen. Danach Gruppenkasse (`_buildKasse`) und Chat-/News-Schalter (`ensureMsgTabs`). Keine Texte oder Avatare ersetzen.
 4. Mobilmarker mit lokalem Leaflet, belegte Bauplätze, eingehende Bündnisse, Lager, Verkauf und Café-Personal bei Höchststufe prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.

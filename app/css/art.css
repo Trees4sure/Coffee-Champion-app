@@ -298,7 +298,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
   width:52px;height:52px;border-radius:12px;flex:none;padding:2px;border:1px solid #658189;
   background:radial-gradient(ellipse,#315965,#0a1e2c)
 }
-.wr-wrap .wr-zoom-hint {background:#1e383f;border-color:#c99158;color:#ffdd99}
+.wr-wrap .wr-zoom-hint {right:0;bottom:0;background:#1e383f;border-color:#c99158;color:#ffdd99}
 .wr-wrap .wr-tech-name {color:#fff3d9;font-size:14px}
 .wr-wrap .wr-tech-act,.wr-wrap .wr-tech-desc,.wr-wrap .wr-tech-cost {font-size:12px}
 .wr-wrap .wr-tech-lock {color:#b4cad3}
