@@ -3398,8 +3398,8 @@ function wrTechHtml(m) {
         const st = wrTechState(m, t);
         const aktion = {
           owned:  '<span class="wr-tech-ok">✓ erforscht</span>',
-          running: `<span class="wr-tech-run">⏳ läuft — noch ${wrTechJobRestTxt(m, t.key)}</span>`,
-          blocked: `<span class="wr-tech-lock">🔬 alle ${WR_TECH_SLOTS} Laborplätze belegt</span>`,
+          running: `<span class="wr-tech-run">${ccIcon('clock')} läuft — noch ${wrTechJobRestTxt(m, t.key)}</span>`,
+          blocked: `<span class="wr-tech-lock">${ccIcon('potion')} alle ${WR_TECH_SLOTS} Laborplätze belegt</span>`,
           soon:   '<span class="wr-tech-soon">in Vorbereitung</span>',
           locked: `<span class="wr-tech-lock">${ccIcon('lock')} braucht ${_wrEsc((SPACE_TECH_BY_KEY[t.requires] || {}).name || '')}</span>`,
           poor:   '<span class="wr-tech-poor">Mittel reichen nicht</span>',
@@ -3415,9 +3415,9 @@ function wrTechHtml(m) {
         // Vorher stand der Zustand als dritte Flex-Spalte RECHTS und nahm der Beschreibung
         // in einer ~230-px-Spalte den halben Platz weg.
         return `<div class="wr-tech-node wr-tech-${st}">
-            <span class="wr-fl-art wr-ship-zoom" data-wr-techinfo="${t.key}" title="Groß ansehen"><img src="assets/weltraum/${t.art}.png" alt=""
+            <button type="button" class="wr-fl-art wr-ship-zoom" aria-label="Großansicht öffnen · ${_wrEsc(t.name)}" data-wr-techinfo="${t.key}" title="Groß ansehen"><img src="assets/weltraum/${t.art}.png" alt=""
               onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
-              ><span class="wr-fl-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></span>
+              ><span class="wr-fl-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></button>
             <strong class="wr-tech-name">${_wrEsc(t.name)}</strong>
             <span class="wr-tech-desc wr-sub">${wrIcText(t.wirkung)}</span>
             ${/* ⚗️ 2026-08-24: Wegweiser für die Techniken, deren GERÄT woanders steht.
@@ -3426,7 +3426,7 @@ function wrTechHtml(m) {
                   und findet nichts. Eine Funktion umzuziehen heisst, an ihrem alten Platz
                   eine Wegbeschreibung zu hinterlassen. */''}
             ${(t.key === 'wt_f9' && wrHasTech(m, 'wt_f9'))
-              ? '<span class="wr-tech-desc wr-ok">→ Das Gerät steht im 🛰️ Raumhafen, unter der 🏭 Raffinerie.</span>'
+              ? '<span class="wr-tech-desc wr-ok">→ Das Gerät steht im Raumhafen unter der Raffinerie.</span>'
               : ''}
             ${/* ⏱️ 27q: die Dauer gehört NEBEN die Kosten — sie ist der zweite Preis.
                   Ohne sie liess sich nicht planen (JP), obwohl das Labor immer nur EIN
@@ -3441,10 +3441,10 @@ function wrTechHtml(m) {
           </div>`;
       }).join('');
     return `<div class="wr-tech-ast${a.live ? '' : ' wr-tech-ast-soon'}">
-        <div class="wr-tech-ast-head"><span class="wr-ast-art wr-ship-zoom"
+        <div class="wr-tech-ast-head"><button type="button" class="wr-ast-art wr-ship-zoom" aria-label="Großansicht öffnen · ${_wrEsc(a.name)}"
             data-wr-astinfo="${a.key}" title="Groß ansehen"><img src="assets/space/${a.art}.png" alt=""
             onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
-            ><span class="wr-ast-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></span> ${_wrEsc(a.name)}${
+            ><span class="wr-ast-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></button> ${_wrEsc(a.name)}${
           a.live ? '' : ' <span class="wr-sub">— in Vorbereitung</span>'}</div>
         ${knoten}
       </div>`;
@@ -3459,7 +3459,7 @@ function wrTechHtml(m) {
   // beim Einnahme-Verlauf, den ich erst in die falsche Statistik gehängt hatte.
   // Ein Verweis bleibt: wer die Technik hier sieht, soll wissen, wo sie steht.
   return `<div class="wr-card">
-      <div class="wr-card-title">🔬 Weltraum-Technik
+      <div class="wr-card-title">${ccIcon('potion')} Weltraum-Technik
         <span class="wr-sub">verstärkt, was du schon hast · ${WR_TECH_SLOTS} Projekte
           gleichzeitig, Dauer nach Stufe (2 h → 5 Tage)</span></div>
       ${/* ⏳ 26u: das laufende Projekt ganz oben. Ohne diese Zeile musste man den
@@ -9711,14 +9711,14 @@ function wrTurretLightbox(type) {
   wrArtLightbox(t.art, t.icon, t.name, t.desc, [
     [`${wrIc("def")} Feuerkraft`, `${s[0].atk} / ${s[1].atk} / ${s[2].atk}`],
     [`${wrIc("yard")} Hafen ab`, `Stufe ${t.minPort}`],
-    ['💰 Neubau', `${wrFmt(t.cc)} CC${t.plasmoid ? ` · ${t.plasmoid} ${wrIc('pla')}` : ''}`
+    [ccIcon('bean')+' Neubau', `${wrFmt(t.cc)} CC${t.plasmoid ? ` · ${t.plasmoid} ${wrIc('pla')}` : ''}`
                 + `${t.quantum ? ` · ${t.quantum} ${wrIc('qua')}` : ''}`],
-    ['⬆️ Ausbau', `${wrFmt(s[1].cc)} / ${wrFmt(s[2].cc)} CC`],
+    [ccIcon('settings')+' Ausbau', `${wrFmt(s[1].cc)} / ${wrFmt(s[2].cc)} CC`],
     // ⚡ 26p: der Energiebedarf gehört sichtbar dazu — er ist der eigentliche Preis der
     // starken Typen. Gerundet je Stufe, wie es der Bauplatz zeigt.
-    ['⚡ Energie', [1, 2, 3].map(lv => Math.round(wrTurretEnergy(t.key, lv))).join(' / ')],
+    [ccIcon('bolt')+' Energie', [1, 2, 3].map(lv => Math.round(wrTurretEnergy(t.key, lv))).join(' / ')],
     // 26k: die Freischaltung gehört sichtbar dazu — sonst rätselt man, warum „Bauen" fehlt.
-    ['🔬 Forschung', t.needs ? `${frei ? '✓ ' : '🔒 '}${_wrEsc(wrTechName(t.needs))}` : '— frei verfügbar'],
+    [ccIcon('potion')+' Forschung', t.needs ? `${frei ? ccIcon('check') : ccIcon('lock')}${_wrEsc(wrTechName(t.needs))}` : '— frei verfügbar'],
   // ⚠️ Der Ordner MUSS mit: die Geschütz-Bilder liegen seit JPs Meldung vom 29.07.
   // alle in assets/weltraum/ (die Forschungs-Renders).
   ], wrTurretFolder(t));
@@ -9732,12 +9732,12 @@ function wrPowerLightbox(key) {
   const frei = wrPowerUnlocked(_wrMember, g.key);
   const kosten = wrPreisTxt;                         // 27p
   wrArtLightbox(g.art, g.icon, g.name, g.desc, [
-    ['⚡ Ausgabe', `${wrFmt(s[0].output)} / ${wrFmt(s[1].output)} / ${wrFmt(s[2].output)}`],
-    ['💰 Neubau', kosten(s[0])],
-    ['⬆️ Ausbau', `${wrFmt(s[1].cc)} / ${wrFmt(s[2].cc)} CC`],
+    [ccIcon('bolt')+' Ausgabe', `${wrFmt(s[0].output)} / ${wrFmt(s[1].output)} / ${wrFmt(s[2].output)}`],
+    [ccIcon('bean')+' Neubau', kosten(s[0])],
+    [ccIcon('settings')+' Ausbau', `${wrFmt(s[1].cc)} / ${wrFmt(s[2].cc)} CC`],
     // Das Gate ist bewusst die ROHSTOFF-Freischaltung: wer den Brennstoff nicht abbauen
     // kann, soll das Kraftwerk nicht betreiben.
-    ['🔬 Forschung', g.needs ? `${frei ? '✓ ' : '🔒 '}${_wrEsc(wrTechName(g.needs))}` : '— frei verfügbar'],
+    [ccIcon('potion')+' Forschung', g.needs ? `${frei ? ccIcon('check') : ccIcon('lock')}${_wrEsc(wrTechName(g.needs))}` : '— frei verfügbar'],
   ], g.folder);
 }
 

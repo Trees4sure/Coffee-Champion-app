@@ -283,14 +283,37 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .cc-world-lock {background:linear-gradient(#130e0bbd,#130e0bea),url('../assets/art/atlas.webp') left center / 201% auto;border-radius:10px;border:1px solid var(--border)}
 /* Orbit */
 .wr-yard-scene {aspect-ratio:2.5;background:#0a1018 url('../assets/art/shipyard.webp') center/cover;border-radius:9px;margin:0 0 14px}
-.wr-map-card {background:#081422;padding:7px;border-color:#42556a}
-.wr-card-title {font:700 1.1rem var(--cc-serif);color:#fde6bf}
-.wr-wrap .wr-tab {display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;color:#b9daef}
-.wr-wrap .wr-tab.active {color:#ffe0a2;background:#243955;border-color:#eba54d}
+.wr-wrap .wr-card,.wr-wrap .wr-map-card,.wr-wrap .wr-detail,.wr-overlay .wr-lightbox,.wr-overlay .wr-report {
+  background:linear-gradient(154deg,#1d3740,#10232e 52%,#0d1d29);
+  color:#e4eded;border:1px solid #97714c;box-shadow:inset 0 1px #fff3cb26,0 5px 16px #0f090549
+}
+.wr-wrap .wr-map-card {padding:7px}
+.wr-wrap .wr-sticky {background:linear-gradient(#142932 80%,transparent)}
+.wr-wrap .wr-res,.wr-wrap .wr-slot {background:#132932;border-color:#3a525c}
+.wr-wrap .wr-tech-grid {grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr))}
+.wr-wrap .wr-tech-ast {background:#09182075;border-color:#48616b;min-width:0;overflow-wrap:anywhere}
+.wr-wrap .wr-tech-ast-head {display:flex;align-items:center;gap:8px;color:#ffdea4;font:700 16px/1.25 var(--cc-serif)}
+.wr-wrap .wr-tech-node {grid-template-columns:52px minmax(0,1fr);gap:5px 10px;padding:12px 2px;border-top-color:#bd986650}
+.wr-tech-node .wr-fl-art,.wr-tech-ast-head .wr-ast-art {
+  width:52px;height:52px;border-radius:12px;flex:none;padding:2px;border:1px solid #658189;
+  background:radial-gradient(ellipse,#315965,#0a1e2c)
+}
+.wr-wrap .wr-zoom-hint {background:#1e383f;border-color:#c99158;color:#ffdd99}
+.wr-wrap .wr-tech-name {color:#fff3d9;font-size:14px}
+.wr-wrap .wr-tech-act,.wr-wrap .wr-tech-desc,.wr-wrap .wr-tech-cost {font-size:12px}
+.wr-wrap .wr-tech-lock {color:#b4cad3}
+.wr-wrap .wr-tech-poor {color:#ffb786}
+.wr-wrap .wr-tech-dauer {background:#34302a;color:#ffda8f}
+.wr-wrap .wr-tech-act .wr-btn {min-height:44px;background:#215458;border-color:#42827e;color:#fff4d8}
+.wr-wrap .wr-hafen-art {border-color:#b6875b;background:radial-gradient(ellipse,#264550,#10202d)}
+.wr-wrap .wr-tab-art {width:23px;height:23px;flex:none}
+.wr-wrap .wr-card-title,.wr-overlay .wr-lb-title {color:#ffdea4;font:700 1.15rem/1.3 var(--cc-serif)}
+.wr-wrap .wr-tab {display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;background:#142e39;border-color:#3b5961;color:#c3dfeb}
+.wr-wrap .wr-tab.active {color:#ffdb97;background:#483326;border-color:#dd9b50}
 .wr-wrap .wr-tabs {gap:4px}
 .wr-map-card .wr-zoom-btn {width:38px;height:38px;border-radius:50%;font-size:20px}
 .wr-wrap .wr-canvas {max-height:80vh;width:auto;max-width:100%;margin:auto}
-.wr-wrap .wr-sub {color:#aabed9}
+.wr-wrap .wr-sub {color:#b9cfd9}
 .wr-wrap .wr-handbuch-line {padding:5px 8px;align-items:center}
 .wr-wrap .wr-ship-price {white-space:normal;line-height:1.55}
 .wr-wrap .wr-ship-buy {min-width:0;flex-wrap:wrap;justify-content:space-between}
@@ -353,12 +376,14 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 /* Großansicht auch bei niedriger Bildschirmhöhe vollständig erreichbar. */
 .wr-overlay:has(.wr-lightbox) {align-items:flex-start;overflow:auto;overscroll-behavior:contain;padding:12px}
 .wr-overlay .wr-lightbox {margin:auto;min-width:0;overflow-wrap:anywhere;padding:14px}
-.wr-lightbox .wr-lb-art {max-width:min(280px,38vh);background:radial-gradient(ellipse,#253c50a8,#060c15d9),url('../assets/art/nebula.webp') center/cover}
+.wr-lightbox .wr-lb-art {max-width:min(280px,38vh);border-color:#aa8053;border-radius:20px;background:radial-gradient(ellipse,#34627683,#0817248a),url('../assets/art/nebula.webp') center/cover}
 .wr-lightbox .wr-lb-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
-.wr-lightbox .wr-lb-stats > span {color:#b4c6df}
+.wr-lightbox .wr-lb-stats > span {min-width:0;color:#c7dee5;background:#0b1c28;border-color:#37505b;font-size:.74rem}
+.wr-lightbox .wr-lb-stats strong {color:#fff1d2}
+.wr-lightbox .wr-lb-art img {filter:drop-shadow(0 6px 5px #06141d91)}
 .wr-lightbox .wr-lb-stats .wr-ic {display:inline-flex;align-self:center;background:none;border:0;padding:0}
-.wr-lightbox .wr-lb-desc {color:#c1d3e6}
-#wr-lb-ok {min-height:44px}
+.wr-lightbox .wr-lb-desc {color:#d2e1e7;font-size:.85rem}
+#wr-lb-ok {min-height:44px;background:var(--glaze);border-color:#ffcd83;color:#3e230e;font-weight:700}
 .wr-lightbox .wr-lb-stats > span > .cc-icon {align-self:center;color:#f8cc81;width:16px;height:16px}
 
 .art-trade {background-image:url('../assets/art/trade.webp')}

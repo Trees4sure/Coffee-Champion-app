@@ -18,7 +18,8 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 - `d272166` · trade.webp (4×6) für Länder, Handel, Frieden, Schutz und Kaffeemobil. WORLD_ART ordnet 39×4 Gebäude nach Typ zu. Je Land vier verschiedene Bilder, länderübergreifend werden Typen wiederverwendet. Sechs Anbauwege für 18 Länder. interior.webp (4×5) für 13 Gerätestufen und sieben Möbel-/Personalmotive samt Ausbauvorschau. Beide WebP zusammen 328 286 Bytes.
 - `a6a135a` · Ergebnis bleibt bis zum Tipp auf „Zum Burghof“, „Zum Zitadellenherrn“ oder „Schließen“ stehen. Der 900-ms-Wechsel entfällt. Eroberte Orte werden namentlich bestätigt. Automatikbericht mit Ausrüstungsbildern, umbrechenden Zeilen und größeren Schließflächen.
 
-- Stilüberarbeitung nach `9d39282` · Die 20 neuen Rivalen und 24 Festungen wurden bei gleicher Zuordnung neu gezeichnet. Der Burghof nutzt jetzt die petrolfarbene Karte mit Goldrand, die Dialoge wärmeres Licht. 22/22 Tests und Syntaxprüfung. Lokales Chromium mit Seed 81 bei 320/390/1280 px für Burghof, Wache, Abbruch, Spezialist, Bastion, eroberte Zitadelle und Karte.
+- `5520c3b` · Stilüberarbeitung · Die 20 neuen Rivalen und 24 Festungen wurden bei gleicher Zuordnung neu gezeichnet. Der Burghof nutzt jetzt die petrolfarbene Karte mit Goldrand, die Dialoge wärmeres Licht. 22/22 Tests und Syntaxprüfung. Lokales Chromium mit Seed 81 bei 320/390/1280 px für Burghof, Wache, Abbruch, Spezialist, Bastion, eroberte Zitadelle und Karte.
+- Raumhafen und Werft · 18 freigestellte PNG (868 017 Bytes) in der von JP bestätigten klaren Fassung ersetzen die bisherigen Anlagen und wt_f3–wt_f10. Ruhigere Petrolflächen mit warmen Akzenten, größere Forschungssymbole als echte Buttons. Chromium bei allen drei Breiten mit je zwölf geöffneten und geschlossenen Großansichten. Flugkurs, Panorama und Schiffsmotive unberührt.
 
 ## Geprüft und offen
 
