@@ -42,4 +42,7 @@
   <symbol id="crate" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l9 5"/></symbol>
   <symbol id="news" viewBox="0 0 24 24"><path d="M5 21h14a2 2 0 0 0 2-2V4H7v15a2 2 0 0 1-4 0V9h4M10 8h8m-8 9h8m-3-6h3m-3 3h3M10 11h2v3h-2z"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v13M7 11h10M2 14l4 1-3 2q9 8 18 0l-3-2 4-1"/></symbol>
+  <symbol id="plane" viewBox="0 0 24 24"><path d="M10.5 9V5c0-4 3-4 3 0v4l8 5v2l-8-2v4l3 2v1.5L12 21l-4.5.5V20l3-2v-4l-8 2v-2z"/></symbol>
 </svg>

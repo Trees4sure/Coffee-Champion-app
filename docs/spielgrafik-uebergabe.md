@@ -24,20 +24,22 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - `1e32736` · Die zuvor ausgeblendete Werteübersicht ist aufklappbar und zeigt Reittier, Begleiter und Sichtgerät. Elf Talentbilder, Kampfprotokoll und Automatikbedienung ergänzt. Hinweis zum Talentpunkt an die geltende Regel alle fünf Stufen angepasst. 24/24 Tests.
 
-- 08:00 · Quiz, Erfolge und Gruppenkasse · badges.webp (20 Motive) und orbitmedals.webp (16 Miniaturen der Spielgrafiken) belegen zusammen 306 020 Bytes. 85 Erfolge nach Motivgruppe in Profil und Popup, Bedingungen antippbar. Fünf Kassenstufen und zehn Ziele, Chat- und News-Schalter. Erfolgsmeldungen pausieren während des Quiz und laufen danach in Reihenfolge weiter. Rückmeldung mit Symbol, Text und Lösung. 26/26 Tests.
+- `64afbff` · Quiz, Erfolge und Gruppenkasse · badges.webp (20 Motive) und orbitmedals.webp (16 Miniaturen der Spielgrafiken) belegen zusammen 306 020 Bytes. 85 Erfolge nach Motivgruppe in Profil und Popup, Bedingungen antippbar. Fünf Kassenstufen und zehn Ziele, Chat- und News-Schalter. Erfolgsmeldungen pausieren während des Quiz und laufen danach in Reihenfolge weiter. Rückmeldung mit Symbol, Text und Lösung. 26/26 Tests.
+
+- 08:00 · Handels- und Mobilansichten · Zwei getrennte, umbrechende Verkaufsflächen für Öko und Standard. Lager, Versorgung, Ränge, Garde, Anträge und Reisearten illustriert. Ranghinweis zeigt Mindestinvestition. Nach Antippen von Karte oder Liste scrollt die Bestätigung ins Bild. Ortsnamen versetzt. Keine Änderung an Ertrag, Kosten oder Reisedauer. 28/28 Tests.
 
 ## Geprüft und offen
 
-26/26 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
+28/28 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
 
 - Seed 81, Karte und Abbruch. Simulierte Kampfergebnisse für Siegel, Niederlage am Tor, Durchbruch, alle sechs Waben der Eisenfeste, Burgherr, Bastion und Herr der Aschewacht. Eroberungsdaten in lokaler Speicherattrappe geprüft. Langer Automatikbericht gescrollt und geschlossen. Volles und leeres Inventar, 115 Karten und Inventarzeilen, sechs Auswahlen, Wechsel auf Zweihänder IV.
 - 42 Technikeinträge und je 12 Großansichten auf Bildladung und Schließen geprüft. Alle 39 Länder- und 18 Anbaudialoge, drei Bündnisangebote, Café-Laden und Reiseziel Hamburg–Berlin einschließlich Abbrechen geöffnet.
 - Lokale Runde mit zehn Fragen, richtigen und falschen Antworten, Quizprofil, Saisonlösungen, Nachrichtenwechsel, Freischaltmeldungen und allen fünf Kassenstufen je Breite. Zeitablauf und automatisches Weiter nach 15 + 3,5 Sekunden zusätzlich bei 320 px geprüft.
-- Kein Test an physischen Geräten, mit echten Serverantworten oder produktiven Spielständen. Der isolierte Test hatte kein Leaflet. Die Position der neuen Mobilmarker auf der laufenden Karte bleibt offen. Automatik mit fünf verbleibenden Schritten, einem Kampf, lokalem Speichern und Abschlussbericht bei allen drei Breiten geprüft.
+- Kein Test an physischen Geräten, mit echten Serverantworten oder produktiven Spielständen. Lokales Leaflet 1.6.0 statt 1.9.4, ohne externe Kacheln. Bei allen Breiten Hamburg/Berlin zentriert, Zoom 4/5, Heimat, Karten- und Listenwahl, Abbruch, Fahrt und Ankunft geprüft. Ebenfalls geprüft sind belegte Bauplätze, eingehende und aktive Bündnisse, Verkauf mit vierstelligen Mengen und Café mit vier Baristas auf Höchststufe. Automatik mit fünf verbleibenden Schritten, einem Kampf, lokalem Speichern und Abschlussbericht bei allen drei Breiten geprüft.
 
 ## Auftrag für den 31.12. um 08:00 Uhr
 
 1. All-Paket im direkten Anschluss umgesetzt. Bei weiterer Arbeit dieselbe helle Illustration verwenden. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png bleiben unberührt. Offen sind kleinere Ressourcen- und Statuszeichen.
 2. Dungeon-Fortschritt und Automatik erledigt. Bei weiteren Änderungen den Test mit Seed 81 wiederholen.
 3. Quiz, Erfolge, Kasse und Chat-Schalter umgesetzt. Avatare und Chattexte bewahren.
-4. Bei 320 px läuft der Bohnenverkauf rechts über. Zuerst beheben, dann Mobilmarker mit lokalem Leaflet, belegte Bauplätze, eingehende Bündnisse, Lager, Verkauf und Café-Personal bei Höchststufe prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.
+4. Überlauf beim Verkauf behoben. Als Nächstes kleine Flottensymbole über wrIc im Spiel prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.

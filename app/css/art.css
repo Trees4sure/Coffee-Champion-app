@@ -488,3 +488,31 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
   .cc-goal-cost {grid-column:2}
 }
 body:has(#quiz-modal:not(.hidden)) #achievement-popup {display:none}
+
+/* Ränge, Handelsangebote und Reiserouten */
+.cc-world-slot .cc-world-slot-who,.cc-world-garde .cc-world-blocked,.cc-world-sabotage .cc-world-blocked,
+.cc-world-sabotage .cc-world-bbtn,.cc-world-garde .cc-world-bbtn,.cc-alliance-name {
+  white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%;color:#e2cdb5
+}
+.cc-world-slot-rank .cc-art {width:27px}
+.cc-world-invest input {min-height:44px}
+.cc-world-section-title .cc-art,.cc-producer-lager .cc-art {width:36px;margin-right:5px}
+.cc-world-section-title,.cc-world-section-title span,.cc-world-pctnote {overflow-wrap:anywhere}
+.cc-world-section-title span,.cc-world-pctnote,.cc-alliance-actions .cc-world-blocked {color:var(--muted);font-size:.77rem}
+.cc-world-bld-syn {color:#9fe1cb}
+.cc-producer-lager,.cc-boerse-actions.cc-bean-sales {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
+.cc-producer-lager > span {background:#302118;border:1px solid #63452c;border-radius:10px;padding:7px;font-size:.85rem;overflow-wrap:anywhere}
+.cc-bean-sales .cc-world-bbtn {display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;
+  gap:7px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.79rem!important;min-height:52px}
+.cc-bean-sales .cc-art {width:34px}
+.cc-bean-sales strong {max-width:8em;text-align:right}
+.cc-build-btn[data-prod-supply] {min-height:44px;white-space:normal;max-width:100%}
+.km-dest-main,.km-cf-head {overflow-wrap:anywhere}
+.km-dest-rew .cc-icon,.km-legend .cc-icon {color:#fac775}
+#cc-mobil-popup .art-trade {width:62px}
+@media (max-width:510px) {
+  .cc-world-slots .cc-world-slot {grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  .cc-world-slot-who {grid-row:2;grid-column:1/-1}
+  .cc-mobil-dest .cc-mobil-dest-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .cc-mobil-dest-row .km-go {grid-column:1/-1}
+}

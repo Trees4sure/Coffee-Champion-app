@@ -10,9 +10,9 @@
 const KM_CONT_COLOR = { de:'#e0b24d', eu:'#8fbf6f', af:'#d98a4a', as:'#c86fa8',
                         na:'#5f9ec8', sa:'#5fc89a', oc:'#b06fc8' };
 // Kantentyp → Farbe / Leaflet-dashArray (null = durchgezogen) / Label
-const KM_KIND = { land:{c:'#d4b354',d:null,  lbl:'🚗 Straße'},
-                  sea: {c:'#5aa6da',d:'4 8', lbl:'⚓ Fähre/Fracht'},
-                  air: {c:'#cf8fd6',d:'2 10',lbl:'✈️ Frachtflug'} };
+const KM_KIND = { land:{c:'#d4b354',d:null,  icon:'van', lbl:'Straße'},
+                  sea: {c:'#5aa6da',d:'4 8', icon:'anchor', lbl:'Fähre/Fracht'},
+                  air: {c:'#cf8fd6',d:'2 10',icon:'plane', lbl:'Frachtflug'} };
 
 // Die Karte ist jetzt eine echte Leaflet-Slippy-Map (dieselbe Basiskarte wie im
 // Weltimperium, js/world.js). Die Städte liegen in der DB weiterhin als projizierte
@@ -126,7 +126,7 @@ function kmHome() {
 // ── Haupt-Renderer ───────────────────────────────────────────────────────────
 async function _buildKaffeemobil(member, el) {
   _kmEl = el; _kmMember = member || (typeof currentUserData !== 'undefined' ? currentUserData : null);
-  el.innerHTML = '<p style="color:var(--muted);padding:16px">🌍 Lade Weltkarte …</p>';
+  el.innerHTML = '<p style="color:var(--muted);padding:16px">Lade Weltkarte …</p>';
   try { await kmEnsureGraph(); }
   catch (e) { el.innerHTML = '<p style="color:var(--muted);padding:16px">Weltkarte konnte nicht geladen werden. Ist die Kaffeemobil-Datenbank schon eingespielt?</p>'; return; }
   if (!_kmGraph || !Object.keys(_kmGraph.cities).length) {
@@ -248,15 +248,18 @@ function kmBuildMap() {
       color: stroke, weight: isCur ? 3 : (isReach ? 2 : 1),
       className: clickable ? 'km-city km-city-go' : 'km-city',
     }).addTo(map);
-    const label = _kmEsc(c.name) + (c.is_port ? ' ⚓' : '') + (c.is_air ? ' ✈️' : '');
+    const label = _kmEsc(c.name) + (c.is_port ? ' ' + ccIcon('anchor') : '') + (c.is_air ? ' ' + ccIcon('plane') : '');
+    // Eigener Ort oben, belegtes Ziel unten. Den Farbring des Mobils freihalten.
+    const below = !isCur && !!occupied[id];
+    const clearance = isCur ? 21 : below ? 17 : rad + 2;
     mk.bindTooltip(label, {
-      permanent: isCur || isReach || !!occupied[id], direction: 'top',
-      className: 'km-city-tip' + (isCur ? ' cur' : ''), offset: [0, -rad + 2], opacity: 0.95,
+      permanent: isCur || isReach || !!occupied[id], direction: below ? 'bottom' : 'top',
+      className: 'km-city-tip' + (isCur ? ' cur' : ''), offset: [0, below ? clearance : -clearance], opacity: 0.95,
     });
     if (clickable) mk.on('click', () => kmConfirm(id));
   }
 
-  // Mobile (alle Spieler) als 🚐-Icon — Position wird im Loop animiert (kmPos).
+  // Mobile (alle Spieler) als Kaffeemobil — Position wird im Loop animiert (kmPos).
   for (const u of users) {
     if (!u || !u.mobil) continue;
     const p = kmPos(u.mobil); const mine = (u.id === myId);
@@ -305,23 +308,23 @@ function kmDestList() {
     const kind = KM_KIND[n.kind] || KM_KIND.land;
     const known = !!kmVisited(m)[n.to];
     let btn, cls = '';
-    if (onCd) { btn = `⏳ ${kmCountdown(cdUntil - Date.now())}`; cls = 'cd'; }
+    if (onCd) { btn = `${ccIcon("clock")} ${kmCountdown(cdUntil - Date.now())}`; cls = 'cd'; }
     else if (poor) { btn = `zu wenig CC`; cls = 'poor'; }
     else btn = `Losfahren`;
     rows += `<div class="cc-mobil-dest-row ${cls}">
         <div class="km-dest-main">
           <span class="km-dest-name">${_kmEsc(c.name)}</span>
-          <span class="km-dest-meta">${kind.lbl} · ${ccIcon('clock')} ${kmFmtDur(n.dur)} · dist ${c.dist_rank}${known ? ' · bekannt −40%' : ''}</span>
+          <span class="km-dest-meta">${ccIcon(kind.icon)} ${kind.lbl} · ${ccIcon('clock')} ${kmFmtDur(n.dur)} · Distanz ${c.dist_rank}${known ? ' · bekannt −40%' : ''}</span>
         </div>
         <div class="km-dest-nums">
           <span class="km-dest-cost">−${pv.costEff}</span>
-          <span class="km-dest-rew">+${pv.reward}${pv.first ? ' ⭐' : ''}</span>
+          <span class="km-dest-rew">+${pv.reward}${pv.first ? ' ' + ccIcon('star') : ''}</span>
         </div>
         <button class="km-go ${cls}" data-km-go="${n.to}" ${(onCd || poor) ? 'disabled' : ''}>${btn}</button>
       </div>`;
   }
   return `<h4 class="km-dest-title">${ccIcon('map')} Reiseziele ab ${_kmEsc((_kmGraph.cities[cur]||{}).name)}</h4>${rows}
-    <p class="km-legend">⭐ Erstbesuch = Eroberungsbonus · ⏳ Strecke im Cooldown (kein direktes Hin-und-Her)</p>`;
+    <p class="km-legend">${ccIcon('star')} Bonus beim Erstbesuch · ${ccIcon('clock')} Wartezeit bis zur Rückfahrt</p>`;
 }
 
 // ── Events ───────────────────────────────────────────────────────────────────
@@ -348,17 +351,19 @@ function kmConfirm(toId) {
   const c = _kmGraph.cities[toId]; const pv = kmPreview(m, n, toId);
   const kind = KM_KIND[n.kind] || KM_KIND.land;
   const d = document.getElementById('km-dialog'); if (!d) return;
-  d.innerHTML = `<div class="cc-mobil-confirm">
-      <div class="km-cf-head">${CCArt.picture('trade-mobil')} Reise nach <strong>${_kmEsc(c.name)}</strong></div>
+  d.innerHTML = `<div class="cc-mobil-confirm" role="group" aria-labelledby="km-cf-title">
+      <div class="km-cf-head" id="km-cf-title">${CCArt.picture('trade-mobil')} Reise nach <strong>${_kmEsc(c.name)}</strong></div>
       <div class="km-cf-body">
-        ${kind.lbl} · Dauer ${ccIcon('clock')} ${kmFmtDur(n.dur)}<br>
-        Einsatz <strong>−${pv.costEff} CC</strong> · Reisebonus bei Ankunft <strong>+${pv.reward} CC</strong>${pv.first ? ' ⭐ Erstbesuch' : ''}
+        ${ccIcon(kind.icon)} ${kind.lbl} · Dauer ${ccIcon('clock')} ${kmFmtDur(n.dur)}<br>
+        Einsatz <strong>−${pv.costEff} CC</strong> · Reisebonus bei Ankunft <strong>+${pv.reward} CC</strong>${pv.first ? ' ' + ccIcon('star') + ' Erstbesuch' : ''}
       </div>
       <div class="km-cf-actions">
         <button class="btn-primary" data-km-dlg="${toId}">Losfahren</button>
         <button class="km-cf-cancel" data-km-dlg="cancel">Abbrechen</button>
       </div>
     </div>`;
+  // Die Bestätigung steht unter der gesamten Zielliste, auch beim Tipp auf die Karte.
+  d.scrollIntoView({block:'nearest'});
 }
 
 // ── Reise starten ────────────────────────────────────────────────────────────
@@ -424,13 +429,13 @@ function kmShowArrival(cityName, reward, firstVisit, durMin) {
     const _durTxt = (durMin && durMin > 0) ? `Reise: ${kmFmtDur(durMin)} · ` : '';
     el.innerHTML = `
       <div class="cc-karte-popup-inner">
-        <div class="cc-karte-popup-hdr">🏁 ANGEKOMMEN!</div>
+        <div class="cc-karte-popup-hdr">${ccIcon('pin')} ANGEKOMMEN!</div>
         <div class="cc-karte-popup-body">
           <span class="cc-karte-popup-emoji">${CCArt.picture('trade-mobil')}</span>
           <div class="cc-karte-popup-text">
-            <strong>${_kmEsc(cityName || 'Ziel')}${firstVisit ? ' ⭐' : ''}</strong>
+            <strong>${_kmEsc(cityName || 'Ziel')}${firstVisit ? ' ' + ccIcon('star') : ''}</strong>
             <em>${_durTxt}${firstVisit ? 'Erstbesuch — Entdecker-Bonus!' : 'Gute Reise gehabt.'}</em>
-            <span class="cc-karte-popup-cc">+${reward} 🫘 CC Reisebonus</span>
+            <span class="cc-karte-popup-cc">+${reward} ${ccIcon('bean')} CC Reisebonus</span>
           </div>
         </div>
       </div>`;

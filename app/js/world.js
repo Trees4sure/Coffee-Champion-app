@@ -775,7 +775,7 @@ async function _openCountrySheet(country, member) {
     const occ = standings.find(s => s.rank === slot.rank);
     const bonus = slot.perCup > 0 ? `+${slot.perCup} CC/Tasse` : slot.perDay > 0 ? `+${slot.perDay} CC/Tag` : '—';
     const who  = occ ? `${_esc2(occ.member_name)} · ${_wfmt(occ.total_invested)} CC` : '(frei)';
-    const medal = ['🥇','🥈','🥉'][slot.rank - 1];
+    const medal = CCArt.achievement('top' + slot.rank);
     const mine = occ && occ.member_id === member.id ? ' cc-world-mine' : '';
     return `<div class="cc-world-slot${mine}">
       <span class="cc-world-slot-rank">${medal} ${slot.label}</span>
@@ -797,8 +797,8 @@ async function _openCountrySheet(country, member) {
   if (_myPassiveHere > 0) _passiveNoteLines.push(`Deine Anlage hier: <strong>${_wfmt(_myPassiveHere)} CC</strong> · Anteil <strong>${_passivePct} %</strong>${_passiveIncomeHere > 0 ? ` · <strong>+${_wfmt(_passiveYieldHere)} CC/Tag</strong>` : ''}.`);
   const _passiveWithdrawBlock = _myPassiveHere > 0
     ? `<div class="cc-world-invest">
-         <input type="number" id="cc-world-withdraw-amount" min="1" step="5" max="${Math.floor(_myPassiveHere)}" placeholder="CC auszahlen (max. ${_wfmt(_myPassiveHere)})">
-         <button class="cc-build-btn cc-world-withdraw-btn" data-world-withdraw="1">🏧 Auszahlen</button>
+         <input type="number" id="cc-world-withdraw-amount" aria-label="Auszahlung in CC" min="1" step="5" max="${Math.floor(_myPassiveHere)}" placeholder="CC auszahlen (max. ${_wfmt(_myPassiveHere)})">
+         <button class="cc-build-btn cc-world-withdraw-btn" data-world-withdraw="1">${ccIcon('bean')} Auszahlen</button>
        </div>
        <p class="cc-world-pctnote cc-world-passive-fee">Auszahlen: 20 % gehen als Entschädigung an die Erbauer des Landes (leeres Land: 0 %).</p>`
     : '';
@@ -817,14 +817,14 @@ async function _openCountrySheet(country, member) {
   const needForTop = myRank === 1 ? 0
     : Math.max(WORLD_MIN_INVEST, Math.floor(topInv / _denom - myInv) + 1);
   const _gardeNote = _topGardeLvl > 0
-    ? ` <span style="color:var(--muted);font-weight:400;font-size:.85em">(inkl. ${_topGardeLvl === 2 ? '☕☕ Garde Stufe 2 · +30 %' : '☕ Garde Stufe 1 · +15 %'} Verteidigungsbonus des Regenten)</span>`
+    ? ` <span style="color:var(--muted);font-weight:400;font-size:.85em">(inkl. ${_topGardeLvl === 2 ? 'Garde Stufe 2 · +30 %' : 'Garde Stufe 1 · +15 %'} Verteidigungsbonus des Regenten)</span>`
     : '';
   const statusLine = myRank
     ? `Dein Einfluss: <strong>Rang ${myRank}</strong> · ${_wfmt(myInv)} CC investiert`
     : `Du hast hier noch keinen Einfluss.`;
   const topLine = myRank === 1
-    ? `👑 Du regierst dieses Land.`
-    : `Für Rang 1 nötig: <strong>${needForTop} CC</strong> mehr als der Spitzenreiter.${_gardeNote}`;
+    ? `${ccIcon('crown')} Du regierst dieses Land.`
+    : `Für Rang 1 musst du mindestens <strong>${_wfmt(needForTop)} CC</strong> investieren.${_gardeNote}`;
   // 🌍 Anti-Gleichstand (JP 2026-07-20): Nicht-Regenten müssen den Spitzenreiter ÜBERBIETEN —
   // die Einzel-Investition muss reichen, um Rang 1 tatsächlich zu übernehmen (= needForTop, das
   // die Garde des Regenten bereits einrechnet). Leeres Land: der Erste zahlt ab 25. Der amtierende
@@ -844,12 +844,12 @@ async function _openCountrySheet(country, member) {
     let btn;
     if (level === 0 && canBuild)       btn = `<button class="cc-build-btn cc-world-bbtn" data-world-build="${def.id}">Bauen · ${_worldCost(member, def.cost)} ${ccIcon('bean')}</button>`;
     else if (level === 1 && canBuild)  btn = `<button class="cc-build-btn cc-world-bbtn" data-world-upgrade="${def.id}">Ausbau L2 · ${_worldCost(member, Math.round(def.cost * 0.5))} ${ccIcon('bean')}</button>`;
-    else if (level === 0 && !canBuild) btn = `<span class="cc-world-blocked">🔒 Top 3 nötig</span>`;
-    else                               btn = `<span class="cc-world-blocked">✓ ${lvlTxt}</span>`;
+    else if (level === 0 && !canBuild) btn = `<span class="cc-world-blocked">${ccIcon('lock')} Top 3 nötig</span>`;
+    else                               btn = `<span class="cc-world-blocked">${ccIcon('check')} ${lvlTxt}</span>`;
     // 🔗 Konsum→Anbau-Synergie: wenn dieses Gebäude einen globalen Anbau-Bonus trägt, sichtbar
     // ausweisen (unabhängig davon, ob der Spieler schon Plantagen hat).
     const syn = (typeof PRODUCER_SYNERGY !== 'undefined') ? PRODUCER_SYNERGY[def.id] : null;
-    const synNote = syn ? `<span class="cc-world-bld-syn" title="Globaler Bonus auf deine Anbauländer (aktiv mit Rang hier + gebautem Gebäude)">🔗 Anbau-Bonus: ${_esc2(syn.desc)}</span>` : '';
+    const synNote = syn ? `<span class="cc-world-bld-syn" title="Globaler Bonus auf deine Anbauländer (aktiv mit Rang hier + gebautem Gebäude)">${ccIcon('leaf')} Anbau-Bonus: ${_esc2(syn.desc)}</span>` : '';
     return `<div class="cc-world-bld${syn ? ' cc-world-bld-syn-row' : ''}">
       <span class="cc-world-bld-name">${worldBuildingArt(def)} ${_esc2(def.name)} <em>${lvlTxt}</em></span>
       <span class="cc-world-bld-eff">${base}</span>
@@ -877,14 +877,14 @@ async function _openCountrySheet(country, member) {
   const gardeLevel = (myRow && myRow.garde_level) || 0;
   let gardeBlock;
   if (gardeLevel >= 2) {
-    gardeBlock = `<span class="cc-world-garde-on">☕☕ Garde Stufe 2 aktiv · +30% Einfluss</span>`;
+    gardeBlock = `<span class="cc-world-garde-on">${CCArt.picture('trade-schutz')} Garde Stufe 2 aktiv · +30% Einfluss</span>`;
   } else if (gardeLevel === 1) {
     gardeBlock = myRank === 1
-      ? `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span><br>
-         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">⬆️ Ausbau Stufe 2 · ${gardeCost2} ${ccIcon('bean')}</button>`
-      : `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span>`;
+      ? `<span class="cc-world-garde-on">${ccIcon('shield')} Garde Stufe 1 aktiv · +15% Einfluss</span><br>
+         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">${ccIcon('bars')} Ausbau Stufe 2 · ${gardeCost2} ${ccIcon('bean')}</button>`
+      : `<span class="cc-world-garde-on">${ccIcon('shield')} Garde Stufe 1 aktiv · +15% Einfluss</span>`;
   } else if (myRank === 1) {
-    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">☕ Garde stationieren · ${gardeCost} ${ccIcon('bean')}</button>`;
+    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">${ccIcon('shield')} Garde stationieren · ${gardeCost} ${ccIcon('bean')}</button>`;
   } else if (myRow) {
     gardeBlock = `<span class="cc-world-blocked">Nur der Regent (Rang 1) kann eine Garde stationieren/ausbauen.</span>`;
   } else {
@@ -909,9 +909,9 @@ async function _openCountrySheet(country, member) {
     const active = sabotages.find(s => s.country_id === country.id && s.target_id === governor.member_id);
     if (active) {
       const until = new Date(active.expires_at).toLocaleDateString('de-DE');
-      sabotageBlock = `<span class="cc-world-blocked">⚔️ ${_esc2(governor.member_name)} ist hier sabotiert (bis ${until})</span>`;
+      sabotageBlock = `<span class="cc-world-blocked">${ccIcon('sword')} ${_esc2(governor.member_name)} ist hier sabotiert (bis ${until})</span>`;
     } else {
-      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">⚔️ ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} ${ccIcon('bean')}</button>`;
+      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">${ccIcon('sword')} ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} ${ccIcon('bean')}</button>`;
     }
   }
 
@@ -930,20 +930,20 @@ async function _openCountrySheet(country, member) {
     <p class="cc-world-status">${statusLine}<br>${topLine}</p>
     ${atGovLimit
       ? `<div class="cc-world-invest-locked">
-           🔒 Länder-Limit: <strong>${_myGovCount}/${_govLimit}</strong> Regierungen (Tier ${_govTier}).
+           ${ccIcon('lock')} Länder-Limit: <strong>${_myGovCount}/${_govLimit}</strong> Regierungen (Tier ${_govTier}).
            Schließe <strong>Tier ${Math.min(_govTier + 1, 5)}</strong> vollständig ab,
            um +3 weitere Länder regieren zu dürfen.
          </div>`
       : `<div class="cc-world-invest">
-           <input type="number" id="cc-world-amount" min="${_seizeMin}" step="5" placeholder="CC (min. ${_seizeMin})">
+           <input type="number" id="cc-world-amount" aria-label="Einfluss in CC" min="${_seizeMin}" step="5" placeholder="CC (min. ${_seizeMin})">
            <button class="cc-build-btn" data-world-invest="1">${ccIcon('world')} Einfluss stärken</button>
          </div>
-         ${myRank === 1 ? '' : `<p class="cc-world-pctnote">Zum Einsteigen musst du mit <strong>einer</strong> Investition den Spitzenreiter überbieten — mind. <strong>${_wfmt(needForTop)} CC</strong> (Garde des Regenten eingerechnet). Für rangneutralen Ertrag: 🏦 Stille Anlage unten.</p>`}`
+         ${myRank === 1 ? '' : `<p class="cc-world-pctnote">Zum Einsteigen musst du mit <strong>einer</strong> Investition den Spitzenreiter überbieten — mind. <strong>${_wfmt(needForTop)} CC</strong> (Garde des Regenten eingerechnet). Für rangneutralen Ertrag: ${ccIcon('hall')} Stille Anlage unten.</p>`}`
     }
     <div class="cc-world-section-title">${ccIcon('hall')} Stille Anlage <span>(Ertrag ohne Rang-Einfluss)</span></div>
     <p class="cc-world-pctnote">${_passiveNoteLines.join('<br>')}</p>
     <div class="cc-world-invest">
-      <input type="number" id="cc-world-passive-amount" min="${WORLD_MIN_INVEST}" step="5" placeholder="CC (min. ${WORLD_MIN_INVEST})">
+      <input type="number" id="cc-world-passive-amount" aria-label="Stille Anlage in CC" min="${WORLD_MIN_INVEST}" step="5" placeholder="CC (min. ${WORLD_MIN_INVEST})">
       <button class="cc-build-btn" data-world-passive="1">${ccIcon('hall')} Anlegen</button>
     </div>
     ${_passiveWithdrawBlock}
@@ -952,7 +952,7 @@ async function _openCountrySheet(country, member) {
     <div class="cc-world-blds">${bldRows}</div>
     <div class="cc-world-section-title">${ccIcon("shield")} Garde</div>
     <div class="cc-world-garde">${gardeBlock}</div>
-    ${sabotageBlock ? `<div class="cc-world-section-title">⚔️ Sabotage</div><div class="cc-world-sabotage">${sabotageBlock}</div>` : ''}
+    ${sabotageBlock ? `<div class="cc-world-section-title">${ccIcon('sword')} Sabotage</div><div class="cc-world-sabotage">${sabotageBlock}</div>` : ''}
     ${allianceBlock}`;
 
   sheet.querySelector('[data-world-close]').onclick = () => {
@@ -1021,7 +1021,7 @@ async function _openProducerSheet(country, member) {
 
   const slotRows = [1, 2, 3].map(rank => {
     const occ = standings.find(s => s.rank === rank);
-    const medal = ['🥇','🥈','🥉'][rank - 1];
+    const medal = CCArt.achievement('top' + rank);
     const label = rank === 1 ? 'Regent' : rank === 2 ? 'Baurecht I' : 'Baurecht II';
     const who = occ ? `${_esc2(occ.member_name)} · ${_wfmt(occ.total_invested)} CC` : '(frei)';
     const mine = occ && occ.member_id === member.id ? ' cc-world-mine' : '';
@@ -1036,9 +1036,9 @@ async function _openProducerSheet(country, member) {
     const lvl = levels[tr.id] || 0;
     const cost = producerUpgradeCost(member, tr.id, lvl);
     let btn;
-    if (!hasAccess)   btn = `<span class="cc-world-blocked">🔒 Konzession nötig</span>`;
-    else if (lvl >= 5) btn = `<span class="cc-world-blocked">✓ max L5</span>`;
-    else if (atLimit)  btn = `<span class="cc-world-blocked">🔒 Limit</span>`;
+    if (!hasAccess)   btn = `<span class="cc-world-blocked">${ccIcon('lock')} Konzession nötig</span>`;
+    else if (lvl >= 5) btn = `<span class="cc-world-blocked">${ccIcon('check')} max L5</span>`;
+    else if (atLimit)  btn = `<span class="cc-world-blocked">${ccIcon('lock')} Limit</span>`;
     else               btn = `<button class="cc-build-btn cc-world-bbtn" data-prod-track="${tr.id}">${lvl === 0 ? 'Bauen' : 'Ausbau L' + (lvl + 1)} · ${cost} ${ccIcon('bean')}</button>`;
     return `<div class="cc-world-bld">
       <span class="cc-world-bld-name">${CCArt.picture(WORLD_TRACK_ART[tr.id],tr.icon)} ${tr.name} <em>L${lvl}</em></span>
@@ -1051,7 +1051,7 @@ async function _openProducerSheet(country, member) {
     ? `Dein Einfluss: <strong>Rang ${myRank}</strong> · ${_wfmt(myInv)} CC · Ernteanteil <strong>${Math.round(rankPct * 100)}%</strong>`
     : `Du hast hier noch keinen Einfluss — ziehe einen Bau-Strang hoch, um Einfluss zu sammeln (der Zahler wird Regent).`;
   const verderb = out.spoiled > 0
-    ? `<p class="cc-world-pctnote cc-world-passive-fee">⚠️ ${out.spoiled} ${PRODUCER_UNIT}/Tag verderben (Transport ${out.kapazitaet} < Produktion ${out.rawOutput}) — Logistik 🚛 ausbauen.</p>`
+    ? `<p class="cc-world-pctnote cc-world-passive-fee">${out.spoiled} ${PRODUCER_UNIT}/Tag verderben (Transport ${out.kapazitaet} < Produktion ${out.rawOutput}) — Logistik ${ccIcon('van')} ausbauen.</p>`
     : '';
 
   if (!sheet.isConnected || sheet.dataset.country !== country.iso || sheet.classList.contains('hidden')) return;
@@ -1062,12 +1062,12 @@ async function _openProducerSheet(country, member) {
     </div>
     <div class="cc-world-slots">${slotRows}</div>
     <p class="cc-world-status">${statusLine}</p>
-    ${!hasAccess ? `<div class="cc-world-invest-locked">🔒 Braucht die Forschung <strong>🫘 Erzeuger-Konzession</strong> (alle Tier-2-Forschungen + 400 CC), um hier Plantagen zu bauen.</div>` : ''}
-    ${atLimit ? `<div class="cc-world-invest-locked">🔒 Anbau-Limit erreicht: <strong>${held}/${limit}</strong> Anbauländer. Schließe ein höheres Tier ab (+2 je Tier).</div>` : ''}
-    <div class="cc-world-section-title">🏭 Land-Produktion <span>(pro Tag, in ${PRODUCER_UNIT})</span></div>
+    ${!hasAccess ? `<div class="cc-world-invest-locked">${ccIcon('lock')} Braucht die Forschung <strong>${CCArt.picture('erzeugerkonzession')} Erzeuger-Konzession</strong> (alle Tier-2-Forschungen + 400 CC), um hier Plantagen zu bauen.</div>` : ''}
+    ${atLimit ? `<div class="cc-world-invest-locked">${ccIcon('lock')} Anbau-Limit erreicht: <strong>${held}/${limit}</strong> Anbauländer. Schließe ein höheres Tier ab (+2 je Tier).</div>` : ''}
+    <div class="cc-world-section-title">${CCArt.picture('plantage')} Land-Produktion <span>(pro Tag, in ${PRODUCER_UNIT})</span></div>
     <p class="cc-world-pctnote">
-      Output: <strong>${out.delivered} ${PRODUCER_UNIT}</strong>/Tag (🌾 Öko ${out.oekoDeliv} · Standard ${out.stdDeliv}) · Öko-Quote ${Math.round(out.oekoShare * 100)}% · Transport ${out.kapazitaet} ${PRODUCER_UNIT}/Tag.<br>
-      ${myRank ? `Dein Anteil (${Math.round(rankPct * 100)}%): <strong>🌾 ${myDelivOeko} Öko · ${myDelivStd} Standard</strong> ${PRODUCER_UNIT}/Tag${myLohn > 0 ? ` · 💸 Löhne ${myLohn} CC/Tag` : ''}` : `Ohne Rang erhältst du keinen Ernteanteil.`}
+      Output: <strong>${out.delivered} ${PRODUCER_UNIT}</strong>/Tag (${ccIcon('leaf')} Öko ${out.oekoDeliv} · Standard ${out.stdDeliv}) · Öko-Quote ${Math.round(out.oekoShare * 100)}% · Transport ${out.kapazitaet} ${PRODUCER_UNIT}/Tag.<br>
+      ${myRank ? `Dein Anteil (${Math.round(rankPct * 100)}%): <strong>${ccIcon('leaf')} ${myDelivOeko} Öko · ${myDelivStd} Standard</strong> ${PRODUCER_UNIT}/Tag${myLohn > 0 ? ` · Löhne ${myLohn} CC/Tag` : ''}` : `Ohne Rang erhältst du keinen Ernteanteil.`}
     </p>
     ${verderb}
     <div class="cc-world-section-title">${ccIcon("leaf")} Bau-Stränge <span>(Land-Ebene, L0–L5)</span></div>
@@ -1208,12 +1208,12 @@ function _renderProducerWirtschaft(member, y) {
     totProd += prod; totVal += val; totLohn += pc.lohn;
     return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.72rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">
       <span>${pc.c.flag} ${_esc2(pc.c.name)} <span style="opacity:.6">R${pc.rank}</span></span>
-      <span style="text-align:right">🫘 ${_r1(prod)} → ~${_r1(val)} CC${pc.lohn > 0 ? ` − 💸 ${_r1(pc.lohn)}` : ''} = <strong style="color:${net >= 0 ? posC : negC}">${net >= 0 ? '+' : ''}${_r1(net)} CC</strong></span>
+      <span style="text-align:right">${ccIcon('bean')} ${_r1(prod)} → ~${_r1(val)} CC${pc.lohn > 0 ? ` − Lohn ${_r1(pc.lohn)}` : ''} = <strong style="color:${net >= 0 ? posC : negC}">${net >= 0 ? '+' : ''}${_r1(net)} CC</strong></span>
     </div>`;
   }).join('');
   const totNet = totVal - totLohn;
   return `
-    <div class="cc-world-section-title">💰 Plantagen-Wirtschaftlichkeit <span>(Marktwert bei Tagespreis 🌾${p.oeko}/${p.std})</span></div>
+    <div class="cc-world-section-title">${ccIcon('bars')} Plantagen-Wirtschaftlichkeit <span>(Marktwert bei Tagespreis ${ccIcon('leaf')}${p.oeko}/${p.std})</span></div>
     <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:8px 10px;margin-bottom:8px">
       <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.74rem;margin-bottom:5px">
         <span>Produktion <strong>+${_r1(totProd)} ${PRODUCER_UNIT}/Tag</strong></span>
@@ -1222,7 +1222,7 @@ function _renderProducerWirtschaft(member, y) {
         <span>Netto <strong style="color:${totNet >= 0 ? posC : negC}">${totNet >= 0 ? '+' : ''}${_r1(totNet)} CC/Tag</strong></span>
       </div>
       ${rows}
-      <p class="cc-world-pctnote" style="margin:5px 0 0">„Marktwert" = Wert der Tagesernte zum aktuellen Bohnen-Tagespreis. Realisiert wird er über 🫘➡️💰 Verkauf oder 🏪 Märkte-Versorgung (dort ggf. höher).</p>
+      <p class="cc-world-pctnote" style="margin:5px 0 0">„Marktwert" = Wert der Tagesernte zum aktuellen Bohnen-Tagespreis. Realisiert wird er über Verkauf oder Versorgung der Märkte (dort ggf. höher).</p>
     </div>`;
 }
 
@@ -1235,20 +1235,20 @@ function _renderProducerPanel(member) {
   const listing = y.perCountry.map(p => `${p.c.flag} ${p.c.name} (R${p.rank})`).join(', ') || '—';
   const canHarvest = totalPerDay > 0;
   return `
-    <div class="cc-world-section-title">🫘 Rohstoff-Lager <span>(Rohkaffee in ${PRODUCER_UNIT} = Coffee Tons)</span></div>
+    <div class="cc-world-section-title">${CCArt.picture('build-sammelhuette')} Rohstoff-Lager <span>(Rohkaffee in ${PRODUCER_UNIT} = Coffee Tons)</span></div>
     <div class="cc-producer-lager">
-      <span>🌾 Öko: <strong>${lager.oeko}</strong> ${PRODUCER_UNIT}</span>
-      <span>🫘 Standard: <strong>${lager.std}</strong> ${PRODUCER_UNIT}</span>
+      <span>${CCArt.picture('biogarten')} Öko: <strong>${lager.oeko}</strong> ${PRODUCER_UNIT}</span>
+      <span>${CCArt.picture('kaffeesamen')} Standard: <strong>${lager.std}</strong> ${PRODUCER_UNIT}</span>
     </div>
     <p class="cc-world-pctnote">
-      Tages-Ertrag: <strong>~${totalPerDay} ${PRODUCER_UNIT}</strong>/Tag (🌾 ${_r1(y.oekoPerDay)} · ${_r1(y.stdPerDay)})${y.lohnPerDay > 0 ? ` · 💸 Löhne ~${_r1(y.lohnPerDay)} CC/Tag` : ''}<br>
+      Tages-Ertrag: <strong>~${totalPerDay} ${PRODUCER_UNIT}</strong>/Tag (${ccIcon('leaf')} ${_r1(y.oekoPerDay)} · ${_r1(y.stdPerDay)})${y.lohnPerDay > 0 ? ` · Löhne ~${_r1(y.lohnPerDay)} CC/Tag` : ''}<br>
       Aus: ${listing}
     </p>
     ${_renderProducerWirtschaft(member, y)}
-    ${(y.perks && y.perks.active.length) ? `<p class="cc-world-pctnote">🔗 <strong>Aktive Konsum→Anbau-Synergien:</strong> ${y.perks.active.map(a => `${a.icon} ${_esc2(a.desc)}`).join(' · ')}</p>` : ''}
+    ${(y.perks && y.perks.active.length) ? `<p class="cc-world-pctnote">${ccIcon('leaf')} <strong>Aktive Konsum→Anbau-Synergien:</strong> ${y.perks.active.map(a => `${a.icon} ${_esc2(a.desc)}`).join(' · ')}</p>` : ''}
     ${canHarvest
-      ? `<p class="cc-world-pctnote">✅ Ernte läuft <strong>automatisch</strong>: Beim Öffnen der Weltkarte wandert der Ertrag <strong>aller</strong> deiner Anbauländer ins Lager (Löhne werden verrechnet) — kein Einsammeln, kein Länder-Klick nötig.</p>`
-      : `<p class="cc-world-pctnote">Baue Plantagen in Anbauländern (🥇 Rang nötig), um Rohkaffee zu ernten.</p>`}
+      ? `<p class="cc-world-pctnote">${ccIcon('check')} Ernte läuft <strong>automatisch</strong>: Beim Öffnen der Weltkarte wandert der Ertrag <strong>aller</strong> deiner Anbauländer ins Lager (Löhne werden verrechnet) — kein Einsammeln, kein Länder-Klick nötig.</p>`
+      : `<p class="cc-world-pctnote">Baue Plantagen in Anbauländern (Rang 1 nötig), um Rohkaffee zu ernten.</p>`}
     ${_renderSupplySection(member)}
     ${_renderSellSection(member)}`;
 }
@@ -1260,13 +1260,13 @@ function _renderSellSection(member) {
   const p = producerBeanPrices(member.id, producerPerks(member));
   const oekoGet = Math.round(lager.oeko * p.oeko);
   const stdGet  = Math.round(lager.std * p.std);
-  const trend = p.factor >= 1.15 ? '📈 Hoch' : p.factor <= 0.85 ? '📉 Tief' : '➖ Normal';
+  const trend = p.factor >= 1.15 ? 'Hoch' : p.factor <= 0.85 ? 'Tief' : 'Normal';
   return `
-    <div class="cc-world-section-title">🫘➡️💰 Bohnen-Verkauf <span>(Kaffeebörse · ${trend})</span></div>
-    <p class="cc-world-pctnote">Tagespreis: 🌾 Öko <strong>${p.oeko}</strong> · Standard <strong>${p.std}</strong> CC/${PRODUCER_UNIT} (Faktor ${p.factor}×).</p>
-    <div class="cc-boerse-actions">
-      ${lager.oeko > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="oeko">🌾 ${lager.oeko} Öko → +${oekoGet} CC</button>` : ''}
-      ${lager.std > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="std">🫘 ${lager.std} Std → +${stdGet} CC</button>` : ''}
+    <div class="cc-world-section-title">${CCArt.picture('trade-exchange')} Bohnen-Verkauf <span>(Kaffeebörse · ${trend})</span></div>
+    <p class="cc-world-pctnote">Tagespreis: ${ccIcon('leaf')} Öko <strong>${p.oeko}</strong> · Standard <strong>${p.std}</strong> CC/${PRODUCER_UNIT} (Faktor ${p.factor}×).</p>
+    <div class="cc-boerse-actions cc-bean-sales">
+      ${lager.oeko > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="oeko">${CCArt.picture('biogarten')} <span>${lager.oeko} Öko verkaufen</span><strong>+${oekoGet} CC</strong></button>` : ''}
+      ${lager.std > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="std">${CCArt.picture('kaffeesamen')} <span>${lager.std} Standard verkaufen</span><strong>+${stdGet} CC</strong></button>` : ''}
     </div>`;
 }
 
@@ -1295,18 +1295,18 @@ function _renderSupplySection(member) {
   if (sup.basis <= 0) return '';
   let body;
   if (sup.already) {
-    body = `✅ Heute bereits versorgt — <strong>+${Math.round(sup.activePct)}%</strong> aktiv.`;
+    body = `${ccIcon('check')} Heute bereits versorgt — <strong>+${Math.round(sup.activePct)}%</strong> aktiv.`;
   } else if (sup.bonus >= 1) {
-    body = `Prognose: verbraucht 🌾 ${sup.oekoUse} · ${sup.stdUse} Standard → <strong>+${Math.round(sup.pct)}%</strong> ≈ <strong>+${sup.bonus} CC</strong> heute.`;
+    body = `Prognose: verbraucht ${ccIcon('leaf')} ${sup.oekoUse} · ${sup.stdUse} Standard → <strong>+${Math.round(sup.pct)}%</strong> ≈ <strong>+${sup.bonus} CC</strong> heute.`;
   } else if (sup.oekoUse + sup.stdUse < 1) {
     body = `Kein Rohkaffee im Lager — erst ernten, dann versorgen.`;
   } else {
     body = `Dein Konsum-Einkommen ist noch zu klein für einen spürbaren Bonus — erobere mehr Konsum-Länder, dann lohnt sich die Versorgung.`;
   }
   return `
-    <div class="cc-world-section-title">🏪 Märkte versorgen <span>(Bohnen → Konsum-Bonus, max 40 %)</span></div>
+    <div class="cc-world-section-title">${CCArt.picture('trade-stall')} Märkte versorgen <span>(Bohnen → Konsum-Bonus, max 40 %)</span></div>
     <p class="cc-world-pctnote">Bedarf heute: <strong>${sup.bedarf} ${PRODUCER_UNIT}</strong> (Öko zuerst) · Konsum-Tageseinkommen ~${_r1(sup.basis)} CC.<br>${body}</p>
-    ${(!sup.already && sup.bonus >= 1) ? `<button class="cc-build-btn" data-prod-supply="1">🏪 Märkte versorgen (+${sup.bonus} CC)</button>` : ''}`;
+    ${(!sup.already && sup.bonus >= 1) ? `<button class="cc-build-btn" data-prod-supply="1">${ccIcon('crate')} Märkte versorgen (+${sup.bonus} CC)</button>` : ''}`;
 }
 
 async function _handleClaimSupply(member) {

@@ -335,3 +335,41 @@ test('Quiz unterbricht Erfolgsmeldungen und erhält ihre Reihenfolge', () => {
   assert.equal(timers.size, 0);
   assert.equal(popup.visible, false);
 });
+
+test('Bohnenverkauf bietet nur vorhandene Sorten mit dem tatsächlichen Tagespreis an', () => {
+  const { _renderSellSection, producerBeanPrices, producerPerks } =
+    run('({_renderSellSection, producerBeanPrices, producerPerks})');
+  const m = { id:'lokal', map_data:{ rohstoffe:{} } };
+  const stock = m.map_data.rohstoffe;
+  assert.equal(_renderSellSection(m), '');
+  stock.oeko = 1749.8;
+  const one = _renderSellSection(m);
+  assert.match(one, /data-prod-sell="oeko"/);
+  assert.doesNotMatch(one, /data-prod-sell="std"/);
+  stock.std = 2504.3;
+  const prices = producerBeanPrices(m.id, producerPerks(m));
+  const html = _renderSellSection(m);
+  for (const kind of ['oeko','std']) {
+    const row = html.split('data-prod-sell="' + kind + '">')[1].split('</button>')[0];
+    assert.match(row, /art-coffee/);
+    assert.ok(row.includes('+' + Math.round(stock[kind] * prices[kind]) + ' CC'));
+  }
+});
+
+test('Kaffeemobil zeigt Straßen-, Flug- und Fährsymbol sowie Wartezeit und bekannten Preis', () => {
+  const render = run(`(member => {
+    _kmMember = member;
+    _kmGraph = {cities:{hamburg:{name:'Hamburg'}},adj:{hamburg:[]}};
+    for (const kind of ['land','air','sea']) {
+      _kmGraph.cities[kind] = {name:kind,dist_rank:2};
+      _kmGraph.adj.hamburg.push({to:kind,kind,cost:50,dur:15});
+    }
+    return kmDestList();
+  })`);
+  const html = render({coins:100, mobil:{visited:{air:{count:1}},
+    edgeCooldown:{'hamburg|sea':new Date(Date.now()+3600000).toISOString()}}});
+  for (const id of ['van','anchor','plane','clock','star']) assert.ok(html.includes('ui.svg#'+id));
+  assert.match(html, /data-km-go="sea" disabled/);
+  assert.match(html, /−30<\/span>/);
+  assert.equal((html.match(/−50<\/span>/g) || []).length, 2);
+});
