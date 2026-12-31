@@ -1573,15 +1573,15 @@ function _kriegerAutoShowReport(rep, state) {
   // womit gekämpft. Bewusst nach dem Vorbild des Karten-Autolaufs: eine ZEILE JE
   // GEGNERART mit Anzahl und Ertrag, nicht eine Sammelzahl.
   const lvTxt = (a, b) => (a === b || !Number.isFinite(a)) ? `Stufe ${b}` : `Stufe ${a}–${b}`;
-  const zeile = (links, rechts) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px">
+  const zeile = (links, rechts) => `<div class="kr-report-line">
     <span>${links}</span><span style="opacity:.75;text-align:right;white-space:nowrap">${rechts}</span></div>`;
   const trenner = '<div style="border-top:1px solid rgba(255,255,255,.12);margin:4px 0;padding-top:4px"></div>';
-  const kopf = (t) => `<div style="font-size:11px;opacity:.6;margin-top:2px">${t}</div>`;
+  const kopf = (t) => `<div class="kr-report-title">${t}</div>`;
 
   const kills = Object.values(rep.kills || {}).sort((a, b) => b.n - a.n);
   const killListe = kills.length
     ? kills.map(k => zeile(`${k.n}× ${_kaEsc(k.name)} <span style="opacity:.6">${lvTxt(k.lvMin, k.lvMax)}</span>`,
-                           `+${Math.round(k.cc)} 🫘 · ${Math.round(k.ep)} EP`)).join('')
+                           `+${Math.round(k.cc)} ${ccIcon('bean')} · ${Math.round(k.ep)} EP`)).join('')
     : '<div style="font-size:12px;opacity:.6">Kein Gegner gefallen.</div>';
 
   // ⚠️ Die Niederlagen sind die wertvollsten Zeilen: sie sagen, wo die Schätzung
@@ -1590,8 +1590,8 @@ function _kriegerAutoShowReport(rep, state) {
     ? (rep.defeats || []).slice(-6).map(d => zeile(
         `${_kaEsc(d.name)} <span style="opacity:.6">${lvTxt(d.level, d.level)}</span>`
         + (d.ability ? ` <span style="opacity:.55">· ${_kaEsc(_kaAbilityName(d.ability))}</span>` : '')
-        + (d.coldbrew ? ' <span style="opacity:.55">· 🧊</span>' : ''),
-        `⚔️ ${d.atk} · 🛡️ ${d.def} · ❤️ ${d.hp}`)
+        + (d.coldbrew ? ' <span>· ' + ccIcon('cup') + '</span>' : ''),
+        `${ccIcon('sword')} ${d.atk} · ${ccIcon('shield')} ${d.def} · ${ccIcon('heart')} ${d.hp}`)
         + `<div style="font-size:11px;opacity:.55;margin:-2px 0 3px">`
         + `geschätzt ${d.pct} % Siegchance, verloren nach ${d.rounds || '?'} Runden</div>`).join('')
     : '';
@@ -1601,7 +1601,7 @@ function _kriegerAutoShowReport(rep, state) {
   const starkListe = stark.length
     ? stark.map(s => zeile(
         `${s.n}× ${_kaEsc(s.name)} <span style="opacity:.6">${lvTxt(s.lvMin, s.lvMax)}</span>`,
-        `⚔️ ${s.atk} · 🛡️ ${s.def} · ❤️ ${s.hp}`)
+        `${ccIcon('sword')} ${s.atk} · ${ccIcon('shield')} ${s.def} · ${ccIcon('heart')} ${s.hp}`)
         + `<div style="font-size:11px;opacity:.55;margin:-2px 0 3px">beste Chance mit deiner Ausrüstung: `
         + `${Math.round(s.bestPct * 100)} %${s.capped ? ' — der Kampf reisst den 40-Runden-Deckel' : ''}</div>`).join('')
     : '';
@@ -1627,8 +1627,8 @@ function _kriegerAutoShowReport(rep, state) {
   // Was genau gefunden wurde — damit sich „kommen die Funde an?" prüfen lässt.
   const fundTeile = Object.keys(rep.potionKinds || {}).map(k => {
     const pd = (typeof kriegerPotionByKey === 'function') ? kriegerPotionByKey(k) : null;
-    return `${pd ? pd.icon : '🧪'} ${_kaEsc(pd ? pd.name : k)} ×${rep.potionKinds[k]}`;
-  }).concat((rep.voucherSlots || []).map(v => `🎁 ${_kaEsc(v)}`));
+    return `${pd ? CCArt.picture(pd.key) : ccIcon('potion')} ${_kaEsc(pd ? pd.name : k)} ×${rep.potionKinds[k]}`;
+  }).concat((rep.voucherSlots || []).map(v => `${ccIcon('crate')} ${_kaEsc(v)}`));
   const fundLine = fundTeile.length ? `Eingebucht: ${fundTeile.join(' · ')}` : '';
   const warnLoss = rep.losses >= KRIEGER_AUTO_MAX_LOSSES ? `Nach ${rep.losses} Niederlagen wurde nur noch erkundet.` : '';
 
@@ -1652,33 +1652,33 @@ function _kriegerAutoShowReport(rep, state) {
       <div class="cc-karte-popup-inner" id="krieger-auto-card"
            style="max-width:360px;width:100%;max-height:none;margin:auto 0">
         <div class="cc-karte-popup-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <span>🤖 Lauf-Protokoll</span>
+          <span>${ccIcon('bars')} Lauf-Protokoll</span>
           <button id="krieger-auto-x" aria-label="Schließen"
             style="background:none;border:0;color:inherit;font-size:20px;line-height:1;padding:0 4px;cursor:pointer">✕</button>
         </div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:5px">
           ${row('Schritte / Felder', `${rep.steps} von ${rep.budget}`)}
-          ${row('Kämpfe', `🏆 ${rep.wins} · 💀 ${rep.losses} · 🚫 ${rep.skipped} gemieden`)}
-          ${trenner}${kopf('⚔️ Besiegt')}
+          ${row('Kämpfe', `${ccIcon('trophy')} ${rep.wins} · ${ccIcon('shield')} ${rep.losses} · ${ccIcon('lock')} ${rep.skipped} gemieden`)}
+          ${trenner}${kopf(ccIcon('sword') + ' Besiegt')}
           ${killListe}
-          ${defeatListe ? `${trenner}${kopf('💀 Daran gescheitert')}${defeatListe}` : ''}
-          ${starkListe ? `${trenner}${kopf('🚫 Bleibt in Reichweite stehen — bei vollen HP gerechnet')}${starkListe}` : ''}
-          ${gearListe ? `${trenner}${kopf('🧥 Womit gekämpft wurde')}${gearListe}` : ''}
+          ${defeatListe ? `${trenner}${kopf(ccIcon('shield') + ' Daran gescheitert')}${defeatListe}` : ''}
+          ${starkListe ? `${trenner}${kopf(ccIcon('lock') + ' Bleibt in Reichweite stehen — bei vollen HP gerechnet')}${starkListe}` : ''}
+          ${gearListe ? `${trenner}${kopf(ccIcon('crate') + ' Womit gekämpft wurde')}${gearListe}` : ''}
           ${trenner}
-          ${rep.revisits ? row('Alte Felder geräumt', `♻️ ${rep.revisits}`) : ''}
-          ${row('Kampfgewinne', `+${Math.round(rep.ccFight)} 🫘`)}
-          ${row('Funde', `+${Math.round(rep.ccFind)} 🫘${rep.vouchers ? ` · 🎁 ${rep.vouchers}` : ''}${rep.potions ? ` · 🧪 ${rep.potions}` : ''}`)}
+          ${rep.revisits ? row('Alte Felder geräumt', `${ccIcon('check')} ${rep.revisits}`) : ''}
+          ${row('Kampfgewinne', `+${Math.round(rep.ccFight)} ${ccIcon('bean')}`)}
+          ${row('Funde', `+${Math.round(rep.ccFind)} ${ccIcon('bean')}${rep.vouchers ? ` · ${ccIcon('crate')} ${rep.vouchers}` : ''}${rep.potions ? ` · ${ccIcon('potion')} ${rep.potions}` : ''}`)}
           ${fundLine ? `<div style="font-size:11px;opacity:.75">${fundLine}</div>` : ''}
-          ${row('Gebühr', `−${rep.cost} 🫘`)}
-          ${rep.refund ? row('Erstattung', `+${rep.refund} 🫘`) : ''}
+          ${row('Gebühr', `−${rep.cost} ${ccIcon('bean')}`)}
+          ${rep.refund ? row('Erstattung', `+${rep.refund} ${ccIcon('bean')}`) : ''}
           <div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid rgba(255,255,255,.12);padding-top:5px;margin-top:3px">
-            <span>Netto</span><span>${net >= 0 ? '+' : ''}${net} 🫘</span>
+            <span>Netto</span><span>${net >= 0 ? '+' : ''}${net} ${ccIcon('bean')}</span>
           </div>
           ${row('Erfahrung', `+${rep.ep} EP`)}
-          ${row('Trefferpunkte', `❤️ ${rep.hpStart} → ${rep.hpEnd}${rep.hpMax ? ` / ${rep.hpMax}` : ''}`)}
-          ${rep.coldbrews ? row('Cold Brew', `🧊 ${rep.coldbrews} eingesetzt`) : ''}
-          ${rep.heals ? row('Erholung', `🛌 ${rep.heals}× · −${rep.healCost} 🫘`) : ''}
-          ${rep.levelUps.length ? `<div class="krieger-levelup">🎉 Stufe ${rep.levelUps[rep.levelUps.length - 1]} erreicht!</div>` : ''}
+          ${row('Trefferpunkte', `${ccIcon('heart')} ${rep.hpStart} → ${rep.hpEnd}${rep.hpMax ? ` / ${rep.hpMax}` : ''}`)}
+          ${rep.coldbrews ? row('Cold Brew', `${ccIcon('cup')} ${rep.coldbrews} eingesetzt`) : ''}
+          ${rep.heals ? row('Erholung', `${ccIcon('heart')} ${rep.heals}× · −${rep.healCost} ${ccIcon('bean')}`) : ''}
+          ${rep.levelUps.length ? `<div class="krieger-levelup">${ccIcon('star')} Stufe ${rep.levelUps[rep.levelUps.length - 1]} erreicht!</div>` : ''}
           ${endMsg ? `<div style="font-size:11px;opacity:.6;margin-top:5px">${_kaEsc(endMsg)}</div>` : ''}
           ${warnLoss ? `<div style="font-size:11px;opacity:.75">⚠️ ${_kaEsc(warnLoss)}</div>` : ''}
           ${warnHp ? `<div style="font-size:11px;opacity:.75">⚠️ ${_kaEsc(warnHp)}</div>` : ''}

@@ -2708,7 +2708,7 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
         <div style="display:flex;gap:8px;margin-top:10px" id="krieger-fight-actions">
           ${canFight
             ? `<button class="cc-build-btn" id="krieger-fight-go" style="flex:1">${ccIcon('sword')} Kämpfen</button>`
-            : `<div style="flex:1;text-align:center;font-size:12px;color:#e88;align-self:center">😵 Keine Kraft mehr — Cold Brew oder morgen wieder.</div>`}
+            : `<div style="flex:1;text-align:center;font-size:12px;color:#e88;align-self:center">${ccIcon("heart")} Keine Kraft mehr — Cold Brew oder morgen wieder.</div>`}
           <button class="cc-karte-popup-close" id="krieger-fight-cancel" style="flex:1">${canFight ? 'Abbrechen' : 'Schließen'}</button>
         </div>
       </div>
@@ -2861,7 +2861,7 @@ function _showKriegerToolPrompt(tx, ty, member, state, seed, COLS, ROWS, MARGIN)
     const n = kriegerBlastTiles(state.dd, tx, ty, t, seed).length;
     const cnt = kriegerToolCount(state.dd, t.key);
     return `<button class="cc-build-btn krieger-tool-use" data-tool="${t.key}" style="width:100%;margin-bottom:6px">
-      ${t.icon} ${_esc2(t.name)} (×${cnt}) &nbsp;·&nbsp; legt ${n} Feld${n === 1 ? '' : 'er'} frei
+      ${CCArt.picture(t.key, t.icon)} ${_esc2(t.name)} (×${cnt}) &nbsp;·&nbsp; legt ${n} Feld${n === 1 ? '' : 'er'} frei
     </button>`;
   }).join('');
 
@@ -3146,15 +3146,18 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
 async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, potionKey, potionKey2, eLevel, _sc) {
   const popup = document.getElementById('krieger-popup');
   const btn = document.getElementById('krieger-fight-go');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Kämpft …'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = ccIcon('clock') + ' Kämpft …'; }
 
   // Goldene-Bohne-Fortschritt VOR dem Kampf festhalten (für Kapitel-Freischaltungs-Erkennung)
   const _prevGolden = (typeof kriegerGoldenBeanProgress === 'function') ? kriegerGoldenBeanProgress(state.dd) : { done: 0, complete: false };
   const _preLevel = state.dd?.level || 1;  // Level vor dem Kampf (für die Session-Zusammenfassung)
 
+  const retry = () => {
+    if (btn) { btn.disabled = false; btn.innerHTML = ccIcon('sword') + ' Erneut kämpfen'; }
+  };
   let result;
   try { result = await kriegerFight(member.id, tier, flavorIdx, potionKey || null, potionKey2 || null, eLevel == null ? 0 : eLevel); }
-  catch (e) { showToast(e.message || 'Kampf fehlgeschlagen', 'error'); if (btn) btn.disabled = false; return; }
+  catch (e) { showToast(e.message || 'Kampf fehlgeschlagen', 'error'); retry(); return; }
   if (result?.error) {
     const msg = {
       boss_on_cooldown: 'Der Drache braucht noch Ruhe — erst in einer Woche wieder.',
@@ -3165,7 +3168,7 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
       buff_stack:       'Nur Cold Brew + 1 Buff möglich — nicht zwei Buffs.',
     }[result.error] || 'Kampf fehlgeschlagen.';
     showToast(msg, 'info');
-    if (btn) btn.disabled = false;
+    retry();
     return;
   }
 
@@ -3231,19 +3234,20 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   }
 
   const resultEl = document.getElementById('krieger-result');
-  const levelUpHtml = result.leveled_up ? `<div class="krieger-levelup">🎉 Stufenaufstieg auf ${result.new_level}!</div>` : '';
-  const setHtml = result.set_bonus ? `<div style="font-size:11px;color:#FAC775">✨ ${_esc2(KRIEGER_SET_BONUSES[result.set_bonus]?.name || result.set_bonus)}-Bonus angewendet</div>` : '';
+  const levelUpHtml = result.leveled_up ? `<div class="krieger-levelup">${ccIcon("star")} Stufenaufstieg auf ${result.new_level}!</div>` : '';
+  const setHtml = result.set_bonus ? `<div style="font-size:11px;color:#FAC775">${ccIcon("star")} ${_esc2(KRIEGER_SET_BONUSES[result.set_bonus]?.name || result.set_bonus)}-Bonus angewendet</div>` : '';
   const potHtml = result.potion_used && typeof kriegerPotionByKey === 'function' && kriegerPotionByKey(result.potion_used)
-    ? `<div style="font-size:11px;color:#9fd">${kriegerPotionByKey(result.potion_used).icon} ${_esc2(kriegerPotionByKey(result.potion_used).name)} eingesetzt</div>` : '';
+    ? `<div style="font-size:11px;color:#9fd">${CCArt.picture(result.potion_used)} ${_esc2(kriegerPotionByKey(result.potion_used).name)} eingesetzt</div>` : '';
   const savedHtml = (result.potions_saved > 0)
-    ? `<div style="font-size:11px;color:#9fd">🫖 Zweite Kanne: ${result.potions_saved} Trank${result.potions_saved > 1 ? 'e' : ''} nicht verbraucht!</div>` : '';
+    ? `<div style="font-size:11px;color:#9fd">${ccIcon("cup")} Zweite Kanne: ${result.potions_saved} Trank${result.potions_saved > 1 ? 'e' : ''} nicht verbraucht!</div>` : '';
   const nachHtml = result.nachschlag
-    ? `<div style="font-size:11px;color:#FAC775">🔁 Nachschlag! Doppelte Beute (CC + EP)</div>` : '';
+    ? `<div style="font-size:11px;color:#FAC775">${ccIcon("bolt")} Nachschlag! Doppelte Beute (CC + EP)</div>` : '';
   const hpHtml = (result.hp != null && result.hp_max != null)
-    ? `<div style="font-size:12px;opacity:.85;margin-top:2px">❤️ ${result.hp}/${result.hp_max} HP übrig${result.hp <= 0 ? ' — bis morgen erschöpft (oder Cold Brew)' : ''}</div>` : '';
+    ? `<div style="font-size:12px;opacity:.85;margin-top:2px">${ccIcon("heart")} ${result.hp}/${result.hp_max} HP übrig${result.hp <= 0 ? ' — bis morgen erschöpft (oder Cold Brew)' : ''}</div>` : '';
   resultEl.innerHTML = `
-    <div class="${result.won ? 'krieger-result-win' : 'krieger-result-lose'}">${result.won ? '🏆 Sieg!' : '💀 Niederlage'}</div>
-    <div style="margin-top:4px">+${result.cc_awarded} 🫘 CC &nbsp;·&nbsp; +${result.ep_awarded} EP</div>
+    <div class="${result.won ? 'krieger-result-win' : 'krieger-result-lose'}">${result.won ? ccIcon('trophy') + ' Sieg!' : ccIcon('shield') + ' Niederlage'}</div>
+    ${result.won && ['lord','cit_lord'].includes(_sc?.kind) ? `<div class="kr-taken">${ccIcon('check')} ${_esc2(_sc.name)} erobert</div>` : ''}
+    <div style="margin-top:4px">+${result.cc_awarded} ${ccIcon("bean")} CC &nbsp;·&nbsp; +${result.ep_awarded} EP</div>
     ${hpHtml}${potHtml}${savedHtml}${nachHtml}${levelUpHtml}${setHtml}
     <button class="cc-karte-popup-close" id="krieger-fight-close" style="margin-top:10px">Schließen</button>
   `;
@@ -3437,24 +3441,18 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
     try { await DB.saveDungeonData(member.id, state.dd); } catch (e) { /* non-critical */ }
   }
 
-  // Nach einem Burg-Kampf zurück in den Burghof (Hex neu zeichnen), damit der Fortschritt
-  // sofort sichtbar ist — außer die Burg ist jetzt erobert, dann bleibt der Sieg stehen.
-  // 🔥 Nach dem Bastion-Sieg zurück ins Zitadellen-Panel: dann steht dort sofort der
-  // Zitadellenherr statt der gefallenen Mauer. Ohne das landet man auf der Karte und muss
-  // das Feld erneut antippen, ohne zu wissen, dass sich etwas geändert hat.
-  if (_sc && result.won && _sc.kind === 'cit_wall' && _sc.citKey) {
-    try {
-      const _cs = (typeof kriegerSpecialSites === 'function')
-        ? kriegerSpecialSites(seed).find(s => s.kind === 'citadel' && s.def.key === _sc.citKey) : null;
-      if (_cs) setTimeout(() => _showKriegerCitadel(member, state, _cs, seed, COLS, ROWS, MARGIN), 900);
-    } catch (e) { /* non-critical */ }
-  }
-  if (_sc && result.won && (_sc.kind === 'wall' || _sc.kind === 'garrison') && _sc.castleKey) {
-    try {
-      const _site = (typeof kriegerSpecialSites === 'function')
-        ? kriegerSpecialSites(seed).find(s => s.kind === 'castle' && s.def.key === _sc.castleKey) : null;
-      if (_site) setTimeout(() => _showKriegerCastle(member, state, _site, seed, COLS, ROWS, MARGIN), 900);
-    } catch (e) { /* non-critical */ }
+  // Den Sieg lesbar stehen lassen. Nur der zugehörige Ergebnisdialog darf weiterführen.
+  if (result.won && resultEl.isConnected && ['wall','garrison','cit_wall'].includes(_sc?.kind)) {
+    const citadel = _sc.kind === 'cit_wall';
+    const site = kriegerSpecialSites(seed).find(s => s.kind === (citadel ? 'citadel' : 'castle')
+      && s.def.key === (citadel ? _sc.citKey : _sc.castleKey));
+    if (site) {
+      const next = document.createElement('button');
+      next.className = 'cc-build-btn kr-continue';
+      next.innerHTML = CCArt.picture(site.def.key) + (citadel ? 'Zum Zitadellenherrn' : 'Zum Burghof');
+      next.onclick = () => (citadel ? _showKriegerCitadel : _showKriegerCastle)(member, state, site, seed, COLS, ROWS, MARGIN);
+      resultEl.insertBefore(next, resultEl.querySelector('#krieger-fight-close'));
+    }
   }
 
   currentUserData = { ...(currentUserData || {}), coins: state.memberCoins, dungeon_data: state.dd };

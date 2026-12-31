@@ -227,3 +227,28 @@ test('Café zeigt jede Ausbaustufe, bei Mengen bleiben Tisch und Barista erkennb
   }
   assert.equal(images.size, 20);
 });
+
+test('Kampfdialoge verbinden die richtige Festung mit ihrer Garnison oder ihrem Herrscher', () => {
+  // Eigene Umgebung ohne Browser-Ereignisse oder Zugriff auf einen Spielstand.
+  const context = vm.createContext({ CCArt });
+  for (const file of ['krieger', 'imperium']) vm.runInContext(read('js/' + file + '.js'), context);
+  const { _krFightArt: render, KRIEGER_CASTLES, KRIEGER_CITADELS, kriegerCitadelGrade,
+    KRIEGER_GARRISON, KRIEGER_CASTLE_WALL, KRIEGER_CASTLE_LORD } = vm.runInContext(
+    '({_krFightArt, KRIEGER_CASTLES, KRIEGER_CITADELS, kriegerCitadelGrade, KRIEGER_GARRISON, KRIEGER_CASTLE_WALL, KRIEGER_CASTLE_LORD})', context);
+  for (const castle of KRIEGER_CASTLES) {
+    for (const { tier } of [KRIEGER_CASTLE_WALL, ...KRIEGER_GARRISON, KRIEGER_CASTLE_LORD]) {
+      const html = render(tier, 0, '', { castleKey: castle.key });
+      assert.ok(html.includes(CCArt.picture(castle.key)) && html.includes(CCArt.picture(tier)), tier);
+    }
+  }
+  KRIEGER_CITADELS.forEach(({ key }, i) => {
+    const { wall, lord } = kriegerCitadelGrade(i);
+    const gate = render(wall, 0, '', { kind: 'cit_wall', citKey: key });
+    const leader = render(lord, 0, '', { kind: 'cit_lord', citKey: key });
+    assert.ok(gate.includes(CCArt.picture(key)) && !gate.includes('art-guards'), key);
+    assert.ok(leader.includes(CCArt.picture(key)) && leader.includes(CCArt.picture(lord)), key);
+  });
+  const regular = render('t1', 0);
+  assert.match(regular, /art-enemies/);
+  assert.doesNotMatch(regular, /art-sites|kr-location/);
+});

@@ -371,3 +371,14 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
   .cc-world-bld .cc-world-bld-name {grid-column:1/-1}
   .cc-world-bld .cc-world-bbtn,.cc-world-bld .cc-world-blocked {grid-area:auto;grid-column:1/-1}
 }
+
+#krieger-result .kr-continue,#krieger-fight-close,#krieger-auto-report-close {min-height:44px;width:100%}
+#krieger-result .kr-continue {margin-top:12px}
+#krieger-result .cc-art,.krieger-tool-use .cc-art {width:36px;margin-right:6px}
+.kr-taken {color:#97efcb;margin:6px auto;font-weight:700}
+#krieger-auto-card {min-width:0;overflow-wrap:anywhere}
+#krieger-auto-x {min-width:44px;min-height:44px}
+.kr-report-title {font:700 15px/1.35 var(--cc-serif);color:#eec58a;margin:5px 0}
+.kr-report-line {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;font-size:13px}
+.kr-report-line > span:last-child {margin-left:auto}
+.kr-report-line .cc-art {width:36px}
