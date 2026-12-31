@@ -8,6 +8,17 @@ Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `c
 
 **Dungeon und Café gehören in dieselbe gemütliche Welt.** Vor neuen Bildern `app/assets/art/landscapes.webp`, `characters.webp` und die 22 unveränderten Porträts in `enemies.webp` nebeneinander ansehen. Warm gemaltes, verspieltes Abenteuer mit weichen Konturen, Honiglicht, Creme, Kupfer und Petrol. Rivalen sind selbstbewusst und verschmitzt. Festungen wirken bewohnt, mit leuchtenden Fenstern, Holz, Fähnchen und Kaffeepflanzen. Schwere Lava- und Schreckensmotive vermeiden.
 
+## Abschluss der 22-Uhr-Prüfung · 31.12.2026
+
+Ausgangsstand `e626752` nach JPs Bildkorrektur, Basis `e06e077`. Keine neuen PR-Kommentare oder Reviews. Die spätere Galerie war eine Auswahlhilfe. JP hat keine weiteren Motive ausgewählt. Alle 121 Dateien in den beiden Weltraumordnern entsprechen weiterhin der Basis. Werftpanorama, Flugkurs und die übrigen Zuordnungen bleiben erhalten.
+
+- Aufträge ziehen entfernte Vorlagen beim ersten Öffnen aus der Liste und füllen freie Plätze in einem Durchgang. Vorhandene gültige Karten behalten ihre Ziele und Fortschritte. Der anschließende Speichervorgang zeichnet den inzwischen geöffneten Reiter nicht neu.
+- Protokollantworten gelten nur für das aktuelle Element. Bei fehlgeschlagener Anfrage gibt es „Erneut laden“. Leere Antworten zeigen wie bisher den Leerstand. Lokale Ernten bleiben sichtbar. Die Liste zeigt maximal 80 Ereignisse, neueste zuerst.
+- In Statistik und Aufgaben brechen lange Namen und Beschreibungen um. Tabellen bleiben separat seitlich scrollbar. Filter, Spielerauswahl, Bau-, Auftrags- und Zoomtasten wurden auf mindestens 44 × 44 CSS-Pixel geprüft. In kurzen Fenstern scrollt die Kopfleiste mit.
+- Die Ausbauvorschau beachtet die Abbautechnik und den Regionsbonus wie die Übersicht. Bergung trennt abholbereite Einheiten und den verbleibenden Vorrat. Bei einer Einheit und vier Schiffen steht dort ungefähr 14 Minuten statt eines Tages. Das betrifft nur die Vorschau. Kosten, Erträge, Reparaturregeln, Freischaltungen, Datenformat und Abrechnung bleiben gleich.
+- Beim Wechsel entstehen die Inhalte von Werft, Forschung, Flotten, Karten-Details und Hafen erst im sichtbaren Reiter. Kartenrahmen, Zeitgeber und Kurzleiste bleiben aktiv. Die Flugphase aktualisiert sich auch ohne geöffnete Flottenliste.
+- Lokale Messung im Chromium mit jeweils leerem Cache, 390 px, gleichem Beispielstand und einer ausgewählten Kolonie. Geladene Bilddateien einschließlich SVG laut Resource Timing, ohne externe Kacheln und Schriften. Vorher jeweils 85 Dateien mit 14 794 109 Bytes. Danach Sternkarte 41 mit 8 274 206 Bytes, Hafen 42 mit 7 246 239 Bytes und Statistik 31 mit 6 532 461 Bytes. Keine fehlenden eingebundenen Bilder. Die drei geänderten Laufzeitdateien wachsen zusammen um 769 Bytes mit gzip. Keine neue Grafik.
+
 ## Stand und Zuordnung
 
 Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle folgenden Pakete sind auf GitHub geprüft. Erhalten sind 22 Porträts in enemies.webp, sechs Café-Szenen, 15 Erkundungsgebäude und Baustelle, Forschungspfade, die Originalschiffe von `main`, JPs shipyard.webp und der Flugkurs. Keine Änderung an Werten, Freischaltungen oder Datenformat.
@@ -38,7 +49,7 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - `e642a9b` · Kolonien und Hilferufe · Bei 320 und 390 px zwei Reihen beschrifteter Reiter einschließlich Aufgaben und Statistik. Vom Hafen direkt zur gewählten Kolonie auf der Karte, mit bestehendem Zoom und einem Rückweg zum offenen Eintrag. Hilferufe und Schiffsauswahl haben separat scrollbaren Inhalt und eine feste Aktionsleiste. Abbruch überträgt die Auswahl nicht auf andere Hilferufe. Bei abgelaufener Frist kein Versand. „Zum Weltall“ öffnet den Tab nur einmal, auch wenn er schon der erste ist. Keine Änderungen an Spielwerten, Freischaltungen, Chats oder Datenzugriff.
 
-## Geprüft und offen
+## Frühere Prüfungen
 
 38/38 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
 
@@ -62,8 +73,10 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - Nach der Bildkorrektur 38/38 Tests und Syntaxprüfung erfolgreich. Lokales Chromium mit Touch bei 320, 390 und 1280 px. Je Breite 14 Schiffstypen, 55 Großansichten für Forschung, Geschütze, Generatoren und Forschungszweige, Hafen, Koloniewechsel und Hilferufe geprüft. Das allgemeine Werftbild ist auf `main` identisch mit Werftstufe I. Die drei Stufen selbst sind verschieden. Die Tests berücksichtigen diese Zuordnung und die Originalmaße der Symbole.
 
-## Auftrag für die Prüfung am 31.12. um 22 Uhr
+## Ergebnisse und offene Punkte nach der 22-Uhr-Prüfung
 
-1. PR #3, Branch, Rückmeldungen, lokalen Status und letzte Commits abgleichen. JPs Vorgabe zu den unveränderten Weltraumbildern von `main` zuerst prüfen. Bereits geprüfte Bilder und Funktionen erhalten. Als Nächstes den noch ungeprüften Wechsel zwischen Auftragstafel, Statistik und Protokoll im All untersuchen. `app/js/weltraum_aufgaben.js`, `app/js/weltraum_stats.js` und `wrLoadProtokoll` mit rein lokalen Daten laden. Alte und neue Auftragskarten, lange Spielernamen und leere oder umfangreiche Listen testen. Kein echtes Speichern oder Einlösen. Prüfen, ob ein verspätetes Ergebnis nach Tabwechsel die falsche Ansicht ersetzt.
-2. Kolonie ohne Ausbau, ohne Abbautechnik und mit beschädigten Geschützen sowie fast leeres Wrackfeld unter den realen Zusatzreitern prüfen. Bei knappem Platz auch kurze Querformatfenster und vergrößerte Schrift testen. Bestehende Grafiken weiterverwenden. Sechs Geschütze über `wrTurretImg`, alte turret_*.png und vier Rohstoffbilder bewahren. Werft, Flugkurs und Porträts unverändert lassen.
-3. Nur belegte Lücken bearbeiten. Pro Paket 320/390/1280 px, `node --test tests/*.test.js`, `node --check`, Ladegröße und PR-Diff prüfen. Bei Dungeon-Änderungen den Test mit Seed 81 wiederholen. Vor jedem Sichern erneut GitHub vergleichen. Restliste für den vorhandenen Folgetermin aktualisieren, keine neue Automatisierung anlegen.
+- 43/43 Node-Tests, darunter fünf neue Fälle. Syntaxprüfung aller im PR geänderten Skripte und Leerraumprüfung unter Beibehaltung der vorhandenen CRLF in weltraum_aufgaben.js.
+- Touch im lokalen Chromium mit 320 × 568, 390 × 844 und 1280 × 790 sowie 130 % Schrift bei 320 × 568, 568 × 280 und 844 × 320. Alle neun Reiter eingebunden. Alte, neue und erfüllte Aufträge, Wechsel während der Speicherung, leere Rangliste und 21 Spieler, Filter und Detailauswahl, lange Namen, verspätete Antwort, Ladefehler mit Wiederholung sowie 100 Meldungen mit 80 sichtbaren Einträgen. Kolonie Stufe I mit fehlender Abbautechnik, Geschützwrack und Reparaturansicht, Restbestand 1 und 0, Zoom in beide Richtungen. In diesen Fällen weder Seitenüberlauf noch zu kleine sichtbare Schaltflächen.
+- Weitere lokale Prüfungen auf 320/390/1280 px mit Forschungsbaum, Dungeon und Krieger inklusive Seed 81, Automatik, Welthandel, Karte, Kaffeemobil, Café, Rezepten, Quiz, Erfolgen und Kasse. Erneut auch Flüge und Ankünfte, Garnison, Koloniewechsel, Hilferufe, Werft und Technik prüfen, wenn sich die Reiterlogik ändert.
+- Grenzen der Prüfung sind simulierte Daten und Antworten. Keine Anmeldung, keine echten Buchungen. Kein physisches Smartphone, kein iOS-WebKit. Diagramme mit der externen Chart.js-Bibliothek und Online-Kartenkacheln sind nicht verifiziert. Die Tabellen wurden lokal geprüft, Leaflet lokal in Version 1.6.0.
+- Nächste Abnahme auf echtem Android in Hoch- und Querformat mit großer Schrift. Aufträge → Statistik → Protokoll mehrfach wechseln, Rangliste seitlich bis zum Ring und Meldungen bis zum letzten Eintrag scrollen, gesperrte Kolonie und Reparaturpreis prüfen. Bei einem Befund Gerätebreite, Schriftgröße, Reiter und Schritte notieren. Nur lokale Beispieldaten verwenden. Keine zusätzliche Automation, kein Merge und kein Release.

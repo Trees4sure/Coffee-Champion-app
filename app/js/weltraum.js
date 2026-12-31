@@ -1985,6 +1985,14 @@ function wrSetTab(key) {
   wrRender();
 }
 
+// Nur den aktiven Reiter ausfüllen. Auch versteckte <img> laden sonst sofort.
+// Der Kartenrahmen mit wr-canvas bleibt als Signal für die laufenden Timer bestehen.
+function wrPortPanelHtml(m) {
+  // Umwandlung zusammenhalten. Zeitkritische Rückfälle vor den eigenen Kolonien zeigen.
+  return wrHafenHtml(m) + WR_RES_NOTE + wrRaffinerieHtml(m) + wrTransmuterHtml(m)
+       + wrClanRiskHtml(m) + wrColoniesHtml(m);
+}
+
 function wrRender() {
   if (!_wrEl) return;
   const m = _wrMember;
@@ -2045,26 +2053,11 @@ function wrRender() {
           })()}
         </div>
       </div>
-      <div id="wr-detail"${_wrTab === 'karte' ? '' : ' hidden'}>${wrDetailHtml(m)}</div>
-      <div${_wrTab === 'flotten' ? '' : ' hidden'}>${wrFlottenHtml(m, trips)}</div>
-      <div${_wrTab === 'hafen' ? '' : ' hidden'}>
-        ${wrHafenHtml(m)}
-        ${WR_RES_NOTE}
-        ${wrRaffinerieHtml(m)}
-        ${/* ⚗️ 2026-08-24 hierher gezogen (JP: „Der Transmuter ist weiterhin unter
-              Forschung"). Er gehört direkt UNTER die Raffinerie: beide wandeln
-              Rohstoffe in CC, und man entscheidet sich zwischen ihnen. Eine Abwägung
-              trifft man nur, wenn beide Optionen nebeneinander stehen — vorher lagen
-              sie zwei Reiter auseinander. */''}
-        ${wrTransmuterHtml(m)}
-        ${/* 🚨 2026-08-24: die Gefahrenliste des GANZEN Clans, VOR den eigenen Kolonien.
-              Sie ist zeitkritisch — was zurückfällt, ist weg, und die Wächter stehen
-              danach wieder im ganzen Quadranten im Weg. */''}
-        ${wrClanRiskHtml(m)}
-        ${wrColoniesHtml(m)}
-      </div>
-      <div${_wrTab === 'werft' ? '' : ' hidden'}>${wrWerftHtml(m)}</div>
-      <div${_wrTab === 'tech'  ? '' : ' hidden'}>${wrTechHtml(m)}</div>
+      <div id="wr-detail"${_wrTab === 'karte' ? '' : ' hidden'}>${_wrTab === 'karte' ? wrDetailHtml(m) : ''}</div>
+      ${_wrTab === 'flotten' ? wrFlottenHtml(m, trips) : ''}
+      ${_wrTab === 'hafen' ? wrPortPanelHtml(m) : ''}
+      ${_wrTab === 'werft' ? wrWerftHtml(m) : ''}
+      ${_wrTab === 'tech' ? wrTechHtml(m) : ''}
       <div id="wr-handel"${_wrTab === 'handel' ? '' : ' hidden'}></div>
       <div id="wr-log"${_wrTab === 'log' ? '' : ' hidden'}></div>
     </div>`;
@@ -2516,13 +2509,21 @@ async function wrLoadProtokoll() {
   const el = document.getElementById('wr-log');
   if (!el) return;
   el.innerHTML = '<p style="color:var(--muted);padding:12px">📜 Lade Protokoll …</p>';
-  let msgs = [];
-  try { msgs = (await DB.fetchMessages()) || []; } catch (e) {}
-  const rows = msgs
-    .filter(x => typeof x.message === 'string' && x.message.indexOf(WR_CHAT_MARK) !== -1)
-    .slice(-80).reverse();
-  if (!document.getElementById('wr-log')) return;   // Tab inzwischen gewechselt
+  let msgs;
+  try { msgs = await DB.fetchMessages(); } catch { msgs = null; }
+  // Jeder Tabwechsel erzeugt auch für den versteckten Reiter ein neues #wr-log.
+  if (document.getElementById('wr-log') !== el || el.hidden) return;
   const ernte = wrErnteLogHtml();
+  if (!Array.isArray(msgs)) {
+    el.innerHTML = ernte + `<div class="wr-card">
+      <p role="status">Das Ereignis-Protokoll konnte nicht geladen werden.</p>
+      <button type="button" class="wr-btn" data-wr-retry-log>Erneut laden</button></div>`;
+    el.querySelector('[data-wr-retry-log]').onclick = wrLoadProtokoll;
+    return;
+  }
+  const rows = msgs
+    .filter(x => typeof x?.message === 'string' && x.message.includes(WR_CHAT_MARK))
+    .slice(-80).reverse();
   if (!rows.length) {
     el.innerHTML = ernte + `<div class="wr-card"><div class="wr-card-title">📜 Ereignis-Protokoll</div>
       <p class="wr-sub" style="padding:4px 0 8px">Noch keine Einträge — das Protokoll sammelt ab jetzt
@@ -2715,7 +2716,7 @@ function wrTripStripHtml(m, trips) {
     const info   = SPACE_INTENTS[t.intent] || { icon: '🚀', name: t.intent };
     return `
       <button type="button" class="wr-ts-row${back ? ' wr-ts-done' : ''}" data-wr-tab="flotten"
-        data-wr-jump="${_wrEsc(t.id)}" title="Verband in der Flottenliste anzeigen">
+        data-wr-jump="${_wrEsc(t.id)}" data-phase="${wrTripPhase(t, now)}" title="Verband in der Flottenliste anzeigen">
         <span class="wr-ts-ic">${wrIntentArt(t.intent)}</span>
         <span class="wr-ts-txt">${_wrEsc(target?.name || 'Planet')}
           <small>${_wrEsc(info.name)} · ${wrTripPhase(t, now)}</small></span>
@@ -4545,13 +4546,17 @@ function wrPlanetDefHtml(m, p) {
   const hasF7  = wrHasTech(m, 'wt_f7');
   const stationHere = wrIsStation(p);
   const stationQ    = wrQuadStation(p.quadrant);
-  const resMeta = wrResMeta(p.resource_type);
-  // Tagesertrag: gleiche Formel wie harvest_space (Reichtum × 3 × Stufe, Kristall/Ring halbiert).
+  // Wie in der Übersicht erst die Tagesbasis mit Regionsbonus runden.
+  // Fehlt die Technik, bleiben nur die Nebenprodukte verfügbar.
   const yieldFor = (lv) => {
-    const base = Math.round((p.richness || 1) * 3 * lv * wrTechColony(m));
-    return p.resource_type === 'erz' ? base
-         : p.resource_type === 'kristall' ? Math.round(base * 0.5)
-         : p.resource_type === 'plasmoid' ? Math.round(base * 0.3) : Math.round(base * 0.2);
+    const type = p.resource_type;
+    if (!wrResMinable(m, type)) {
+      const tech = type === 'plasmoid' ? 'wt_e7' : 'wt_f5';
+      return `${ccIcon('lock')} Benötigt ${_wrEsc(wrTechName(tech))}`;
+    }
+    const bonus = wrRegionMine(p.quadrant, m) ? WR_REGION_RATES.ertrag : 1;
+    const base = Math.round((p.richness || 1) * 3 * lv * wrTechColony(m) * bonus);
+    return wrFmt(Math.round(base * wrResMeta(type).mine)) + '/Tag';
   };
 
   return `
@@ -4571,7 +4576,7 @@ function wrPlanetDefHtml(m, p) {
 
       <div class="wr-pdef-row">
         <div class="wr-pdef-lbl">${wrIc('colony')} Kolonie-Ausbau <span class="wr-sub">Stufe ${clv} von 3</span></div>
-        <div class="wr-pdef-val">${wrResIc(p.resource_type)} ${wrFmt(yieldFor(clv))}/Tag</div>
+        <div class="wr-pdef-val">${wrResIc(p.resource_type)} ${yieldFor(clv)}</div>
         ${(() => {
           // 🏗️ 27ad (JP 2026-08-22: „Eine Kolonie Stufe zu erhoehen kostet keine Zeit
           // das macht keinen Sinn"). Es gibt bewusst KEIN What's-New-Popup — dieser
@@ -4594,7 +4599,7 @@ function wrPlanetDefHtml(m, p) {
           return `<button class="wr-btn wr-btn-sm" data-wr-pbuild="${p.id}:colony_upgrade" ${canPay(cUp) ? '' : 'disabled'}
                >Auf Stufe ${cUp.level} ausbauen
                <span class="wr-btn-sub">${priceTxt(cUp)} · ⏳ ${wrDur(wrColonyBuildMin(cUp.level))}
-                 → ${wrResIc(p.resource_type)} ${wrFmt(yieldFor(cUp.level))}/Tag</span></button>`;
+                 → ${wrResIc(p.resource_type)} ${yieldFor(cUp.level)}</span></button>`;
         })()}
       </div>
 
@@ -4893,7 +4898,7 @@ function wrColoniesHtml(m) {
     // die Vorschau lag in der eigenen Region 20 % unter der Auszahlung.
     const regM = wrRegionMine((plRow || wrPlanetById(id))?.quadrant, m) ? WR_REGION_RATES.ertrag : 1;
     const base = Math.round(days * (c.richness || 1) * 3 * (c.level || 1) * wrTechColony(m) * regM);
-    const fak  = { erz: 1, kristall: 0.5, plasmoid: 0.3, quantum: 0.2 }[typ] ?? 1;
+    const fak  = wrResMeta(typ).mine;
     const amt  = wrResMinable(m, typ) ? (fak === 1 ? base : Math.round(base * fak)) : 0;
     // 26n: Ring-Kolonien werfen zusätzlich Erz und Kristall ab — ohne Abbau-Gate.
     const side = (typ === 'plasmoid' || typ === 'quantum')
@@ -5854,12 +5859,16 @@ function wrRouteModeHtml(m, p, mode) {
   let facts;
   if (wreck) {
     const perDay = wrWreckRate(sel);
-    const tage   = perDay > 0 ? Math.ceil(left / perDay) : 0;
+    // Der Vorrat enthält auch die schon zur Abholung bereitliegende Menge.
+    const active = wrRoutes(m)[rkey];
+    const ready = active ? wrRoutePending(active, p).amount : 0;
+    const rest = Math.max(0, left - ready);
     facts = `<span>Abtrag: <strong>${wrFmt(perDay)}/Tag</strong></span>
              <span>Ausbeute: <strong>${Math.round(WR_WRECK_ERZ * 100)} % ${wrIc('erz')} ·
                ${Math.round(WR_WRECK_KRI * 100)} % ${wrIc('kri')}</strong></span>
-             <span>Restbestand: <strong>${wrFmt(left)}</strong>${
-               sel > 0 ? ` (leer in ${tage} Tag${tage === 1 ? '' : 'en'})` : ''}</span>`;
+             <span>Restbestand: <strong>${wrFmt(rest)}</strong>${
+               rest > 0 && perDay > 0 ? ` (leer in ${wrDays(rest / perDay)})` : ''}</span>
+             ${ready ? `<span>Zur Abholung bereit: <strong>${wrFmt(ready)}</strong></span>` : ''}`;
   } else {
     // ⚠️ JP 2026-08-26: „der Ertrag bei Plasmoid (auch Quantenschaum?) wenn Röstkomet
     // stationieren — ist immer noch emoji/Tag". `wrResMeta().icon` ist der EMOJI-Wert;
@@ -10300,9 +10309,11 @@ function wrTickTrip(trip, now) {
   const { phase, progress, remaining } = wrTripLeg(trip, now);
   const card = [..._wrEl.querySelectorAll('[data-wr-tripcard]')].find(el => el.dataset.wrTripcard === id);
   const arrive = Date.parse(trip.arriveAt);
-  const changed = card && card.dataset.phase !== phase;
+  // Außerhalb des Flottenreiters zeigt nur die Kurzleiste den Flugabschnitt.
+  const row = card || [..._wrEl.querySelectorAll('[data-wr-jump]')].find(el => el.dataset.wrJump === id);
+  const changed = row && row.dataset.phase !== phase;
   const tooLate = arrive - now < (WR_BOOST_MINUTES + 5) * 60000;
-  if (changed || (tooLate && card?.querySelector('[data-wr-boost]'))) {
+  if (card && (changed || (tooLate && card.querySelector('[data-wr-boost]')))) {
     card.outerHTML = wrTripHtml(_wrMember, trip);
   }
   if (changed) {
@@ -10316,9 +10327,6 @@ function wrTickTrip(trip, now) {
       if (overlay) overlay.scrollTop = top;
     }
   }
-  const outward = phase === 'Hinflug';
-  const end = outward ? arrive : Date.parse(trip.returnAt);
-  const f = wrTripFraction(trip, now);
   for (const track of document.querySelectorAll('[data-wr-track]')) {
     if (track.dataset.wrTrack !== id) continue;
     const leg = track.querySelector('[data-wr-leg]');
@@ -10386,7 +10394,7 @@ function wrStartLoop() {
       const label = wrCountdown(Date.parse(t.returnAt) - Date.now());
       if (eta.textContent !== label) eta.textContent = label;
     }
-    wrDrawMap();
+    if (_wrTab === 'karte') wrDrawMap();
     if (due) { await wrTryClaim(false); }
   }, 1000);
 

@@ -641,3 +641,112 @@ test('Abbau, Frachtraum und Bergung bleiben auch am selben Planeten getrennt err
     assert.doesNotMatch(empty,/data-wr-edit-route="a:w"/);
   } finally { restore(); }
 });
+
+test('Auftragswechsel füllt alte Plätze sofort und zeichnet keinen späteren Reiter neu', async () => {
+  const saved = [];
+  let finish, panel, renders = 0;
+  const member = {id:'ich', space:{}, map_data:{wrTasks:{active:[
+    {id:'bleibt',tpl:'k_frei3',base:2}, {id:'alt',tpl:'nicht_mehr_im_katalog'}, null
+  ], done:[]}}};
+  const document = {
+    createElement:()=>({addEventListener(){}}),
+    getElementById:()=>null, head:{appendChild(){}},
+    querySelector:()=>({appendChild(box){panel = box;}})
+  };
+  const ctx = vm.createContext({document, currentUserData:member, console:{info(){},warn:console.warn},
+    WR_TABS:[], _wrTab:'aufgaben', wrLive:()=>({}), wrStatsOf:()=>({}), wrRender:()=>renders++,
+    DB:{fetchMemberMapData:async()=>member.map_data,
+      updateMapData:(id,data)=>new Promise(resolve=>{saved.push(data);finish=resolve;})}});
+  ctx.window = ctx;
+  vm.runInContext(read('js/weltraum_aufgaben.js'),ctx);
+  ctx.wrRender();
+  assert.equal(panel.innerHTML.match(/class="wrt-card/g).length,3);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].wrTasks.active[0].id,'bleibt');
+  assert.equal(saved[0].wrTasks.active[0].base,2);
+  assert.equal(new Set(saved[0].wrTasks.active.map(a=>a.tpl)).size,3);
+  ctx._wrTab='log';
+  finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(renders,1);
+  assert.equal(member.map_data.wrTasks.active.length,3);
+});
+
+test('Nur das aktuelle Protokoll zeigt Ergebnisse, Fehler und leere Listen bleiben unterscheidbar', async () => {
+  const retry = {};
+  let el = {querySelector:()=>retry}, answer;
+  const ctx = vm.createContext({window:{},document:{getElementById:()=>el},
+    DB:{fetchMessages:()=>new Promise(resolve=>{answer=resolve;})}});
+  vm.runInContext(read('js/weltraum.js'),ctx);
+  const old = el, first = ctx.wrLoadProtokoll(), late = answer;
+  el = {querySelector:()=>retry};
+  const second = ctx.wrLoadProtokoll();
+  answer([]); await second;
+  late([{message:'[[wr]] alt'}]); await first;
+  assert.doesNotMatch(old.innerHTML,/\[\[wr\]\] alt/);
+  assert.match(el.innerHTML,/Noch keine Einträge/);
+  ctx.DB.fetchMessages = async()=>{throw new Error('offline');};
+  await ctx.wrLoadProtokoll();
+  assert.match(el.innerHTML,/Erneut laden/);
+  assert.doesNotMatch(el.innerHTML,/Noch keine Einträge/);
+  ctx.DB.fetchMessages = async()=>[...Array.from({length:85},(_,i)=>({message:'[[wr]] Nr. '+i})),null,{message:'Chat'}];
+  await retry.onclick();
+  assert.equal(el.innerHTML.match(/class="wr-log-row"/g).length,80);
+  assert.ok(el.innerHTML.indexOf('Nr. 84') < el.innerHTML.indexOf('Nr. 83'));
+  assert.doesNotMatch(el.innerHTML,/Nr\. 4<|>Chat</);
+});
+
+test('Kolonie zeigt fehlende Abbautechnik und für ein Geschützwrack nur Reparatur', () => {
+  const {wrPlanetDefHtml, SPACE_TURRETS} = run('({wrPlanetDefHtml, SPACE_TURRETS})');
+  for(const [type,tech,amount] of [['quantum','wt_f5',3],['plasmoid','wt_e7',5]]) {
+    const m = {id:'ich',space:{tech:{wt_e10:true},fleets:{home:{ships:{}}}}};
+    const p = {id:'a',colonized_by:'ich',cleared_by:'ich',resource_type:type,ring:2,
+      quadrant:'2,0',colony_level:1,richness:5,turrets:{g0:{type:SPACE_TURRETS[0].key,level:2,wreck:true}}};
+    const locked = wrPlanetDefHtml(m,p);
+    const value = html => html.match(/class="wr-pdef-val">([\s\S]*?)<\/div>/)[1];
+    assert.match(value(locked),/Benötigt/);
+    assert.match(locked,/data-wr-repair="a:g0"/);
+    assert.doesNotMatch(locked,/data-wr-pturret="a:[^"]*:g0/);
+    m.space.tech[tech] = true;
+    assert.ok(value(wrPlanetDefHtml(m,p)).endsWith(' '+amount+'/Tag'));
+  }
+});
+
+test('Bergung nennt Minuten für kleine Reste und zählt bereitliegende Mengen nur einmal', () => {
+  const {wrRouteModeHtml} = run('({wrRouteModeHtml})');
+  const p = {id:'a',ring:2,wreck_left:1};
+  const route = {mode:'wreck',count:4,lastClaim:new Date().toISOString()};
+  const m = {space:{routes:{'a:w':route},fleets:{home:{ships:{}}}}};
+  assert.match(wrRouteModeHtml(m,p,'wreck'),/leer in 14 Min/);
+  route.lastClaim = new Date(Date.now()-86400000).toISOString();
+  const ready = wrRouteModeHtml(m,p,'wreck');
+  assert.match(ready,/Restbestand: <strong>0/);
+  assert.match(ready,/Zur Abholung bereit: <strong>1/);
+  assert.doesNotMatch(ready,/leer in/);
+});
+
+test('Inaktive Reiter laden keine Werft oder Forschung, die Flugleiste läuft weiter', () => {
+  const panel = {}, strip = {}, trip = {id:'a',intent:'scout',ships:{sonde:1},
+    startAt:new Date(Date.now()-120000), arriveAt:new Date(Date.now()-5000), returnAt:new Date(Date.now()+90000)};
+  const document = {getElementById:()=>null, querySelector:()=>null, querySelectorAll:()=>[]};
+  const ctx = vm.createContext({window:{},document,panel,trip,console});
+  for (const n of ['art','weltraum']) vm.runInContext(read('js/'+n+'.js'), ctx);
+  panel.querySelectorAll = q=>q==='[data-wr-jump]' ? [{dataset:{wrJump:'a',phase:'Hinflug'}}] : [];
+  panel.querySelector = q=>q==='.wr-tripstrip' ? strip : null;
+  vm.runInContext(`
+    _wrEl=panel;
+    _wrGalaxy={planets:[],revealed:{}};
+    _wrMember={id:'ich',space:{fleets:{home:{ships:{}},away:{trips:[trip]}}}};
+    _wrTab='stats';
+    wrRender();
+    wrTickTrip(trip,Date.now());
+  `,ctx);
+  assert.match(panel.innerHTML,/id="wr-canvas"/);
+  assert.doesNotMatch(panel.innerHTML,/data-wr-techinfo|data-wr-tripcard|class="wr-yard-scene"/);
+  assert.match(strip.outerHTML,/data-phase="Rückflug"/);
+  vm.runInContext("wrSetTab('flotten')",ctx);
+  assert.match(panel.innerHTML,/data-wr-tripcard="a"/);
+  vm.runInContext("wrSetTab('tech')",ctx);
+  assert.match(panel.innerHTML,/data-wr-techinfo/);
+});

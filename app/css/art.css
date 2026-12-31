@@ -677,8 +677,8 @@ dialog.wr-report::backdrop {background:#040c16cf}
 .wr-wrap [data-wr-send] {min-height:44px;max-width:100%;overflow-wrap:anywhere}
 /* Keine Trefferfläche der Karte hinter der Zoomsteuerung verstecken. */
 .wr-map-card .wr-zoom {position:static;flex-direction:row;align-items:center;gap:8px;
-  max-width:min(100%,71vh);margin:8px auto 0}
-.wr-map-card .wr-zoom-btn {background:#0b1c28;border-color:#41626b;color:#ddedf0;border-radius:12px}
+  max-width:min(100%,max(270px,71vh));flex-wrap:wrap;margin:8px auto 0}
+.wr-map-card .wr-zoom-btn {flex-shrink:0;background:#0b1c28;border-color:#41626b;color:#ddedf0;border-radius:12px}
 .wr-map-card [data-wr-others] {display:flex;align-items:center;justify-content:center;gap:6px;
   margin-left:auto;width:auto;padding:0 12px;font-size:.82rem;font-weight:600;line-height:1.3}
 .wr-map-card .wr-zoom-on {color:#ffe0a6;border-color:#bd8e56;background:#453424}
@@ -801,4 +801,47 @@ dialog.wr-help-box::backdrop {background:#040c16cf}
 }
 @media (min-width:921px) {
   .wr-wrap .wr-tab {flex-direction:column;padding:5px 1px;overflow-wrap:anywhere}
+}
+
+/* Die Zusatzreiter laden ihre Grundstile nach art.css. */
+.wr-wrap :is(#wr-tasks-panel,#wr-stats-panel,#wr-log,#wrx-verlauf,#wrs-sold-card) {
+  min-width:0;overflow-wrap:anywhere
+}
+.wr-wrap :is(.wrs-sort,.wrs-whobtn,.wrt-act button,[data-wr-retry-log]) {
+  min-width:44px;min-height:44px;max-width:100%;white-space:normal;
+  overflow-wrap:anywhere;color:#c5dfe8;background:#143141;border-color:#416572;font-size:.8rem
+}
+.wr-wrap :is(.wrs-sort.active,.wrs-whobtn.active,.wrt-ready .wr-btn-go) {
+  color:#ffdfaa;background:#493726;border-color:#da9d51
+}
+.wr-wrap .wrt-card {background:#0e2231;border-color:#395461}
+.wr-wrap .wrt-card.wrt-ready {background:#103328;border-color:#61b995}
+.wr-wrap .wrt-card.wrt-lang {border-left-color:#edb35d}
+.wr-wrap :is(.wrt-done-row,.wrs-reg) {flex-wrap:wrap}
+.wr-wrap .wrt-done-row > :nth-child(2) {flex:1 1 7em;min-width:0}
+.wr-wrap :is(.wrs-reg-d,.wrs-reg-h,.wrs-line-n) {white-space:normal;overflow:visible}
+.wr-wrap .wrs-reg-h {max-width:42%;margin-left:auto}
+.wr-wrap .wrs-tablewrap {max-width:100%;scrollbar-color:#68a8ab #102434}
+.wr-wrap .wrs-table td:first-child {white-space:normal;min-width:7rem;max-width:13rem}
+.wr-wrap .wrs-chartwrap canvas {max-width:100%}
+.wr-wrap :is(.wrs-note,.wrs-reg-d,.wrs-kpi-l,.wrt-meta,.wrt-kind,.wr-log-t) {color:#b4cdd9}
+.wr-wrap .wr-log-list {max-height:min(440px,65vh)}
+@media (max-width:480px) {
+  .wr-wrap .wr-pdef-row {grid-template-columns:minmax(0,1fr) fit-content(48%)}
+  .wr-wrap .wrt-card {grid-template-columns:34px minmax(0,1fr);gap:8px;padding:8px}
+  .wr-wrap .wrt-ic {width:34px;height:34px;font-size:1.2rem}
+  .wr-wrap .wrs-reg-h {flex-basis:100%;max-width:100%;text-align:left;padding-left:35px}
+  .wr-wrap .wr-log-row {flex-direction:column;gap:3px}
+}
+@media (max-height:380px) {
+  .wr-wrap .wr-sticky {position:static}
+}
+.wr-wrap :is([data-wr-genbuild],[data-wr-tbuild],[data-wr-merc],[data-wr-merc-guard]) {
+  min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere
+}
+.wr-wrap .wr-merc-row {grid-template-columns:2rem minmax(0,1fr) auto;overflow-wrap:anywhere}
+.wr-wrap .wr-pslot-wreck .wr-pslot-txt strong {color:#ffb39e}
+@media (max-width:440px) {
+  .wr-wrap .wr-merc-row {grid-template-columns:2rem minmax(0,1fr)}
+  .wr-wrap .wr-merc-row button {grid-column:1/-1}
 }

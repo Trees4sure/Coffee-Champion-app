@@ -214,7 +214,10 @@ function wrtDraw(ctx, tasks, wantKind, seedExtra) {
 // Slots auffüllen — 2× kurz, 1× lang. Verändert `tasks` in place, gibt zurück,
 // ob sich etwas geändert hat (nur dann wird geschrieben).
 function wrtFill(ctx, tasks) {
-  let changed = false;
+  // Alte Vorlagen vor dem Ziehen entfernen, damit alle freien Plätze sofort zählen.
+  const vor = tasks.active.length;
+  tasks.active = tasks.active.filter(a => a && WRT_BY_ID[a.tpl]);
+  let changed = tasks.active.length !== vor;
   let guard = 0;
   while (tasks.active.length < WRT_SLOTS && guard++ < 10) {
     const langOffen = tasks.active.filter(a => WRT_BY_ID[a.tpl]?.kind === 'lang').length;
@@ -225,11 +228,6 @@ function wrtFill(ctx, tasks) {
     tasks.active.push(card);
     changed = true;
   }
-  // Verwaiste Karten (Katalog-Eintrag entfernt) still aussortieren, statt eine
-  // leere Kachel zu rendern.
-  const vor = tasks.active.length;
-  tasks.active = tasks.active.filter(a => a && WRT_BY_ID[a.tpl]);
-  if (tasks.active.length !== vor) changed = true;
   return changed;
 }
 
@@ -462,8 +460,9 @@ function wrtPanelHtml() {
     // Beim ersten Öffnen (oder nach einem erfüllten Auftrag) fehlen Karten —
     // still nachziehen und einmalig speichern.
     if (wrtFill(ctx, tasks)) {
-      wrtSave(tasks).then(() => { if (typeof window.wrRender === 'function') window.wrRender(); })
-                    .catch(() => {});
+      // Die gezogenen Karten werden unten sofort angezeigt. Ein späteres Neuzeichnen
+      // würde inzwischen geöffnete Reiter (z. B. das Protokoll) erneut laden.
+      wrtSave(tasks).catch(() => {});
     }
     const day = wrtToday();
     const swapFrei = tasks.swapDay !== day;
