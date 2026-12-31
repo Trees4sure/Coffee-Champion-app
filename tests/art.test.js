@@ -9,7 +9,7 @@ const app = path.join(__dirname, '..', 'app');
 const read = file => fs.readFileSync(path.join(app, file), 'utf8');
 const env = vm.createContext({ window: {}, console, localStorage: { getItem: () => null } });
 const run = source => vm.runInContext(source, env);
-for (const name of ['art', 'research', 'research-view', 'karte', 'krieger', 'weltraum', 'world', 'alliances', 'cafe', 'kaffeemobil']) {
+for (const name of ['art', 'achievements', 'research', 'research-view', 'karte', 'krieger', 'weltraum', 'world', 'alliances', 'cafe', 'kaffeemobil']) {
   vm.runInContext(read('js/' + name + '.js'), env, { filename: name + '.js' });
 }
 const { CCArt, CCScene, wrFlightAngle } = run('({CCArt, CCScene, wrFlightAngle})');
@@ -282,4 +282,56 @@ test('Alle elf Talente haben Bilder und auf jeder fünften Stufe kommt ein Punkt
     assert.equal(points({ level }), points({ level: level - 1 }) + 1);
   }
   assert.equal(pictures.size, 11);
+});
+
+test('85 Erfolge, fünf Kassenstufen und zehn Gruppenziele nutzen lokale Motive', () => {
+  const entries = run('ACHIEVEMENTS');
+  assert.equal(entries.length, 85);
+  for (const { id } of entries) {
+    assert.match(CCArt.achievement(id), id.startsWith('space_') ? /art-orbitmedals/ : /class="cc-art /, id);
+  }
+  assert.equal(CCArt.achievement('unbekannt'), '');
+  for (const { level } of run('KASSE_LEVELS')) assert.match(CCArt.picture('award-tier' + level), /art-badges/);
+  const goals = run('KASSE_GOALS').map(g => CCArt.goal(g.id));
+  assert.equal(new Set(goals).size, 10);
+  goals.forEach(img => assert.match(img, /class="cc-art /));
+});
+
+test('Quiz unterbricht Erfolgsmeldungen und erhält ihre Reihenfolge', () => {
+  const timers = new Map(), fields = {}, queue = read('js/app.js');
+  const popup = {
+    querySelector(key) { return fields[key] ||= {}; },
+    classList: { add() { popup.visible = true; }, remove() { popup.visible = false; } }
+  };
+  let quiz = false, seq = 0;
+  const ctx = vm.createContext({
+    CCArt,
+    document: { getElementById: () => popup, querySelector: () => quiz },
+    setTimeout(fn) { timers.set(++seq, fn); return seq; },
+    clearTimeout(id) { timers.delete(id); }
+  });
+  vm.runInContext(queue.slice(queue.indexOf('let _achQueue'), queue.indexOf('// ── State')), ctx);
+  const tick = () => {
+    const [[id, fn]] = timers;
+    timers.delete(id);
+    fn();
+  };
+  ctx.showAchievementPopup({id:'first_cup', name:'Erste Tasse'});
+  assert.equal(popup.visible, true);
+  quiz = true;
+  ctx._pauseAchQueue();
+  ctx.showAchievementPopup({id:'space_first', name:'Erster Start'});
+  assert.equal(popup.visible, false);
+  assert.equal(timers.size, 0);
+  quiz = false;
+  ctx._drainAchQueue();
+  assert.equal(fields['.ach-name'].textContent, 'Erste Tasse');
+  tick();
+  tick();
+  assert.equal(fields['.ach-name'].textContent, 'Erster Start');
+  assert.match(fields['.ach-icon'].innerHTML, /art-orbitmedals/);
+  tick();
+  tick();
+  assert.equal(timers.size, 0);
+  assert.equal(popup.visible, false);
 });

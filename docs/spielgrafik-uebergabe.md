@@ -22,19 +22,22 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 - `52e9cb9` · Raumhafen und Werft · 18 freigestellte PNG (868 017 Bytes) in der von JP bestätigten klaren Fassung ersetzen die bisherigen Anlagen und wt_f3–wt_f10. Ruhigere Petrolflächen mit warmen Akzenten, größere Forschungssymbole als echte Buttons. Chromium bei allen drei Breiten mit je zwölf geöffneten und geschlossenen Großansichten. Flugkurs, Panorama und Schiffsmotive unberührt.
 - `f967a46` · Alle übrigen 34 Technikmotive, drei Generatoren und Erzraffinerie erneuert. Diese 38 PNG belegen 988 049 statt 5 685 090 Bytes. Alle 42 Technologien, sechs Geschütze, drei Generatoren und vier Äste in je 55 Großansichten bei allen drei Breiten auf Bildpfad, Laden und Überlauf geprüft. 23/23 Tests.
 
-- 08:00 · Die zuvor ausgeblendete Werteübersicht ist aufklappbar und zeigt Reittier, Begleiter und Sichtgerät. Elf Talentbilder, Kampfprotokoll und Automatikbedienung ergänzt. Hinweis zum Talentpunkt an die geltende Regel alle fünf Stufen angepasst. 24/24 Tests.
+- `1e32736` · Die zuvor ausgeblendete Werteübersicht ist aufklappbar und zeigt Reittier, Begleiter und Sichtgerät. Elf Talentbilder, Kampfprotokoll und Automatikbedienung ergänzt. Hinweis zum Talentpunkt an die geltende Regel alle fünf Stufen angepasst. 24/24 Tests.
+
+- 08:00 · Quiz, Erfolge und Gruppenkasse · badges.webp (20 Motive) und orbitmedals.webp (16 Miniaturen der Spielgrafiken) belegen zusammen 306 020 Bytes. 85 Erfolge nach Motivgruppe in Profil und Popup, Bedingungen antippbar. Fünf Kassenstufen und zehn Ziele, Chat- und News-Schalter. Erfolgsmeldungen pausieren während des Quiz und laufen danach in Reihenfolge weiter. Rückmeldung mit Symbol, Text und Lösung. 26/26 Tests.
 
 ## Geprüft und offen
 
-24/24 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
+26/26 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
 
 - Seed 81, Karte und Abbruch. Simulierte Kampfergebnisse für Siegel, Niederlage am Tor, Durchbruch, alle sechs Waben der Eisenfeste, Burgherr, Bastion und Herr der Aschewacht. Eroberungsdaten in lokaler Speicherattrappe geprüft. Langer Automatikbericht gescrollt und geschlossen. Volles und leeres Inventar, 115 Karten und Inventarzeilen, sechs Auswahlen, Wechsel auf Zweihänder IV.
 - 42 Technikeinträge und je 12 Großansichten auf Bildladung und Schließen geprüft. Alle 39 Länder- und 18 Anbaudialoge, drei Bündnisangebote, Café-Laden und Reiseziel Hamburg–Berlin einschließlich Abbrechen geöffnet.
+- Lokale Runde mit zehn Fragen, richtigen und falschen Antworten, Quizprofil, Saisonlösungen, Nachrichtenwechsel, Freischaltmeldungen und allen fünf Kassenstufen je Breite. Zeitablauf und automatisches Weiter nach 15 + 3,5 Sekunden zusätzlich bei 320 px geprüft.
 - Kein Test an physischen Geräten, mit echten Serverantworten oder produktiven Spielständen. Der isolierte Test hatte kein Leaflet. Die Position der neuen Mobilmarker auf der laufenden Karte bleibt offen. Automatik mit fünf verbleibenden Schritten, einem Kampf, lokalem Speichern und Abschlussbericht bei allen drei Breiten geprüft.
 
 ## Auftrag für den 31.12. um 08:00 Uhr
 
 1. All-Paket im direkten Anschluss umgesetzt. Bei weiterer Arbeit dieselbe helle Illustration verwenden. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png bleiben unberührt. Offen sind kleinere Ressourcen- und Statuszeichen.
 2. Dungeon-Fortschritt und Automatik erledigt. Bei weiteren Änderungen den Test mit Seed 81 wiederholen.
-3. Quiz in quiz.js von Einladung über 15-Sekunden-Frage bis Rückmeldung und Saisonwertung gestalten. 85 Erfolge nach Motivgruppen zuordnen und in Profil und `showAchievementPopup` prüfen. Danach Gruppenkasse (`_buildKasse`) und Chat-/News-Schalter (`ensureMsgTabs`). Keine Texte oder Avatare ersetzen.
-4. Mobilmarker mit lokalem Leaflet, belegte Bauplätze, eingehende Bündnisse, Lager, Verkauf und Café-Personal bei Höchststufe prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.
+3. Quiz, Erfolge, Kasse und Chat-Schalter umgesetzt. Avatare und Chattexte bewahren.
+4. Bei 320 px läuft der Bohnenverkauf rechts über. Zuerst beheben, dann Mobilmarker mit lokalem Leaflet, belegte Bauplätze, eingehende Bündnisse, Lager, Verkauf und Café-Personal bei Höchststufe prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.

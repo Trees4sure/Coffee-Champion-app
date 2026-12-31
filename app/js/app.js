@@ -25,24 +25,31 @@ function showToast(msg, type = 'info', opts) {
 // gemeinsamer Timeout) → man sah nur das letzte kurz aufblitzen. Genau das passiert beim
 // ersten Eintrag nach einem Update, wenn mehrere neue Achievements auf einmal fallen.
 let _achQueue = [];
-let _achBusy  = false;
+let _achTimer = null;
 function showAchievementPopup(ach) {
   if (!ach) return;
   _achQueue.push(ach);
-  if (!_achBusy) _drainAchQueue();
+  _drainAchQueue();
+}
+// Beim Quiz keine Frage verdecken. Eine unterbrochene Meldung bleibt vorne.
+function _pauseAchQueue() {
+  clearTimeout(_achTimer);
+  _achTimer = null;
+  document.getElementById('achievement-popup')?.classList.remove('show');
 }
 function _drainAchQueue() {
+  if (_achTimer !== null || !_achQueue.length || document.querySelector('#quiz-modal:not(.hidden)')) return;
   const p = document.getElementById('achievement-popup');
-  if (!p || !_achQueue.length) { _achBusy = false; return; }
-  _achBusy = true;
-  const ach = _achQueue.shift();
-  p.querySelector('.ach-icon').textContent = ach.icon || '🏆';
+  if (!p) return;
+  const ach = _achQueue[0];
+  p.querySelector('.ach-icon').innerHTML = CCArt.achievement(ach.id) || ccIcon('trophy');
   p.querySelector('.ach-name').textContent = ach.name || '';
   p.querySelector('.ach-desc').textContent = ach.desc || '';
   p.classList.add('show');
-  setTimeout(() => {
+  _achTimer = setTimeout(() => {
     p.classList.remove('show');
-    setTimeout(_drainAchQueue, 400); // kurze Lücke, dann das nächste
+    _achQueue.shift();
+    _achTimer = setTimeout(() => { _achTimer = null; _drainAchQueue(); }, 400);
   }, 2600);
 }
 
@@ -342,8 +349,8 @@ function ensureMsgTabs() {
   bar.id = 'msg-tabbar';
   bar.className = 'msg-tabbar';
   bar.innerHTML = `
-    <button class="msg-tab active" data-mtab="chat">💬 Chat</button>
-    <button class="msg-tab" data-mtab="news">📰 News</button>`;
+    <button class="msg-tab active" data-mtab="chat">${ccIcon('chat')} Chat</button>
+    <button class="msg-tab" data-mtab="news">${ccIcon('news')} News</button>`;
   view.insertBefore(bar, view.firstChild);
   bar.querySelectorAll('.msg-tab').forEach(b => b.onclick = () => {
     _msgTab = b.dataset.mtab;
@@ -1000,6 +1007,20 @@ function switchProfileSubtab(name) {
 }
 
 // ── Profil ────────────────────────────────────────────────────────────────────
+function renderAchievementGrid(u) {
+  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => {
+    const earned = !!u.achievements?.[a.id];
+    return `<details class="achievement-card ${earned ? 'unlocked' : 'locked'}">
+      <summary>
+        <span class="ach-icon-sm">${CCArt.achievement(a.id) || ccIcon('trophy')}
+          ${earned ? '' : ccIcon('lock')}</span>
+        <span class="ach-name-sm">${_esc(a.name)}</span>
+      </summary>
+      <p class="ach-condition">${earned ? 'Erreicht' : 'Gesperrt'} · ${_esc(a.desc)}</p>
+    </details>`;
+  }).join('');
+}
+
 function renderProfile() {
   const u = currentUserData;
   if (!u) return;
@@ -1065,11 +1086,7 @@ function renderProfile() {
   renderMobilProfil(u);
   if (typeof Loans !== 'undefined') Loans.renderSection();
 
-  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => `
-    <div class="achievement-card ${u.achievements?.[a.id] ? 'unlocked' : 'locked'}" title="${_esc(a.desc)}">
-      <div class="ach-icon-sm">${a.icon}</div>
-      <div class="ach-name-sm">${_esc(a.name)}</div>
-    </div>`).join('');
+  renderAchievementGrid(u);
   const seasonId = DB.getSeasonId();
   document.getElementById('season-cups').textContent = (u.seasonCups || {})[seasonId] || 0;
   const rank = leaderboardData.findIndex(x => x.id === currentUser.id) + 1;

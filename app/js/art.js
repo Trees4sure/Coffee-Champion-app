@@ -10,6 +10,17 @@ const CCArt = (() => {
     return rows.flatMap((row, i) => row.split(' ').map(kind => `${kind}_${culture}_t${i+1}`));
   }
   const sheets = {
+    badges: [4, 5, [
+      'medal-gold','medal-silver','medal-bronze','trophy',
+      'quiz','watch','calendar','goldbean',
+      'tier1','tier2','tier3','tier4',
+      'tier5','chest','morning','owl',
+      'green','red','blue','stack'
+    ].map(key => 'award-' + key)],
+    orbitmedals: [4, 4, [
+      'first','scout','victory','colony','ore_500','crystal','defend','defend_big',
+      'helper','colony3','fortress','station','bastion','carrier','power','inject'
+    ].map(key => 'space_' + key)],
     interior: [4, 5, [
       'maschine1','maschine2','maschine3','maschine4',
       'muehle1','muehle2','muehle3','tische1',
@@ -120,6 +131,40 @@ const CCArt = (() => {
     const y = Math.floor(index / cols) * 100 / (rows - 1);
     return `<i class="cc-art art-${file}" aria-hidden="true" style="background-size:${cols*100}% ${rows*100}%;background-position:${x}% ${y}%"></i>`;
   }
+  // Gleiche Motive im Profil und in der Freischaltmeldung. Nur lokale Katalog-IDs.
+  const achievements = new Map(Object.entries({
+    first_cup:'espresso', cups_3:'award-stack', first_research:'kaffee_buch', saver_100:'award-chest',
+    cups_10:'latte', cups_25:'mokka', cups_50:'lim_edition', cups_100:'award-green',
+    cups_250:'award-red', cups_500:'award-blue', cups_750:'kunstobjekt', cups_1000:'award-medal-bronze',
+    cups_1500:'award-medal-silver', cups_2500:'award-medal-gold', cups_5000:'award-trophy',
+    streak_3:'award-watch', streak_7:'award-calendar', streak_30:'award-goldbean', streak_100:'award-trophy',
+    doppio:'espresso', barista:'barista_kurs', early_bird:'award-morning', night_owl:'award-owl',
+    top1:'award-medal-gold', top2:'award-medal-silver', top3:'award-medal-bronze', monthly_win:'award-trophy',
+    dungeon_first:'torch', dungeon_5:'lantern', dungeon_master:'gate',
+    krieger_first_win:'schwert_mittelalter_t1', krieger_level_10:'ruestung_mittelalter_t1',
+    krieger_level_50:'ruestung_mittelalter_t2', krieger_level_100:'ruestung_mittelalter_t3',
+    krieger_boss_kill:'boss-0', krieger_set_complete:'armor', krieger_zit_first:'zit01',
+    krieger_zit_half:'zit08', krieger_zit_all:'zit16', krieger_talent_first:'kaffee_buch',
+    krieger_talent_full:'ki_kaffee_genie', krieger_golden_bean:'award-goldbean',
+    krieger_potion_10:'mokka', krieger_tier3_first:'schwert_mittelalter_t3', krieger_mount_first:'pferd_mount',
+    krieger_all_t1:'weapon', krieger_all_t2:'schwert_mittelalter_t2', krieger_seal_first:'siegelring',
+    krieger_seals_all:'adelssiegel_europa_t3', krieger_castles_all:'burg_mittelalter',
+    mobil_first:'trade-mobil', mobil_trips_10:'kompass', mobil_trips_50:'chart', mobil_trips_100:'lieferflotte',
+    mobil_germany:'trade-cabin', mobil_europe:'trade-tower', mobil_continents:'build-handelshafen',
+    mobil_origins:'plantage', mobil_world:'weltreise', prod_first:'kaffeesamen', prod_100:'kaffeepflanze',
+    prod_500:'kaffeegarten', prod_1000:'exportplantage', prod_oeko_100:'biogarten',
+    cafe_open:'erstes_cafe', cafe_100:'cafe-maschine2', cafe_1000:'cafe-maschine4',
+    cafe_5star:'natur_cafe', cafe_tycoon:'award-tier5'
+  }));
+  function achievement(id) {
+    return picture(achievements.get(id) || (sprites.get(id)?.file === 'orbitmedals' ? id : ''));
+  }
+  const goals = new Map(Object.entries({
+    gruppenroester:'roestmaschine', wanderwege:'feet', biogarten_grp:'biogarten', schatzarchiv:'chart',
+    team_espresso:'cafe-maschine4', kaffeereise_grp:'weltreise', handelskontor:'trade-exchange',
+    barista_uni:'barista_kurs', wbc:'award-trophy', kaffeesatellit:'space_station'
+  }));
+  function goal(id) { return picture(goals.get(id)); }
   function portrait(tier, flavor, fallback) {
     return picture(tier + '-' + flavor) || picture(tier, fallback);
   }
@@ -159,7 +204,7 @@ const CCArt = (() => {
     ctx.stroke();
     ctx.restore();
   }
-  return { picture, portrait, equipment, drawBuilding, drawSprite, badge };
+  return { picture, achievement, goal, portrait, equipment, drawBuilding, drawSprite, badge };
 })();
 
 // Ein Bild pro Datei. Während des Ladens zählt nur der neueste Ausschnitt des Canvas.

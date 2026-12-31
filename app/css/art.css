@@ -429,3 +429,62 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .kr-stats .cc-passiv-detail-row > span:last-child {margin-left:auto;text-align:right}
 .kr-equipped .cc-art {width:40px;margin-right:6px}
 .krieger-talent-btn,#krieger-auto-confirm,#krieger-auto-cancel,#krieger-auto-go,#krieger-auto-stop {min-height:44px}
+
+/* Sammelbuch, Quiz und Gruppenkasse */
+.art-badges {background-image:url('../assets/art/badges.webp')}
+.art-orbitmedals {background-image:url('../assets/art/orbitmedals.webp')}
+.achievements-grid {align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr))}
+.achievement-card {padding:0;overflow-wrap:anywhere}
+.achievement-card summary {display:block;cursor:pointer;padding:9px 5px;list-style:none;border-radius:8px}
+.achievement-card summary::-webkit-details-marker {display:none}
+.achievement-card summary:focus-visible {outline:2px solid var(--gold)}
+.achievement-card.locked {opacity:1}
+.ach-icon-sm {display:inline-block;position:relative}
+.ach-icon-sm .cc-art {width:50px}
+.ach-icon-sm .cc-icon {position:absolute;right:-4px;bottom:-2px;color:var(--paper);background:#302118;
+  padding:3px;border:1px solid #977042;border-radius:50%;width:21px;height:21px}
+.locked .ach-icon-sm .cc-art {filter:grayscale(.95) sepia(.35);opacity:.68}
+.ach-name-sm {display:block;line-height:1.28;font-size:.76rem}
+.achievement-card[open] {border-color:var(--gold)}
+.ach-condition {font-size:.76rem;line-height:1.45;color:var(--paper);padding:0 6px 10px;margin:0}
+#achievement-popup {width:min(310px,92vw);overflow-wrap:anywhere}
+.ach-icon .cc-art {width:64px}
+.msg-tabbar .msg-tab {min-height:44px}
+.quiz-box {overscroll-behavior:contain;border-radius:16px;max-height:90dvh}
+.quiz-card {overflow-wrap:anywhere;padding:clamp(14px,4vw,22px);
+  background:radial-gradient(ellipse at 50% 0,#573821,transparent 65%),#231913;border-color:#a5743d}
+.quiz-card h2 {font:700 1.65rem var(--cc-serif);color:#ffd996}
+.quiz-emblem .cc-art {width:clamp(80px,24vw,110px)}
+.quiz-cta, .quiz-link-btn, .quiz-solutions summary {min-height:44px}
+.quiz-link-btn {color:var(--paper);min-width:100px;margin-top:3px}
+.quiz-q-theme {min-width:0;font-size:.8rem}
+.quiz-timer {display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:20px;font-variant-numeric:tabular-nums}
+.quiz-timer .cc-art {width:26px}
+.quiz-opt {display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:9px;
+  min-height:48px;line-height:1.35;padding:9px 11px;background:#39271c}
+.quiz-letter {font-weight:700;display:grid;place-items:center;aspect-ratio:1;border:1px solid #ab783e;
+  background:#231912;color:#ffdc98;border-radius:50%}
+.correct .quiz-letter, .wrong .quiz-letter {color:inherit;background:#0003;border-color:currentColor}
+.quiz-season-section, .quiz-ciq-board .qz-name {min-width:0;overflow-wrap:anywhere}
+.quiz-ciq-board .qz-rank .cc-art, .quiz-season-section .section-title .cc-art,
+#quiz-profile-section .section-title .cc-art {width:32px}
+.quiz-ciq-board .qz-score {white-space:nowrap}
+.quiz-solutions summary {display:flex;align-items:center;text-decoration:underline}
+.cc-kasse-balance {flex-wrap:wrap;overflow-wrap:anywhere}
+.cc-kasse-balance .cc-art {width:52px}
+.cc-kasse-level-badge {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.cc-kasse-level-badge .cc-art {width:58px}
+.cc-kasse-level-next .cc-art {width:28px}
+.cc-kasse-level-next,.cc-kasse-mycontrib,.cc-goal-desc,.cc-goal-locked-lbl {color:var(--muted);font-size:.78rem;line-height:1.42;overflow-wrap:anywhere}
+.cc-kasse-contribute input,.cc-kasse-contribute button {min-height:44px}
+.cc-kasse-contribute input {min-width:120px;font-size:1rem}
+.cc-goal-locked {opacity:1}
+.cc-goal-locked .cc-art {filter:grayscale(.55)}
+.cc-goal-head {display:grid;grid-template-columns:44px minmax(0,1fr) auto;overflow-wrap:anywhere}
+.cc-goal-icon .cc-art {width:44px}
+@media (max-width:480px) {
+  .cc-goal-head {grid-template-columns:44px minmax(0,1fr);gap:3px 10px}
+  .cc-goal-icon {grid-row:span 2}
+  .cc-goal-cost {grid-column:2}
+}
+body:has(#quiz-modal:not(.hidden)) #achievement-popup {display:none}

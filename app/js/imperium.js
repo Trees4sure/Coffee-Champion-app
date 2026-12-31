@@ -358,14 +358,14 @@ function _kasseLevelBanner(treasury) {
   if (typeof treasuryLevelInfo !== 'function') return '';
   const info = treasuryLevelInfo(treasury);
   const nextTxt = info.next
-    ? `Nächste Stufe: ${info.next.icon} ${_esc2(info.next.name)} bei ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen`
-    : '🏆 Höchste Stufe erreicht!';
+    ? `Nächste Stufe: ${CCArt.picture('award-tier' + info.next.level)} ${_esc2(info.next.name)} bei ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen`
+    : ccIcon('trophy') + ' Höchste Stufe erreicht!';
   const bar = info.next
     ? `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${info.pct}%"></div></div>
        <p class="cc-progress-pct">${_fmtCoins(info.total)} / ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen (${info.pct}%)</p>`
     : '';
   return `<div class="cc-kasse-level">
-    <div class="cc-kasse-level-head"><span class="cc-kasse-level-badge">${info.icon} Stufe ${info.level}/5 · ${_esc2(info.name)}</span></div>
+    <div class="cc-kasse-level-head"><span class="cc-kasse-level-badge">${CCArt.picture('award-tier' + info.level)} Stufe ${info.level}/5 · ${_esc2(info.name)}</span></div>
     <p class="cc-kasse-level-mech">${_esc2(info.mechanic)}</p>
     <p class="cc-kasse-level-next">${nextTxt}</p>
     ${bar}
@@ -379,7 +379,7 @@ function _kassePerksBanner(perks) {
   if (perks.steps    > 0) parts.push(`<strong>+${perks.steps} Karten-Schritte/Tag</strong>`);
   if (perks.treasure > 0) parts.push(`<strong>+${Math.round(perks.treasure * 100)}% Schatzausbeute</strong>`);
   if (!parts.length) return '';
-  return `<div class="cc-kasse-perks">🎁 Aktive Gruppen-Boni für ALLE: ${parts.join(' · ')}</div>`;
+  return `<div class="cc-kasse-perks">${ccIcon('star')} Aktive Gruppen-Boni für alle · ${parts.join(' · ')}</div>`;
 }
 
 // Fortschrittsanzeige der wöchentlichen Gruppen-Challenge
@@ -395,13 +395,13 @@ function _kasseWeeklyChallenge() {
   const pct  = Math.min(100, Math.round((progress / goal) * 100));
   return `<div class="cc-goal ${done ? 'cc-goal-done' : ''}" style="margin-bottom:16px">
     <div class="cc-goal-head">
-      <span class="cc-goal-icon">${WEEKLY_CHALLENGE.icon}</span>
+      <span class="cc-goal-icon">${CCArt.picture('award-calendar')}</span>
       <span class="cc-goal-name">Wochen-Challenge</span>
       <span class="cc-goal-cost">+${WEEKLY_CHALLENGE.reward} CC für alle</span>
     </div>
     <p class="cc-goal-desc">${_esc2(WEEKLY_CHALLENGE.label)}</p>
     ${done
-      ? '<p class="cc-goal-done-lbl">✓ Diese Woche geschafft!</p>'
+      ? `<p class="cc-goal-done-lbl">${ccIcon('check')} Diese Woche geschafft!</p>`
       : `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${pct}%"></div></div>
          <p class="cc-progress-pct">${progress} / ${goal} Tassen (${pct}%)</p>`}
   </div>`;
@@ -422,19 +422,19 @@ async function _buildKasse(member) {
   let html = `
     <div class="cc-kasse-header">
       <div class="cc-kasse-balance">
-        ${_coinBadge(treasury.balance, 'md')}
+        ${CCArt.picture('award-chest')}
         <span class="cc-kasse-bal-val">${_fmtCoins(treasury.balance)}</span>
         <span style="font-size:.8rem;color:var(--muted)"> GC Gruppenstand</span>
       </div>
       <p class="cc-kasse-mycontrib">Dein Beitrag: <strong>${_fmtCoins(myContrib)} GC</strong></p>
-      ${topUser ? `<p class="cc-kasse-mycontrib">🎗️ Größter Wohltäter: <strong>${_esc2(topUser.name)}</strong></p>` : ''}
+      ${topUser ? `<p class="cc-kasse-mycontrib">${ccIcon('medal')} Größter Wohltäter: <strong>${_esc2(topUser.name)}</strong></p>` : ''}
     </div>
     ${_kasseLevelBanner(treasury)}
     ${_kassePerksBanner(perks)}
     ${_kasseWeeklyChallenge()}
     <div class="cc-kasse-contribute">
-      <input type="number" id="kasse-input" min="1" max="9999" placeholder="CC einzahlen…" style="width:120px">
-      <button class="btn-primary" data-contribute="kasse" style="padding:8px 16px;font-size:.82rem">🏛️ Einzahlen</button>
+      <input type="number" id="kasse-input" aria-label="Beitrag in CC" inputmode="numeric" min="1" max="9999" placeholder="CC einzahlen…" style="width:120px">
+      <button class="btn-primary" data-contribute="kasse" style="padding:8px 16px;font-size:.82rem">${ccIcon('hall')} Einzahlen</button>
     </div>
     <div class="section-title" style="margin:16px 0 8px">Gruppen-Ziele</div>`;
 
@@ -445,15 +445,15 @@ async function _buildKasse(member) {
     const pct         = Math.min(100, Math.round((treasury.balance / goal.cost) * 100));
     html += `<div class="cc-goal ${unlocked ? 'cc-goal-done' : ''} ${levelLocked ? 'cc-goal-locked' : ''}">
       <div class="cc-goal-head">
-        <span class="cc-goal-icon">${goal.icon}</span>
+        <span class="cc-goal-icon">${CCArt.goal(goal.id) || ccIcon('trophy')}</span>
         <span class="cc-goal-name">${_esc2(goal.name)}</span>
         <span class="cc-goal-cost">${goal.cost.toLocaleString('de-DE')} GC</span>
       </div>
       <p class="cc-goal-desc">${_esc2(goal.desc)}</p>
       ${unlocked
-        ? '<p class="cc-goal-done-lbl">✓ Erreicht!</p>'
+        ? `<p class="cc-goal-done-lbl">${ccIcon('check')} Erreicht!</p>`
         : levelLocked
-          ? `<p class="cc-goal-locked-lbl">🔒 Ab Kassen-Stufe ${goal.level} freischaltbar</p>`
+          ? `<p class="cc-goal-locked-lbl">${ccIcon('lock')} Ab Kassen-Stufe ${goal.level} freischaltbar</p>`
           : `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${pct}%"></div></div>
              <p class="cc-progress-pct">${pct}% (${_fmtCoins(treasury.balance)} / ${goal.cost.toLocaleString('de-DE')} GC)</p>`}
     </div>`;

@@ -40,4 +40,6 @@
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></symbol>
   <symbol id="crate" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l9 5"/></symbol>
+  <symbol id="news" viewBox="0 0 24 24"><path d="M5 21h14a2 2 0 0 0 2-2V4H7v15a2 2 0 0 1-4 0V9h4M10 8h8m-8 9h8m-3-6h3m-3 3h3M10 11h2v3h-2z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 </svg>
