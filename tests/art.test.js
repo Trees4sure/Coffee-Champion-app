@@ -176,7 +176,10 @@ test('32 Sonderorte nutzen dieselben Motive auf der Karte und im Dialog, auch na
 });
 
 test('Weltraum hat getrennte Werft- und Hafenstufen sowie Bilder für alle Technologien', () => {
-  const bases = ['base_werft','base_station','base_raffinerie','base_kristallreactor'];
+  // Auf main ist das allgemeine Werftbild identisch mit Stufe I.
+  const spacePng = id => fs.readFileSync(path.join(app, 'assets/space', id + '.png'));
+  assert.ok(spacePng('base_werft').equals(spacePng('base_werft_1')));
+  const bases = ['base_station','base_raffinerie','base_kristallreactor','base_erzraffinerie'];
   for (let level=1; level<=3; level++) {
     const space = {yard:{level},base:{level}};
     bases.push('base_werft_' + run('wrYardLevel')({space}), 'base_' + run('wrBaseLevel')({space}));
@@ -288,7 +291,12 @@ test('85 Erfolge, fünf Kassenstufen und zehn Gruppenziele nutzen lokale Motive'
   const entries = run('ACHIEVEMENTS');
   assert.equal(entries.length, 85);
   for (const { id } of entries) {
-    assert.match(CCArt.achievement(id), id.startsWith('space_') ? /art-orbitmedals/ : /class="cc-art /, id);
+    const html = CCArt.achievement(id);
+    assert.match(html, /class="cc-art /, id);
+    if (id.startsWith('space_')) {
+      const match = html.match(/src="(assets\/(?:space|weltraum)\/[^"]+\.png)"/);
+      assert.ok(match && fs.existsSync(path.join(app,match[1])), id);
+    }
   }
   assert.equal(CCArt.achievement('unbekannt'), '');
   for (const { level } of run('KASSE_LEVELS')) assert.match(CCArt.picture('award-tier' + level), /art-badges/);
@@ -329,7 +337,7 @@ test('Quiz unterbricht Erfolgsmeldungen und erhält ihre Reihenfolge', () => {
   tick();
   tick();
   assert.equal(fields['.ach-name'].textContent, 'Erster Start');
-  assert.match(fields['.ach-icon'].innerHTML, /art-orbitmedals/);
+  assert.match(fields['.ach-icon'].innerHTML, /assets\/space\/ship_jaeger\.png/);
   tick();
   tick();
   assert.equal(timers.size, 0);
@@ -374,14 +382,15 @@ test('Kaffeemobil zeigt Straßen-, Flug- und Fährsymbol sowie Wartezeit und bek
   assert.equal((html.match(/−50<\/span>/g) || []).length, 2);
 });
 
-test('Weltraum-Kennzahlen zeigen die kleinen Bilder und behalten exakte Bestände', () => {
+test('Weltraum-Kennzahlen nutzen die Originalgrafiken und behalten exakte Bestände', () => {
   const { wrIc, wrHudHtml, wrHudShort, wrFleetPickerHtml, wrWerftHtml } =
     run('({wrIc, wrHudHtml, wrHudShort, wrFleetPickerHtml, wrWerftHtml})');
   const icons = ['atk','def','mine','time','colony','travel','wreck','salvage','help','yield','fleet','yard'];
   for (const id of icons) {
     const file = 'ic_' + id + '.png';
     const png = fs.readFileSync(path.join(app,'assets','space',file));
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [96,96], file);
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', file);
+    assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0, file);
     if (!['fleet','yard'].includes(id)) assert.ok(wrIc(id).includes(file));
   }
   assert.match(wrIc('fleet'), /ic_travel\.png/);
@@ -530,7 +539,7 @@ test('Garnison zeigt dieselbe Reise im Hafen und in der Flotte, auch bei gesperr
   const p = {id:'p1',ring:2,colony_level:3};
   const views = () => [wrGarrisonFleetHtml(m),wrGarrisonHtml(m,p)];
   for (const html of views()) {
-    assert.match(html,/wr-scene-garrison/);
+    assert.match(html,/ship_jaeger\.png/);
     assert.match(html,/data-wr-gareta="g2"/);
     assert.match(html,/data-wr-boost="g2"/);
     assert.match(html,/ship_schlachtschiff.png/);
@@ -550,8 +559,8 @@ test('Abbau und Bergung haben getrennte Ziele, Frachtraum und keine automatische
   const a = {planetId:'a',type:'erz',richness:5,count:3,kutter:1,lastClaim:new Date().toISOString()};
   const m = {id:'ich',space:{routes:{a,'a:w':{...a,mode:'wreck',count:4}},fleets:{home:{ships:{kutter:12345}}}}};
   const html = wrRoutePanelHtml(m,p);
-  assert.match(html,/wr-scene-mine/);
-  assert.match(html,/wr-scene-salvage/);
+  assert.match(html,/data-wr-panel="a"/);
+  assert.match(html,/ship_berger\.png/);
   assert.match(html,/data-wr-panel="a:w"/);
   assert.match(html,/20 von 60 benötigten Einheiten/);
   assert.match(html,/data-wr-fill="a" data-count="3"/);
@@ -561,7 +570,7 @@ test('Abbau und Bergung haben getrennte Ziele, Frachtraum und keine automatische
   assert.match(wrRoutesHtml(m),/Planet noch nicht geladen/);
   assert.doesNotMatch(wrRoutesHtml(m),/Feld abgetragen|data-wr-edit-route=/);
   p.wreck_left = 0;
-  assert.doesNotMatch(wrRoutePanelHtml(m,p),/wr-scene-salvage/);
+  assert.doesNotMatch(wrRoutePanelHtml(m,p),/data-wr-panel="a:w"/);
   assert.match(wrRoutePanelHtml(m,p),/data-wr-routeset="a:3:res:3"/);
 });
 
@@ -583,7 +592,7 @@ test('Nur offene fremde Hilferufe bieten eine Verstärkung an, die Frist sperrt 
   try {
     const html = render([w,{...w,id:'schon'},{...w,id:'meins',member_id:'ich'},
       {...w,id:'alt',arrive_at:new Date(0).toISOString()},{...w,id:'zu',help_open:false}]);
-    assert.match(html,/wr-scene-beacon/);
+    assert.match(html,/ic_help\.png/);
     assert.match(html,/Du hilfst/);
     assert.deepEqual(html.match(/data-wr-help="[^"]+"/g), ['data-wr-help="offen"']);
     const send = {disabled:false};
@@ -595,14 +604,14 @@ test('Nur offene fremde Hilferufe bieten eine Verstärkung an, die Frist sperrt 
   } finally { restore(); }
 });
 
-test('Nur die eigene Kolonie zeigt die Verteidigungsansicht mit dem Orbitalring', () => {
+test('Nur die eigene Kolonie zeigt die Verteidigungsansicht mit Garnison', () => {
   const { wrPlanetDefHtml } = run('({wrPlanetDefHtml})');
   const m = {id:'ich',space:{tech:{},fleets:{home:{ships:{}}}}};
   const p = {id:'a',colonized_by:'ich',cleared_by:'ich',resource_type:'erz',ring:1,
     quadrant:'1,0',colony_level:2,richness:3,turrets:{}};
   const html = wrPlanetDefHtml(m,p);
-  assert.match(html,/wr-scene-colony/);
-  assert.match(html,/wr-scene-garrison/);
+  assert.match(html,/ic_colony\.png/);
+  assert.match(html,/data-wr-garmode="garrison"/);
   assert.match(html,/data-wr-pbuild="a:colony_upgrade"/);
   assert.equal(wrPlanetDefHtml(m,{...p,colonized_by:'andere'}),'');
 });

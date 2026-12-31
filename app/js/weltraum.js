@@ -2109,15 +2109,14 @@ function wrTickHelp(root) {
 }
 
 // Nur der Inhalt scrollt. Die beiden Aktionen bleiben auch bei vielen Hilferufen erreichbar.
-function wrOpenHelpBox(id, title, scene, body, actions) {
+function wrOpenHelpBox(id, title, body, actions) {
   const box = document.createElement('dialog');
   box.id = id;
   box.className = 'wr-help-box';
   box.setAttribute('aria-labelledby', id + '-title');
   box.innerHTML = `<h2 id="${id}-title">${title}</h2>
-    <div class="wr-help-body" tabindex="0">
-      <div class="wr-scene wr-scene-${scene}" aria-hidden="true"></div>${body}
-    </div><footer>${actions}</footer>`;
+    <div class="wr-help-body" tabindex="0">${body}</div>
+    <footer>${actions}</footer>`;
   document.body.appendChild(box);
   if (box.showModal) box.showModal();
   else box.setAttribute('open', '');
@@ -2165,7 +2164,7 @@ async function wrCheckHelpPopup() {
         ${wrIc('time')} Zeit bis zum Einschlag · ${wrHelpClock(w)}</div>`;
     }).join('');
     const box = wrOpenHelpBox('wr-help-modal', fresh.length === 1 ? 'Hilferuf aus dem All' : `${fresh.length} Hilferufe aus dem All`,
-      'beacon', list + `<p>Bei erfolgreicher Abwehr erhältst du eine Bergungsprämie.
+      list + `<p>Bei erfolgreicher Abwehr erhältst du eine Bergungsprämie.
         Bei einer Niederlage verlierst auch du anteilig Schiffe.</p>`,
       `<button class="wr-btn" id="wr-help-later" data-wr-dismiss>Später</button>
        <button class="wr-btn wr-btn-go" id="wr-help-go">${ccIcon('rocket')} Zum Weltall</button>`);
@@ -2874,7 +2873,6 @@ function wrGarrisonFleetHtml(m) {
 
   return `
     <div class="wr-card">
-      <div class="wr-scene wr-scene-garrison" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('def')} Garnisonen auf Kolonien
         <span class="wr-sub">— ${wrFmt(gesN)} Schiffe auf ${ids.length} Kolonie(n)${
           gesPow ? ` · ${wrFmt(gesPow)} Feuerkraft` : ''} · ${ccIcon('anchor')} ${wrFmt(Math.round(gesSold))} CC/Tag</span></div>
@@ -4558,7 +4556,6 @@ function wrPlanetDefHtml(m, p) {
 
   return `
     <div class="wr-pdef">
-      <div class="wr-scene wr-scene-colony" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('colony')} Kolonie &amp; Verteidigung
         <span class="wr-sub">Stufe ${clv} · ${dlv ? `${wrIc('def')} ${wrFmt(wrPlanetDef(p))} Feuerkraft` : 'ohne Geschütze'}${
           stationHere ? ' · 📡 Quadranten-Station' : ''}</span></div>
@@ -4693,7 +4690,6 @@ function wrGarrisonHtml(m, p) {
 
   return `
     <div class="wr-gar">
-      <div class="wr-scene wr-scene-garrison" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('def')} Garnison
         <span class="wr-sub">— ${wrFmt(stand)} von ${wrFmt(cap)} Plätzen belegt${
           pow ? ` · ${wrFmt(pow)} Feuerkraft` : ''}</span></div>
@@ -5362,7 +5358,6 @@ function wrHelpCallsHtml(m) {
   }
   return `
     <div class="wr-card wr-card-call">
-      <div class="wr-scene wr-scene-beacon" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('help')} Hilferufe aus dem Clan
         <span class="wr-sub">— deine Schiffe kommen nach dem Kampf zurück</span></div>
       ${rows}
@@ -5892,7 +5887,6 @@ function wrRouteModeHtml(m, p, mode) {
 
   return `
     <div class="wr-routebox${wreck ? ' wr-routebox-wreck' : ''}" data-wr-panel="${_wrEsc(rkey)}">
-      <div class="wr-scene wr-scene-${wreck ? 'salvage' : 'mine'}" aria-hidden="true"></div>
       <div class="wr-fs-head">${wreck ? wrIc("salvage") + ' Wracks bergen' : wrIc('mine') + ' Dauerernte'}
         <span class="wr-sub">— ${wreck
           ? 'das Feld ist endlich und wird mit dem ganzen Clan geteilt'
@@ -7662,13 +7656,13 @@ function wrLeadShip(fleet) {
   return best;
 }
 
-// Der Bug zeigt in den Quelldateien schräg nach links unten. Abweichungen
-// je Silhouette ausgleichen, dann in Richtung des aktuellen Reiseabschnitts drehen.
+// Bugwinkel der Originalbilder auf main. Beim Kolonieschiff liegen die Triebwerke
+// links unten. Der Kurskeil zeigt auch beim runden Mutterschiff die Flugrichtung.
 const WR_BOW_DEGREES = {
   ship_berger:144, ship_bomber:138, ship_dunkle_roestung:132, ship_ernter:139,
   ship_fregatte:143, ship_grossjaeger:145, ship_jaeger:144, ship_kreuzer:127,
-  ship_kutter:145, ship_spaeher:142, ship_traeger:152, ship_schlachtschiff:151,
-  ship_kolonie:150, ship_mutterschiff:154
+  ship_kutter:145, ship_spaeher:142, ship_traeger:164, ship_schlachtschiff:127,
+  ship_kolonie:-36, ship_mutterschiff:154
 };
 function wrFlightAngle(art, dx, dy, returning) {
   return Math.atan2(dy, dx) - (WR_BOW_DEGREES[art] || 145) * Math.PI / 180 + (returning ? Math.PI : 0);
@@ -7707,11 +7701,6 @@ function wrDrawMap() {
   ctx.clearRect(0, 0, W, H);
   // Sternenhintergrund — deterministisch, damit er beim Neuzeichnen nicht flackert
   ctx.fillStyle = '#080b18'; ctx.fillRect(0, 0, W, H);
-  const {nebula} = CCScene.load(cv, ['nebula'], wrDrawMap);
-  if (nebula) {
-    ctx.drawImage(nebula,0,0,W,H);
-    ctx.fillStyle = '#02091455'; ctx.fillRect(0,0,W,H);
-  }
   let seed = 1337;
   for (let i = 0; i < 160; i++) {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -9313,7 +9302,7 @@ function wrHelpDialog(waveId) {
         </span>
       </div>`;
   }
-  const box = wrOpenHelpBox('wr-help-picker', 'Verstärkung', 'support',
+  const box = wrOpenHelpBox('wr-help-picker', 'Verstärkung',
     `<strong>Für ${_wrEsc(wrMemberName(w.member_id))}</strong>
      <p>Angriffsstärke ${wrFmt(w.strength)} · Zeit bis zum Einschlag ${wrHelpClock(w)}.
        Nach dem Kampf kehren die überlebenden Schiffe zurück.</p>

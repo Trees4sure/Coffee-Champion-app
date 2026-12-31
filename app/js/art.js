@@ -17,10 +17,6 @@ const CCArt = (() => {
       'tier5','chest','morning','owl',
       'green','red','blue','stack'
     ].map(key => 'award-' + key)],
-    orbitmedals: [4, 4, [
-      'first','scout','victory','colony','ore_500','crystal','defend','defend_big',
-      'helper','colony3','fortress','station','bastion','carrier','power','inject'
-    ].map(key => 'space_' + key)],
     recipes: [3, 2, [
       'cappuccino','flatwhite','kuchen','coldbrew','matcha','signature'
     ].map(key => 'recipe-' + key)],
@@ -126,7 +122,20 @@ const CCArt = (() => {
     streitkolben_mittelalter_t3: 'streitkolben', armbrust_europa_t3: 'armbrust',
     wurfmesser_orient_t3: 'dolch', kriegsbogen_suedamerika_t3: 'bogen'
   };
+  // Für Erfolge und Gruppenziele dieselben Originale wie im Spiel verwenden.
+  const spacePictures = new Map(Object.entries({
+    space_first:'space/ship_jaeger', space_scout:'weltraum/wt2_scanner',
+    space_victory:'space/ship_kreuzer', space_colony:'space/ship_kolonie',
+    space_ore_500:'space/res_erz', space_crystal:'space/res_kristall',
+    space_defend:'weltraum/wt6_planetar_schild', space_defend_big:'space/ship_mutterschiff',
+    space_helper:'space/ic_help', space_colony3:'space/base_3',
+    space_fortress:'weltraum/wt6_resonanz_geschuetz', space_station:'space/base_station',
+    space_bastion:'weltraum/wt7_quanten_lanze', space_carrier:'space/ship_traeger',
+    space_power:'weltraum/gen_quanten', space_inject:'weltraum/wt6_plasmoid_torpedo'
+  }));
   function picture(key, fallback = '') {
+    const original = spacePictures.get(key);
+    if (original) return `<img class="cc-art art-space" alt="" src="assets/${original}.png">`;
     const s = sprites.get(key) || sprites.get(alias[key]);
     if (!s) return fallback;
     const {file, cols, rows, index} = s;
@@ -160,7 +169,7 @@ const CCArt = (() => {
     cafe_5star:'natur_cafe', cafe_tycoon:'award-tier5'
   }));
   function achievement(id) {
-    return picture(achievements.get(id) || (sprites.get(id)?.file === 'orbitmedals' ? id : ''));
+    return picture(achievements.get(id) || (spacePictures.has(id) ? id : ''));
   }
   const goals = new Map(Object.entries({
     gruppenroester:'roestmaschine', wanderwege:'feet', biogarten_grp:'biogarten', schatzarchiv:'chart',

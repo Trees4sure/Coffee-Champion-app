@@ -376,7 +376,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 /* Großansicht auch bei niedriger Bildschirmhöhe vollständig erreichbar. */
 .wr-overlay:has(.wr-lightbox) {align-items:flex-start;overflow:auto;overscroll-behavior:contain;padding:12px}
 .wr-overlay .wr-lightbox {margin:auto;min-width:0;overflow-wrap:anywhere;padding:14px}
-.wr-lightbox .wr-lb-art {max-width:min(280px,38vh);border-color:#aa8053;border-radius:20px;background:radial-gradient(ellipse,#34627683,#0817248a),url('../assets/art/nebula.webp') center/cover}
+.wr-lightbox .wr-lb-art {max-width:min(280px,38vh);border-color:#aa8053;border-radius:20px;background:radial-gradient(ellipse,#34627683,#0817248a)}
 .wr-lightbox .wr-lb-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
 .wr-lightbox .wr-lb-stats > span {min-width:0;color:#c7dee5;background:#0b1c28;border-color:#37505b;font-size:.74rem}
 .wr-lightbox .wr-lb-stats strong {color:#fff1d2}
@@ -432,7 +432,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 
 /* Sammelbuch, Quiz und Gruppenkasse */
 .art-badges {background-image:url('../assets/art/badges.webp')}
-.art-orbitmedals {background-image:url('../assets/art/orbitmedals.webp')}
+.cc-art.art-space {object-fit:contain}
 .achievements-grid {align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr))}
 .achievement-card {padding:0;overflow-wrap:anywhere}
 .achievement-card summary {display:block;cursor:pointer;padding:9px 5px;list-style:none;border-radius:8px}
@@ -623,7 +623,7 @@ dialog.wr-report {position:fixed;inset:0;margin:auto;padding:0;max-width:min(410
   max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden;z-index:9100}
 dialog.wr-report[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 dialog.wr-report::backdrop {background:#040c16cf}
-.wr-report .wr-report-title {margin:0;padding:16px 10px;background:linear-gradient(#071c32a6,#0c212dbd),url('../assets/art/nebula.webp') center/cover;border-bottom:1px solid #47717a}
+.wr-report .wr-report-title {margin:0;padding:16px 10px;background:linear-gradient(#071c32a6,#0c212dbd);border-bottom:1px solid #47717a}
 .wr-report-body {overflow:auto;overscroll-behavior:contain;padding:14px 16px}
 .wr-report-body > * + * {margin-top:8px}
 .wr-report .wr-rep-head {font-size:1rem;line-height:1.35}
@@ -645,7 +645,7 @@ dialog.wr-report::backdrop {background:#040c16cf}
 .wr-wrap .wr-trip:focus-within {border-color:#f6cb80}
 .wr-wrap .wr-trip-head {display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;
   margin:-12px -12px 0;padding:9px 10px;border-radius:10px 10px 0 0;border-bottom:1px solid #41626b;
-  background:linear-gradient(100deg,#12344b44,#0b2536a8),url('../assets/art/nebula.webp') center/cover}
+  background:linear-gradient(100deg,#12344b44,#0b2536a8)}
 .wr-trip-head .wr-trip-lead {width:52px;height:52px;filter:drop-shadow(0 3px 4px #010811)}
 .wr-trip-head > div > span {color:#bce1e1;font-size:.78rem}
 .wr-trip-head strong {display:block;color:#ffdea4;font:700 1.15rem/1.26 var(--cc-serif)}
@@ -691,14 +691,7 @@ dialog.wr-report::backdrop {background:#040c16cf}
 .wr-trip .wr-btn[data-wr-boost] {background:#194752;border-color:#437982;color:#fff4d8}
 .wr-trip .wr-btn-go {background:#236359;border-color:#59a186;color:#fff3ce}
 
-/* Sechs eigenständige Panoramen in einer Datei. Den schmalen Rand jeder Zelle ausblenden. */
-.wr-scene {
-  display:block;width:100%;max-width:540px;aspect-ratio:3.1;margin:0 auto 10px;
-  background:#132c3c url('../assets/art/orbit-scenes.webp') 2% 2% / 206% 330% no-repeat;
-  border-radius:11px;box-shadow:inset 0 0 0 1px #ecc18570
-}
-.wr-scene-mine {background-position:98% 2%}
-.wr-scene-salvage {background-position:2% 48.5%}
+/* Garnison und Routen */
 .wr-wrap .wr-col-row {grid-template-columns:14px minmax(0,1fr) auto;white-space:normal}
 .wr-wrap :is(.wr-col-row,.wr-gar,.wr-gar-card,.wr-routebox,.wr-route) {
   min-width:0;overflow-wrap:anywhere;line-height:1.42
@@ -744,9 +737,6 @@ dialog.wr-report::backdrop {background:#040c16cf}
 .wr-wrap .wr-planet-head > div {min-width:0;overflow-wrap:anywhere}
 
 /* Raumhafen, Notruf und Verstärkung */
-.wr-scene-colony {background-position:98% 48.5%}
-.wr-scene-beacon {background-position:2% 98%}
-.wr-scene-support {background-position:98% 98%}
 .wr-wrap .wr-col-row > strong:not(.wr-bad) {grid-area:1/3;align-self:start;color:#95e4bf}
 .wr-wrap .wr-col-row > span:nth-child(2) {color:#ffe0ac;font-size:.88rem}
 .wr-wrap .wr-col-row .wr-sub {display:block;line-height:1.45;font-size:.76rem}
