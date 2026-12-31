@@ -283,7 +283,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .cc-world-lock {background:linear-gradient(#130e0bbd,#130e0bea),url('../assets/art/atlas.webp') left center / 201% auto;border-radius:10px;border:1px solid var(--border)}
 /* Orbit */
 .wr-yard-scene {aspect-ratio:2.5;background:#0a1018 url('../assets/art/shipyard.webp') center/cover;border-radius:9px;margin:0 0 14px}
-.wr-wrap .wr-card,.wr-wrap .wr-map-card,.wr-wrap .wr-detail,.wr-overlay .wr-lightbox,.wr-overlay .wr-report {
+.wr-wrap .wr-card,.wr-wrap .wr-map-card,.wr-wrap .wr-detail,.wr-overlay .wr-lightbox,dialog.wr-report {
   background:linear-gradient(154deg,#1d3740,#10232e 52%,#0d1d29);
   color:#e4eded;border:1px solid #97714c;box-shadow:inset 0 1px #fff3cb26,0 5px 16px #0f090549
 }
@@ -598,3 +598,45 @@ body:has(#quiz-modal:not(.hidden)) #achievement-popup {display:none}
   .cc-cafe-stage .cc-cafe-stagetop {position:static;max-width:none;padding:7px 10px;background:#26180f}
   .cc-cafe-stagetop .cc-cafe-stilbadge {width:100%;justify-content:space-between}
 }
+/* Flottenrückkehr und Handel */
+dialog.wr-report {overscroll-behavior:contain;overflow-wrap:anywhere}
+.wr-report .wr-report-title {font:700 1.2rem/1.3 var(--cc-serif);color:#ffdea4}
+.wr-report .wr-ic {width:19px;height:19px;vertical-align:middle}
+.wr-report .wr-sub {color:#b9cfd9}
+.wr-wrap .wr-trip-head {flex-wrap:wrap;overflow-wrap:anywhere}
+.wr-wrap .wr-trip-more {padding:6px 9px;border:1px solid #578286;border-radius:8px;
+  background:#183941;color:#ffe1ad;font-size:.8rem;cursor:pointer}
+.wr-wrap .wr-trip,.wr-wrap .wr-trade-row {background:#0d202d;border-color:#41626b}
+.wr-wrap .wr-trip-done {background:#18362e;border-color:#569878}
+.wr-wrap .wr-trip button,.wr-wrap .wr-ts-row,.wr-wrap #wr-handel button,.wr-report .wr-btn {min-height:44px}
+.wr-wrap .wr-tr-btn {min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wr-wrap .wr-trade-row {display:grid;grid-template-columns:1fr 1fr 2fr auto;overflow-wrap:anywhere}
+.wr-trade-row .wr-trade-who,.wr-trade-row .wr-trade-price {white-space:normal;min-width:0;color:#cee4e5}
+.wr-wrap .wr-trade-price .wr-ic {vertical-align:middle}
+@media (max-width:650px) {
+  .wr-wrap .wr-trade-row {grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px}
+  .wr-trade-row .wr-trade-what,.wr-trade-row .wr-trade-who {grid-column:1/-1}
+  .wr-trade-row .wr-trade-price {grid-column:1;line-height:1.55}
+}
+/* Im Bericht scrollt nur der Inhalt. Das nächste Ergebnis wartet auf Bestätigung. */
+dialog.wr-report {position:fixed;inset:0;margin:auto;padding:0;max-width:min(410px,calc(100% - 24px));
+  max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden;z-index:9100}
+dialog.wr-report[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+dialog.wr-report::backdrop {background:#040c16cf}
+.wr-report .wr-report-title {margin:0;padding:16px 10px;background:linear-gradient(#071c32a6,#0c212dbd),url('../assets/art/nebula.webp') center/cover;border-bottom:1px solid #47717a}
+.wr-report-body {overflow:auto;overscroll-behavior:contain;padding:14px 16px}
+.wr-report-body > * + * {margin-top:8px}
+.wr-report .wr-rep-head {font-size:1rem;line-height:1.35}
+.wr-report .wr-rep-found .wr-mini {flex:0 0 46px;height:46px}
+.wr-report .wr-rep-found .wr-sub {display:block}
+.wr-report .wr-loot {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:6px 12px;border-top:1px solid #39616c;margin:12px 0 0;padding-top:10px;text-align:left}
+.wr-loot dt {display:flex;align-items:center;gap:8px;line-height:1.4}
+.wr-loot dt > * {flex:0 0 19px}
+.wr-loot dd {margin:0;text-align:right;font-weight:700;color:#9be5b9;font-variant-numeric:tabular-nums}
+.wr-report footer {display:flex;align-items:center;padding:10px 14px;gap:12px;border-top:1px solid #34525a}
+.wr-report footer span {white-space:nowrap;color:#c5e1e4}
+.wr-report footer span:empty {display:none}
+#wr-report-ok {margin:0;background:var(--glaze);color:#3e230e;border-color:#ffcd83;justify-content:center}
+.wr-wrap .wr-trade-row.is-own {border-color:#b58851}
+.wr-trade-row .wr-btn {flex-direction:row;align-items:center;justify-content:center;gap:5px}

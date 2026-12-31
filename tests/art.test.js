@@ -426,3 +426,44 @@ test('Sechs Café-Rezepte behalten Preis, Kühlungsbedingung und Besitzstatus', 
   }
   assert.equal((cards().match(/cc-rez-owned/g) || []).length, 6);
 });
+
+test('Flotten- und Hafenberichte bleiben in Reihenfolge lesbar, auch bei mehreren Rückkehrern', () => {
+  const fields = {}, mounted = new Map();
+  const document = {
+    getElementById: id => mounted.get(id),
+    body: { appendChild(box) { mounted.set(box.id, box); } },
+    createElement() {
+      return {
+        setAttribute() {},
+        querySelector(key) { return fields[key] ||= {focus() {}}; },
+        remove() { mounted.delete(this.id); }
+      };
+    }
+  };
+  const ctx = vm.createContext({document, window:{}, console});
+  for (const name of ['art','weltraum']) vm.runInContext(read('js/' + name + '.js'), ctx);
+  ctx.wrReport({intent:'attack', won:true, planet:'Vega', power:500, enemy:100,
+    cc:1450, erz:40, kristall:30, plasmoid:20, quantum:10, shipsLost:1, lost:{jaeger:1}});
+  const body = fields['.wr-report-body'];
+  assert.match(body.innerHTML, /Sieg über die Wächter von Vega/);
+  assert.match(body.innerHTML, /Verluste: 1 Schiff\b/);
+  assert.match(body.innerHTML, /1× Jäger/);
+  for (const type of ['erz','kristall','plasmoid','quantum']) assert.ok(body.innerHTML.includes('res_'+type+'.png'));
+  body.scrollTop = 90;
+  ctx.wrWaveReport({won:true, strength:950, defense:1200});
+  ctx.wrReport({intent:'attack', recalled:true, planet:'Sol'});
+  assert.equal(mounted.size, 1);
+  assert.equal(fields['footer span'].textContent, '1 von 3');
+  assert.match(body.innerHTML, /Vega/);
+  assert.equal(body.scrollTop, 90);
+  fields.button.onclick();
+  assert.match(body.innerHTML, /Angriff abgewehrt/);
+  assert.match(body.innerHTML, /foe_mutterschiff.png/);
+  assert.equal(body.scrollTop, 0);
+  fields.button.onclick();
+  assert.match(body.innerHTML, /Verband zurückgerufen/);
+  assert.doesNotMatch(body.innerHTML, /Wächter/);
+  assert.equal(fields.button.textContent, 'Schließen');
+  fields.button.onclick();
+  assert.equal(mounted.size, 0);
+});

@@ -2143,7 +2143,7 @@ async function wrCheckHelpPopup() {
         erfolgreicher Abwehr winkt eine Bergungsprämie. Scheitert sie, verlierst auch du anteilig Schiffe.</p>
         <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
           <button class="wr-btn" id="wr-help-later">Später</button>
-          <button class="wr-btn wr-btn-go" id="wr-help-go">🚀 Zum Weltall</button>
+          <button class="wr-btn wr-btn-go" id="wr-help-go">${ccIcon('rocket')} Zum Weltall</button>
         </div>
       </div></div>`;
     mEl.querySelector('#wr-help-later').onclick = () => mEl.remove();
@@ -2170,9 +2170,9 @@ let _wrTrType = 'erz', _wrTrAmount = 50;
 async function wrLoadHandel() {
   const el = document.getElementById('wr-handel');
   if (!el) return;
-  el.innerHTML = '<p style="color:var(--muted);padding:12px">🤝 Lade Gesuche …</p>';
+  el.innerHTML = '<p style="color:var(--muted);padding:12px">Lade Gesuche …</p>';
   const offers = await DB.fetchSpaceTrades();
-  if (!document.getElementById('wr-handel')) return;   // Tab inzwischen gewechselt
+  if (!el.isConnected) return;   // Die alte Ansicht wurde inzwischen ersetzt.
   const m = _wrMember;
   const rows = (offers || []).map(o => {
     const own = o.seller_id === m?.id;
@@ -2199,12 +2199,12 @@ async function wrLoadHandel() {
       // Anbieten-Knöpfe zwanzig Zeilen tiefer längst wrShipArt() benutzen. Eine Zeile,
       // die dasselbe Schiff anders darstellt als die daneben.
       return `<div class="wr-trade-row${own ? ' is-own' : ''}">
-        <span class="wr-trade-what">${wrShipArt(sd.key, 'wr-mini')} <strong>${o.amount}×</strong> ${_wrEsc(sd.name)}</span>
+        <span class="wr-trade-what">${wrShipArt(sd.key, 'wr-mini')} <strong>${wrFmt(o.amount)}×</strong> ${_wrEsc(sd.name)}</span>
         <span class="wr-trade-who">${own ? 'dein Angebot' : _wrEsc(o.seller_name || 'Clan-Mitglied') + ' bietet'}</span>
         <span class="wr-trade-price"><strong>${kost.join(' + ')}</strong></span>
         ${own
           ? `<button class="wr-btn wr-btn-sm" data-wr-trade-cancel="${o.id}">Zurückziehen</button>`
-          : `<button class="wr-btn wr-btn-sm wr-btn-go" data-wr-trade-shipbuy="${o.id}" ${afford ? '' : 'disabled'}>⚡ Zuschlag</button>`}
+          : `<button class="wr-btn wr-btn-sm wr-btn-go" data-wr-trade-shipbuy="${o.id}" ${afford ? '' : 'disabled'}>${ccIcon('bolt')} Zuschlag</button>`}
       </div>`;
     }
     const icon = wrIc(o.resource_type === 'erz' ? 'erz' : 'kri');
@@ -2212,14 +2212,14 @@ async function wrLoadHandel() {
     const have = o.resource_type === 'erz' ? wrErz(m) : wrKristall(m);
     const canFill = !own && have >= o.amount;
     return `<div class="wr-trade-row${own ? ' is-own' : ''}">
-      <span class="wr-trade-what">${icon} <strong>${wrFmt(o.amount)}</strong></span>
+      <span class="wr-trade-what">${icon} <strong>${wrFmt(o.amount)}</strong> ${o.resource_type === 'erz' ? 'Erz' : 'Kristall'}</span>
       <span class="wr-trade-who">${own ? (isReq ? 'dein Gesuch' : 'dein Angebot')
         : _wrEsc(o.seller_name || 'Clan-Mitglied') + (isReq ? ' sucht' : ' bietet')}</span>
       <span class="wr-trade-price"><strong>${wrFmt(o.price_cc)} CC</strong></span>
       ${own
         ? `<button class="wr-btn wr-btn-sm" data-wr-trade-cancel="${o.id}">Zurückziehen</button>`
         : isReq
-          ? `<button class="wr-btn wr-btn-sm wr-btn-go" data-wr-trade-fill="${o.id}" ${canFill ? '' : 'disabled'}>📦 Liefern</button>`
+          ? `<button class="wr-btn wr-btn-sm wr-btn-go" data-wr-trade-fill="${o.id}" ${canFill ? '' : 'disabled'}>${ccIcon('crate')} Liefern</button>`
           : `<button class="wr-btn wr-btn-sm wr-btn-go" data-wr-trade-buy="${o.id}">Kaufen</button>`}
     </div>`;
   }).join('');
@@ -2228,14 +2228,14 @@ async function wrLoadHandel() {
   const shipBtns = SPACE_SHIPS
     .filter(s => (parseInt(ships[s.key], 10) || 0) > 0)
     .map(s => `<button class="wr-tr-btn" data-wr-tr-shipoffer="${s.key}"
-        title="Preis: ${wrFmt(s.cc)} CC${s.erz ? ` + ${wrFmt(s.erz)} 🪨` : ''}${s.kristall ? ` + ${wrFmt(s.kristall)} 💎` : ''}">
+        title="Preis: ${wrFmt(s.cc)} CC${s.erz ? ` + ${wrFmt(s.erz)} Erz` : ''}${s.kristall ? ` + ${wrFmt(s.kristall)} Kristall` : ''}${s.plasmoid ? ` + ${wrFmt(s.plasmoid)} Plasmoiden-Staub` : ''}${s.quantum ? ` + ${wrFmt(s.quantum)} Quantenschaum` : ''}">
         ${wrShipArt(s.key, 'wr-mini')} ${_wrEsc(s.name)} <span class="wr-sub">×${wrFmt(parseInt(ships[s.key], 10) || 0)}</span></button>`)
     .join('');
   const price = _wrTrAmount * (WR_TRADE_PRICE[_wrTrType] || 0);
   const afford = (parseFloat(m?.coins) || 0) >= price;
   el.innerHTML = `
     <div class="wr-card">
-      <div class="wr-card-title">🤝 Kaufgesuch aufgeben <span class="wr-sub">— der Clan liefert, du zahlst den Festpreis</span></div>
+      <div class="wr-card-title">${wrIc('help')} Kaufgesuch aufgeben <span class="wr-sub">— der Clan liefert, du zahlst den Festpreis</span></div>
       <div class="wr-tr-btnrow">
         <button class="wr-tr-btn${_wrTrType === 'erz' ? ' active' : ''}" data-wr-tr-type="erz">${wrIc('erz')} Erz <span class="wr-sub">${WR_TRADE_PRICE.erz} CC/Stk</span></button>
         <button class="wr-tr-btn${_wrTrType === 'kristall' ? ' active' : ''}" data-wr-tr-type="kristall">${wrIc('kri')} Kristall <span class="wr-sub">${WR_TRADE_PRICE.kristall} CC/Stk</span></button>
@@ -2247,20 +2247,20 @@ async function wrLoadHandel() {
       <div class="wr-tr-sum">
         <span>Du zahlst: <strong class="${afford ? '' : 'wr-bad'}">${wrFmt(price)} CC</strong>
           ${afford ? '' : '<span class="wr-sub">(zu wenig CC!)</span>'}</span>
-        <button class="wr-btn wr-btn-go" id="wr-tr-request" ${afford ? '' : 'disabled'}>📨 Gesuch abschicken</button>
+        <button class="wr-btn wr-btn-go" id="wr-tr-request" ${afford ? '' : 'disabled'}>${ccIcon('letter')} Gesuch abschicken</button>
       </div>
       <p class="wr-sub" style="margin:6px 0 0">Die CC werden beim Abschicken gesperrt; Rückzug erstattet.
         Dein Lager: ${wrFmt(wrErz(m))} ${wrIc('erz')} · ${wrFmt(wrKristall(m))} ${wrIc('kri')}</p>
     </div>
     <div class="wr-card">
-      <div class="wr-card-title">🚀 Schiff anbieten <span class="wr-sub">— zum normalen Kaufpreis, Käufer erhält es sofort (ohne Bauzeit)</span></div>
+      <div class="wr-card-title">${wrIc('travel')} Schiff anbieten <span class="wr-sub">— zum normalen Kaufpreis, Käufer erhält es sofort (ohne Bauzeit)</span></div>
       ${shipBtns
         ? `<div class="wr-tr-btnrow wr-tr-ships">${shipBtns}</div>
            <p class="wr-sub" style="margin:6px 0 0">Je Klick wird 1 Schiff eingestellt (und gesperrt) — Rückzug holt es zurück.</p>`
         : '<p class="wr-sub" style="padding:4px 0 8px">Keine Schiffe im Hafen.</p>'}
     </div>
     <div class="wr-card">
-      <div class="wr-card-title">📋 Offene Gesuche & Angebote</div>
+      <div class="wr-card-title">${ccIcon('news')} Offene Gesuche & Angebote</div>
       ${rows || '<p class="wr-sub" style="padding:4px 0 8px">Nichts offen — gib das erste Gesuch auf!</p>'}
     </div>`;
 }
@@ -2572,17 +2572,17 @@ function wrBoostBtnHtml(m, trip, arriveMs, ring) {
   const restMin = (arriveMs - Date.now()) / 60000;
   const done    = Math.max(0, parseInt(trip?.boosts, 10) || 0);
   if (done >= WR_BOOST_MAX) {
-    return `<div class="wr-sub">⚡ Alle ${WR_BOOST_MAX} Beschleunigungen verbraucht
+    return `<div class="wr-sub">${ccIcon('bolt')} Alle ${WR_BOOST_MAX} Beschleunigungen verbraucht
       (−${WR_BOOST_MAX * WR_BOOST_MINUTES} min, zusammen einmal die Flugkosten).</div>`;
   }
   if (restMin - WR_BOOST_MINUTES < 5) {
-    return `<div class="wr-sub">⚡ Für einen Boost zu kurz vor der Ankunft
+    return `<div class="wr-sub">${ccIcon('bolt')} Für einen Boost zu kurz vor der Ankunft
       (es müssen 5 Minuten übrig bleiben).</div>`;
   }
   const k     = wrBoostCost(trip, ring, done);
   const fehlt = wrBoostFehlt(m, k);
   return `<button class="wr-btn wr-btn-sm" data-wr-boost="${_wrEsc(trip.id)}"
-      ${fehlt.length ? 'disabled' : ''}>⚡ Beschleunigen −${WR_BOOST_MINUTES} min`
+      ${fehlt.length ? 'disabled' : ''}>${ccIcon('bolt')} Beschleunigen −${WR_BOOST_MINUTES} min`
     + `<span class="wr-btn-sub">${wrBoostPreisHtml(k)}`
     + (fehlt.length ? ` — es fehlt ${_wrEsc(fehlt.join(' · '))}`
                     : ` · Stufe ${done + 1} von ${WR_BOOST_MAX}`)
@@ -2590,6 +2590,15 @@ function wrBoostBtnHtml(m, trip, arriveMs, ring) {
 }
 
 // ── Laufende Reise ───────────────────────────────────────────────────────────
+function wrIntentArt(intent) {
+  switch (intent) {
+    case 'scout': return ccIcon('zoom');
+    case 'attack': return wrIc('atk');
+    case 'harvest': return wrIc('mine');
+    case 'colonize': return wrIc('colony');
+    default: return wrIc('travel');
+  }
+}
 function wrTripHtml(m, trip) {
   const now = Date.now();
   const arrive = Date.parse(trip.arriveAt), ret = Date.parse(trip.returnAt);
@@ -2602,19 +2611,19 @@ function wrTripHtml(m, trip) {
     .map(([k, n]) => `${wrShipArt(k)} ${n}`).join(' · ');
   return `
     <div class="wr-trip ${back ? 'wr-trip-done' : ''}" data-wr-tripcard="${trip.id}" title="Verband ansehen">
-      <div class="wr-trip-head">${info.icon} <strong>${_wrEsc(info.name)}</strong> → ${_wrEsc(target?.name || 'Planet')}
-        <span class="wr-trip-more">🔍 Details</span></div>
+      <div class="wr-trip-head">${wrIntentArt(trip.intent)} <strong>${_wrEsc(info.name)}</strong> → ${_wrEsc(target?.name || 'Planet')}
+        <button type="button" class="wr-trip-more">${ccIcon('zoom')} Details</button></div>
       <div class="wr-trip-body">
         <span class="wr-trip-ships">${list || '—'}</span>
         <span class="wr-trip-phase">${phase}</span>
       </div>
       ${back
-        ? '<button class="wr-btn wr-btn-go" data-wr-claim="1">📥 Flotte empfangen</button>'
+        ? `<button class="wr-btn wr-btn-go" data-wr-claim="1">${wrIc('yield')} Flotte empfangen</button>`
         : `<div class="wr-trip-eta">Rückkehr in <strong data-wr-eta="${trip.id}">${wrCountdown(ret - now)}</strong></div>
            ${(now < arrive && !trip.recalled)
-             ? `<button class="wr-btn wr-btn-sm wr-btn-recall" data-wr-recall="${trip.id}">↩️ Zurückrufen`
+             ? `<button class="wr-btn wr-btn-sm wr-btn-recall" data-wr-recall="${trip.id}">${ccIcon('pin')} Zurückrufen`
                + `<span class="wr-btn-sub">Auftrag verfällt · ${wrFaltraumFrei(m)
-                   ? '🌀 Faltraum-Anker: SOFORT zu Hause (1× am Tag)'
+                   ? `${ccIcon('bolt')} Faltraum-Anker: SOFORT zu Hause (1× am Tag)`
                    : 'Rückweg = bisherige Flugzeit'}</span></button>`
              : ''}
            ${(() => {
@@ -2626,7 +2635,7 @@ function wrTripHtml(m, trip) {
              if (now >= arrive || trip.recalled) return '';
              return wrBoostBtnHtml(m, trip, arrive, trip.ring);
            })()}
-           ${trip.recalled ? '<div class="wr-sub">↩️ Auf dem Rückweg — der Auftrag wurde abgebrochen.</div>' : ''}`}
+           ${trip.recalled ? '<div class="wr-sub">Auf dem Rückweg — der Auftrag wurde abgebrochen.</div>' : ''}`}
     </div>`;
 }
 
@@ -2645,10 +2654,10 @@ function wrTripStripHtml(m, trips) {
     return `
       <button type="button" class="wr-ts-row${back ? ' wr-ts-done' : ''}" data-wr-tab="flotten"
         title="Im Flotten-Tab ansehen">
-        <span class="wr-ts-ic">${info.icon}</span>
+        <span class="wr-ts-ic">${wrIntentArt(t.intent)}</span>
         <span class="wr-ts-txt">${_wrEsc(target?.name || info.name)}</span>
         <span class="wr-ts-eta">${back
-          ? '📥 zurück'
+          ? `${wrIc('yield')} zurück`
           : `<span data-wr-eta="${t.id}">${wrCountdown(ret - now)}</span>`}</span>
       </button>`;
   }).join('');
@@ -5280,7 +5289,7 @@ function wrWaveHtml(m) {
         ? `<button class="wr-btn wr-btn-go" id="wr-wave-resolve">${wrIc('def')} Angriff abwehren</button>`
         : (w.helpOpen
             ? '<div class="wr-ok">📣 Hilferuf läuft — die Gruppe sieht ihn im 🚀-Tab und im Chat.</div>'
-            : '<button class="wr-btn wr-btn-go" id="wr-wave-help">📣 Verbündete um Hilfe rufen</button>')}
+            : `<button class="wr-btn wr-btn-go" id="wr-wave-help">${wrIc('help')} Verbündete um Hilfe rufen</button>`)}
     </div>`;
 }
 
@@ -5305,7 +5314,7 @@ function wrHelpCallsHtml(m) {
         </div>
         ${helping
           ? '<span class="wr-call-done">✅ Du hilfst</span>'
-          : `<button class="wr-btn wr-btn-sm" data-wr-help="${w.id}">🤝 Verstärkung</button>`}
+          : `<button class="wr-btn wr-btn-sm" data-wr-help="${w.id}">${wrIc('help')} Verstärkung</button>`}
       </div>`;
   }
   return `
@@ -9854,12 +9863,12 @@ function wrFleetLightbox(tripId) {
       { const rm = wrResMeta(target.resource_type);
         beute.push(wrResMinable(m, target.resource_type)
           ? `${wrFmt(Math.round(target.richness * rm.loot))} ${wrResIc(target.resource_type)} ${_wrEsc(rm.name)}`
-          : `🔒 ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`); }
+          : `${ccIcon('lock')} ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`); }
     } else if (trip.intent === 'harvest') {
       const rm = wrResMeta(target.resource_type);
       beute.push(wrResMinable(m, target.resource_type)
         ? `${wrFmt(Math.round(mine * target.richness * rm.mine))} ${wrResIc(target.resource_type)} ${_wrEsc(rm.name)}`
-        : `🔒 ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`);
+        : `${ccIcon('lock')} ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`);
     } else if (trip.intent === 'scout') {
       beute.push('Quadrant wird für den ganzen Clan aufgedeckt');
     } else if (trip.intent === 'colonize') {
@@ -9891,7 +9900,7 @@ function wrFleetLightbox(tripId) {
         <div class="wr-lb-stats">
           <span>${wrIc("atk")} Kampfkraft<strong>${wrFmt(power)}</strong></span>
           <span>${wrIc("mine")} Abbau<strong>${mine ? wrFmt(mine) : '—'}</strong></span>
-          <span>🚩 Status<strong>${phase}</strong></span>
+          <span>${ccIcon('pin')} Status<strong>${phase}</strong></span>
           <span>${wrIc("time")} Rückkehr<strong>${now >= ret ? 'jetzt' : wrCountdown(ret - now)}</strong></span>
         </div>
         ${/* ⚠️ 27ab — REGRESSION AUS 27y, VON JP GEMELDET („beim Losschicken einer Flotte
@@ -9917,21 +9926,74 @@ function wrFleetLightbox(tripId) {
   } catch (e) { /* non-critical */ }
 }
 
+// Mehrere Rückkehrmeldungen können in derselben Abrechnung eintreffen.
+// Neue Berichte nur anhängen, damit Leseposition und geöffnete Details erhalten bleiben.
+function wrShowReport(title, lines) {
+  let box = document.getElementById('wr-reports');
+  if (!box) {
+    box = document.createElement('dialog');
+    box.id = 'wr-reports';
+    box.className = 'wr-report';
+    box.setAttribute('aria-labelledby', 'wr-report-title');
+    box.innerHTML = `
+      <div id="wr-report-title" class="wr-report-title" aria-live="polite"></div>
+      <div class="wr-report-body" tabindex="0"></div>
+      <footer><span aria-live="polite"></span>
+        <button type="button" class="wr-btn wr-btn-go" id="wr-report-ok"></button>
+      </footer>`;
+    const heading = box.querySelector('.wr-report-title');
+    const body = box.querySelector('.wr-report-body');
+    const count = box.querySelector('footer span');
+    const ok = box.querySelector('button');
+    const reports = [];
+    let index = 0;
+    function show() {
+      heading.innerHTML = reports[index].title;
+      body.innerHTML = reports[index].html;
+      body.scrollTop = 0;
+      updateFooter();
+    }
+    function updateFooter() {
+      count.textContent = reports.length > 1 ? `${index + 1} von ${reports.length}` : '';
+      ok.textContent = index + 1 < reports.length ? 'Nächster Bericht' : 'Schließen';
+    }
+    box.addReport = report => {
+      reports.push(report);
+      if (reports.length === 1) show();
+      else updateFooter();
+    };
+    function next() {
+      if (++index < reports.length) { show(); body.focus(); }
+      else { box.close?.(); box.remove(); }
+    }
+    ok.onclick = next;
+    box.oncancel = e => { e.preventDefault(); next(); };
+    document.body.appendChild(box);
+    if (box.showModal) box.showModal();
+    else box.setAttribute('open', '');
+  }
+  box.addReport({ title, html: lines.join('') });
+}
+
 // ── Ergebnis der Angriffswelle ──────────────────────────────────────────────
+function wrLossSummary(r) {
+  const ratio = r.lossRatio == null ? '' : ` (${Math.round(r.lossRatio * 100)} %)`;
+  return `${wrFmt(r.shipsLost)} ${Number(r.shipsLost) === 1 ? 'Schiff' : 'Schiffe'}${ratio}`;
+}
+
 function wrWaveReport(r) {
   const tier = wrWaveTier(r.strength);
-  const lines = [];
+  const lines = [`<div class="wr-rep-foe">${wrFoeArt(tier, 'wr-foe wr-foe-lg')}</div>`];
   lines.push(r.won
-    ? `<div class="wr-rep-head wr-good">🛡️ Angriff abgewehrt!</div>`
-    : `<div class="wr-rep-head wr-bad">💥 Der Raumhafen wurde überrannt.</div>`);
-  lines.push(`<div>${tier.icon} ${_wrEsc(tier.name)} · Stärke <strong>${wrFmt(r.strength)}</strong>
+    ? `<div class="wr-rep-head wr-good">${wrIc('def')} Angriff abgewehrt!</div>`
+    : `<div class="wr-rep-head wr-bad">${wrIc('wreck')} Der Raumhafen wurde überrannt.</div>`);
+  lines.push(`<div>${_wrEsc(tier.name)} · Stärke <strong>${wrFmt(r.strength)}</strong>
     gegen deine <strong>${wrFmt(r.defense)}</strong></div>`);
-  lines.push(`<div class="wr-sub">🛡️ ${wrFmt(r.turret)} Geschütze · 🚀 ${wrFmt(r.fleet)} Flotte`
-    + (r.help > 0 ? ` · 🤝 ${wrFmt(r.help)} Verstärkung` : '')
-    + (r.planetDef > 0 ? ` · 🪐 ${wrFmt(r.planetDef)} Planeten-Geschütze` : '') + '</div>');
+  lines.push(`<div class="wr-sub">${wrIc('def')} ${wrFmt(r.turret)} Geschütze · ${wrIc('fleet')} ${wrFmt(r.fleet)} Flotte`
+    + (r.help > 0 ? ` · ${wrIc('help')} ${wrFmt(r.help)} Verstärkung` : '')
+    + (r.planetDef > 0 ? ` · ${wrIc('colony')} ${wrFmt(r.planetDef)} Planeten-Geschütze` : '') + '</div>');
   if (r.shipsLost > 0) {
-    lines.push(`<div class="wr-bad">Verluste: ${wrFmt(r.shipsLost)} Schiff(e)
-      (${Math.round((r.lossRatio || 0) * 100)} %)${_wrEsc(wrLossBreakdown(r.lost))}</div>`);
+    lines.push(`<div class="wr-bad">Verluste: ${wrLossSummary(r)}${_wrEsc(wrLossBreakdown(r.lost))}</div>`);
   }
   if (!r.won) {
     const pl = [];
@@ -9939,8 +10001,8 @@ function wrWaveReport(r) {
     if (r.plunderKristall > 0) pl.push(`${wrFmt(r.plunderKristall)} ${wrIc('kri')}`);
     if (pl.length) lines.push(`<div class="wr-bad">Geplündert: ${pl.join(' · ')}</div>`);
     if (r.turretsDamaged > 0) {
-      lines.push(`<div class="wr-bad">${wrFmt(r.turretsDamaged)} Geschütz(e) beschädigt —
-        sie fallen ${wrTechRepairH(_wrMember)} Stunden aus.</div>`);
+      lines.push(`<div class="wr-bad">${wrFmt(r.turretsDamaged)} ${Number(r.turretsDamaged) === 1 ? 'Geschütz' : 'Geschütze'} beschädigt.
+        Reparaturzeit ${wrTechRepairH(_wrMember)} Stunden.</div>`);
     }
     lines.push('<div class="wr-sub">Deine Kolonien und befreiten Planeten sind unangetastet.</div>');
   } else {
@@ -9954,26 +10016,13 @@ function wrWaveReport(r) {
   }
   const helpers = Array.isArray(r.helpers) ? r.helpers : [];
   if (helpers.length) {
-    lines.push(`<div class="wr-sub">🤝 Geholfen haben: ${helpers
+    lines.push(`<div class="wr-sub">${wrIc('help')} Geholfen haben: ${helpers
       .map(h => `${_wrEsc(wrMemberName(h.helperId))}${h.lost > 0 ? ` (−${h.lost})` : ''}`)
       .join(', ')}</div>`);
   }
 
   try {
-    document.getElementById('wr-overlay')?.remove();
-    const ov = document.createElement('div');
-    ov.id = 'wr-overlay';
-    ov.className = 'wr-overlay';
-    ov.innerHTML = `
-      <div class="wr-report">
-        <div class="wr-report-title">${tier.icon} Angriff auf deinen Raumhafen</div>
-        ${lines.join('')}
-        <button class="wr-btn wr-btn-go" id="wr-report-ok">Weiter</button>
-      </div>`;
-    ov.addEventListener('click', (e) => {
-      if (e.target === ov || e.target.id === 'wr-report-ok') ov.remove();
-    });
-    document.body.appendChild(ov);
+    wrShowReport(`${wrIc('def')} Angriff auf deinen Raumhafen`, lines);
   } catch (e) {
     wrToast(r.won ? '🛡️ Angriff abgewehrt!' : '💥 Raumhafen überrannt', r.won ? 'success' : 'error');
   }
@@ -9999,11 +10048,10 @@ function wrChatWave(r) {
 
 // ── Ergebnis-Popup nach der Rückkehr ────────────────────────────────────────
 function wrReport(r) {
-  const info = SPACE_INTENTS[r.intent] || { icon: '🚀', name: r.intent };
   const lines = [];
 
   if (r.recalled) {
-    lines.push('<div class="wr-rep-head">↩️ Verband zurückgerufen</div>');
+    lines.push(`<div class="wr-rep-head">${wrIc('travel')} Verband zurückgerufen</div>`);
     lines.push('<div>Die Flotte ist wohlbehalten im Hafen — der Auftrag wurde nicht ausgeführt.</div>');
   }
 
@@ -10011,11 +10059,11 @@ function wrReport(r) {
   if (r.ambush > 0) {
     lines.push(`<div class="wr-rep-foe">${wrFoeArt(WR_FOE.pirat, 'wr-foe wr-foe-lg')}</div>`);
     lines.push(r.ambushed
-      ? `<div class="wr-rep-head wr-bad">💥 Räuber! Stärke ${wrFmt(r.ambush)} — dein Verband wurde abgedrängt.</div>`
-      : `<div class="wr-rep-head wr-good">💥 Räuber abgeschüttelt (Stärke ${wrFmt(r.ambush)}) — durchgebrochen!</div>`);
+      ? `<div class="wr-rep-head wr-bad">${wrIc('atk')} Räuber! Stärke ${wrFmt(r.ambush)} — dein Verband wurde abgedrängt.</div>`
+      : `<div class="wr-rep-head wr-good">${wrIc('atk')} Räuber abgeschüttelt (Stärke ${wrFmt(r.ambush)}) — durchgebrochen!</div>`);
     if (r.turretPower > 0) {
-      lines.push(`<div class="wr-sub">🛡️ Deine Geschütze (${wrFmt(r.turretPower)}) haben den Anflug gedeckt`
-        + (r.planetCover > 0 ? ` — davon 🪐 ${wrFmt(r.planetCover)} vom Zielplaneten.` : '.') + '</div>');
+      lines.push(`<div class="wr-sub">${wrIc('def')} Deine Geschütze (${wrFmt(r.turretPower)}) haben den Anflug gedeckt`
+        + (r.planetCover > 0 ? ` — davon ${wrIc('colony')} ${wrFmt(r.planetCover)} vom Zielplaneten.` : '.') + '</div>');
     }
     if (r.ambushed) {
       lines.push('<div>Der Auftrag wurde abgebrochen — die Flotte kehrt heim. Nimm mehr Kampfkraft mit.</div>');
@@ -10028,42 +10076,42 @@ function wrReport(r) {
     // 🏁 27ac / R6a: Ein anderer war schneller. Vorher meldete der Server hier einen
     // SIEG mit leerer Beute — der Spieler las „gewonnen" und suchte den Fehler bei der
     // Beute statt bei der Uhr. Jetzt sagt der Bericht, was wirklich passiert ist.
-    lines.push(`<div class="wr-rep-head wr-bad">🏁 Zu spät gekommen</div>`);
+    lines.push(`<div class="wr-rep-head wr-bad">${wrIc('time')} Zu spät gekommen</div>`);
     lines.push(`<div>Die Wächter von ${_wrEsc(r.planet)} waren schon besiegt, als dein Verband eintraf —
       ein Mitspieler war schneller. Es gab keinen Kampf und keine Beute.</div>`);
     if ((r.salvage || 0) > 0) {
-      lines.push(`<div class="wr-good">♻️ Immerhin: deine Bergungseinheiten haben
+      lines.push(`<div class="wr-good">${wrIc('salvage')} Immerhin: deine Bergungseinheiten haben
         <strong>${wrFmt(r.salvage)}</strong> aus dem Trümmerfeld geholt
         <span class="wr-sub">— der Sieger hat Vorrang, mehr als ein Viertel des Rests geht nicht.</span></div>`);
     } else {
-      lines.push(`<div class="wr-sub">♻️ Ohne 🚀 Espresso-Kutter oder ♻️ Bergungsschiffe im Verband
+      lines.push(`<div class="wr-sub">${wrIc('salvage')} Ohne ${wrShipArt('kutter')} Espresso-Kutter oder ${wrIc('salvage')} Bergungsschiffe im Verband
         gab es auch nichts zu bergen — und das Trümmerfeld kann bereits abgetragen sein.</div>`);
     }
   } else if (r.intent === 'attack') {
     lines.push(r.won
-      ? `<div class="wr-rep-head wr-good">⚔️ Sieg über die Wächter von ${_wrEsc(r.planet)}!</div>`
-      : `<div class="wr-rep-head wr-bad">⚔️ Die Wächter von ${_wrEsc(r.planet)} haben standgehalten.</div>`);
+      ? `<div class="wr-rep-head wr-good">${wrIc('atk')} Sieg über die Wächter von ${_wrEsc(r.planet)}!</div>`
+      : `<div class="wr-rep-head wr-bad">${wrIc('atk')} Die Wächter von ${_wrEsc(r.planet)} haben standgehalten.</div>`);
     lines.push(`<div>Deine Kampfkraft <strong>${wrFmt(r.power)}</strong> gegen <strong>${wrFmt(r.enemy)}</strong></div>`);
     // ⚗️ 26s: verbrauchte Injektion ausweisen — sonst wundert man sich über den
     // verschwundenen Vorrat. `inject` steht nur im Bericht eines echten Gefechts.
     if ((r.inject || 0) > 0) {
-      lines.push(`<div class="wr-good">⚗️ Plasmoid-Injektion: ${wrFmt(r.inject)} ${wrIc('pla')} verbrannt `
-                + `(+${wrFmt(r.injectPct || 0)} % Kampfkraft in diesem Gefecht)</div>`);
+      lines.push(`<div class="wr-good">${ccIcon('potion')} Plasmoid-Injektion: ${wrFmt(r.inject)} ${wrIc('pla')} verbraucht`
+                + (r.injectPct > 0 ? ` (+${wrFmt(r.injectPct)} % Kampfkraft)` : '') + '</div>');
     }
   } else if (r.intent === 'scout') {
-    lines.push(`<div class="wr-rep-head wr-good">🛰️ Quadrant ${_wrEsc(r.quadrant)} aufgeklärt!</div>`);
+    lines.push(`<div class="wr-rep-head wr-good">${ccIcon('zoom')} Quadrant ${_wrEsc(r.quadrant)} aufgeklärt!</div>`);
     lines.push('<div>Der ganze Kaffee-Clan sieht diesen Quadranten jetzt.</div>');
   } else if (r.intent === 'colonize') {
     // r.note = der Auftrag ist am Ziel gescheitert (die Flotte kommt trotzdem heim, siehe
     // claim_space_arrival). Ohne diese Abfrage meldeten wir fälschlich einen Erfolg.
     if (r.note === 'already_colonized') {
-      lines.push(`<div class="wr-rep-head wr-bad">🪐 ${_wrEsc(r.planet)} war bereits kolonisiert</div>`);
+      lines.push(`<div class="wr-rep-head wr-bad">${wrIc('colony')} ${_wrEsc(r.planet)} war bereits kolonisiert</div>`);
       lines.push('<div>Ein Mitspieler war schneller — deine Flotte kehrt unverrichteter Dinge zurück, das Kolonieschiff bleibt dir erhalten.</div>');
     } else if (r.note === 'no_colony_ship') {
-      lines.push(`<div class="wr-rep-head wr-bad">🛸 Kein Kolonieschiff dabei</div>`);
+      lines.push(`<div class="wr-rep-head wr-bad">${wrIc('colony')} Kein Kolonieschiff dabei</div>`);
       lines.push('<div>Die Flotte ist zurück, gegründet wurde nichts.</div>');
     } else {
-      lines.push(`<div class="wr-rep-head wr-good">🪐 Kolonie auf ${_wrEsc(r.planet)} gegründet!</div>`);
+      lines.push(`<div class="wr-rep-head wr-good">${wrIc('colony')} Kolonie auf ${_wrEsc(r.planet)} gegründet!</div>`);
     }
     // 🏛️ 27ac / R6b: Das Kit wird beim START abgebucht und erst bei der Gründung
     // verbraucht. Kam es nicht dazu, war es bisher trotzdem weg — bis zu 28.000 CC.
@@ -10078,29 +10126,29 @@ function wrReport(r) {
       if ((rf.plasmoid || 0) > 0) teile.push(`${wrFmt(rf.plasmoid)} ${wrIc('pla')}`);
       if ((rf.quantum || 0) > 0)  teile.push(`${wrFmt(rf.quantum)} ${wrIc('qua')}`);
       if (teile.length) {
-        lines.push(`<div class="wr-good">💰 Ausrüstung der Mission zurückerstattet:
+        lines.push(`<div class="wr-good">${ccIcon('bean')} Ausrüstung der Mission zurückerstattet:
           <strong>${teile.join(' · ')}</strong>
           <span class="wr-sub">— Treibstoff und Einsatzkosten nicht, die Reise hat stattgefunden.</span></div>`);
       }
     }
   } else {
-    lines.push(`<div class="wr-rep-head">${info.icon} ${_wrEsc(r.planet)}</div>`);
+    lines.push(`<div class="wr-rep-head">${r.intent === 'harvest' ? 'Abbau auf ' : ''}${_wrEsc(r.planet)}</div>`);
   }
   // 🚀 27ao: Frachtdeckel und Kutter-Bergung — beides wäre ohne Zeile unerklärlich.
   if (r.intent === 'harvest' && !r.ambushed && !r.recalled && (r.cargoCut || 0) > 0) {
-    lines.push(`<div class="wr-bad">🚀 Frachtraum voll: ${wrFmt(r.kutter || 0)} Kutter tragen ${wrFmt(r.cargo || 0)} Einheiten —
+    lines.push(`<div class="wr-bad">${ccIcon('crate')} Frachtraum voll: ${wrFmt(r.kutter || 0)} Kutter tragen ${wrFmt(r.cargo || 0)} Einheiten —
       <strong>${wrFmt(r.cargoCut)}</strong> blieben liegen. Mehr Kutter mitnehmen.</div>`);
   }
   if ((r.kutterSalvage || 0) > 0) {
-    lines.push(`<div class="wr-good">🚀 ${wrFmt(r.kutter || 0)} Kutter bargen <strong>${wrFmt(r.kutterSalvage)}</strong>
+    lines.push(`<div class="wr-good">${wrIc('salvage')} ${wrFmt(r.kutter || 0)} Kutter bargen <strong>${wrFmt(r.kutterSalvage)}</strong>
       Einheiten aus dem Wrackfeld <span class="wr-sub">(70 % ${wrIc('erz')} / 30 % ${wrIc('kri')})</span></div>`);
   }
-  if (r.shipsLost > 0) lines.push(`<div class="wr-bad">Verluste: ${wrFmt(r.shipsLost)} Schiff(e) (${Math.round((r.lossRatio || 0) * 100)} %)${_wrEsc(wrLossBreakdown(r.lost))}</div>`);
+  if (r.shipsLost > 0) lines.push(`<div class="wr-bad">Verluste: ${wrLossSummary(r)}${_wrEsc(wrLossBreakdown(r.lost))}</div>`);
   // ⚗️ 27ac: Mitgeführte, aber nicht verschossene Injektion kommt ins Magazin zurück.
   // ⚠️ Ohne diese Zeile wäre die Rückgabe unsichtbar — und ein Spieler, der beim Start
   // „Magazin 0" gesehen hat, würde es für einen Fehler halten, dass es wieder voll ist.
   if ((r.injectBack || 0) > 0) {
-    lines.push(`<div class="wr-good">⚗️ ${wrFmt(r.injectBack)} ${wrIc('pla')} Injektion kommen zurück ins Magazin
+    lines.push(`<div class="wr-good">${ccIcon('potion')} ${wrFmt(r.injectBack)} ${wrIc('pla')} Injektion kommen zurück ins Magazin
       <span class="wr-sub">— es kam zu keinem Gefecht, verschossen wurde nichts.</span></div>`);
   }
   // NEU: gekapertes Schiff / treibendes Wrack
@@ -10118,17 +10166,17 @@ function wrReport(r) {
   const beute = [], beuteTxt = [];
   const push = (n, ic, emoji, name) => {
     if (!(n > 0)) return;
-    beute.push(`${wrFmt(n)} ${ic} ${name}`);
+    beute.push(`<dt>${ic} ${name}</dt><dd>${wrFmt(n)}</dd>`);
     beuteTxt.push(`${wrFmt(n)} ${emoji} ${name}`);
   };
-  if (r.cc > 0) { beute.push(`${wrFmt(r.cc)} CC`); beuteTxt.push(`${wrFmt(r.cc)} CC`); }
+  if (r.cc > 0) { beute.push(`<dt>${ccIcon('bean')} CC</dt><dd>${wrFmt(r.cc)}</dd>`); beuteTxt.push(`${wrFmt(r.cc)} CC`); }
   push(r.erz,      wrIc('erz'), '🪨', 'Erz');
   push(r.kristall, wrIc('kri'), '💎', 'Kristall');
   push(r.plasmoid, wrIc('pla'), '🟣', 'Plasmoiden-Staub');
   push(r.quantum,  wrIc('qua'), '🌀', 'Quantenschaum');
-  if (beute.length) lines.push(`<div class="wr-good">Beute: ${beute.join(' · ')}</div>`);
+  if (beute.length) lines.push(`<dl class="wr-loot" aria-label="Beute">${beute.join('')}</dl>`);
   if (r.bergerBonus > 1) {
-    lines.push(`<div class="wr-sub">♻️ Bergungsschiffe haben die Ausbeute um `
+    lines.push(`<div class="wr-sub">${wrIc('salvage')} Bergungsschiffe haben die Ausbeute um `
              + `${Math.round((r.bergerBonus - 1) * 100)} % erhöht.</div>`);
   }
   if (r.wreckField > 0) {
@@ -10141,24 +10189,8 @@ function wrReport(r) {
              + `bergbare Wrack-Einheiten bei ${_wrEsc(r.planet)} — nach der Eroberung mit ${wrIc("salvage")} Bergungsschiffen abtragbar.</div>`);
   }
 
-  // Eigenes, selbstgenügsames Overlay: die vorhandenen Popups (`cc-karte-popup`,
-  // `_showDungeonModal`) hängen an ihren jeweiligen Views — hier wäre das eine
-  // versteckte Abhängigkeit. Bei jedem Fehler bleibt der Toast als Rückfall.
   try {
-    document.getElementById('wr-overlay')?.remove();
-    const ov = document.createElement('div');
-    ov.id = 'wr-overlay';
-    ov.className = 'wr-overlay';
-    ov.innerHTML = `
-      <div class="wr-report">
-        <div class="wr-report-title">🚀 Rückkehr der Flotte</div>
-        ${lines.join('')}
-        <button class="wr-btn wr-btn-go" id="wr-report-ok">Weiter</button>
-      </div>`;
-    ov.addEventListener('click', (e) => {
-      if (e.target === ov || e.target.id === 'wr-report-ok') ov.remove();
-    });
-    document.body.appendChild(ov);
+    wrShowReport(`${wrIntentArt(r.intent)} Rückkehr der Flotte`, lines);
   } catch (e) {
     wrToast(`🚀 Flotte zurück${beuteTxt.length ? ' — Beute: ' + beuteTxt.join(' · ') : ''}`, 'success');
   }
