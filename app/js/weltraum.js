@@ -1233,7 +1233,7 @@ function wrColonies(m)  { return wrSpace(m).colonies || {}; }
 // sah es aus, als käme das Kolonieschiff zurück. Reine Anzeige, keine Logik.
 function wrTripShipsDisplay(trip) {
   const ships = trip?.ships || {};
-  if (!trip || trip.intent !== 'colonize') return ships;
+  if (!trip || trip.intent !== 'colonize' || trip.recalled) return ships;
   if (Date.now() < Date.parse(trip.arriveAt)) return ships;   // Hinflug: noch an Bord
   const n = parseInt(ships.kolonie, 10) || 0;
   if (n < 1) return ships;
@@ -2019,8 +2019,8 @@ function wrRender() {
                   Der Knopf sitzt bei den Zoom-Knöpfen, weil beides dasselbe ist: eine
                   Einstellung der KARTE, keine Spielhandlung. */''}
             <button type="button" class="wr-zoom-btn${_wrShowOthers ? ' wr-zoom-on' : ''}"
-              data-wr-others="1" title="Flotten der Mitspieler ${_wrShowOthers ? 'ausblenden' : 'einblenden'}"
-              >${ccIcon('profile')}</button>
+              data-wr-others="1" aria-pressed="${_wrShowOthers}" title="Flotten der Mitspieler ${_wrShowOthers ? 'ausblenden' : 'einblenden'}"
+              >${ccIcon('profile')} Mitspieler</button>
           </div>
         </div>
         <div class="wr-legend">
@@ -2040,7 +2040,7 @@ function wrRender() {
             const n = wrOtherTrips().length;
             return `<span><i class="wr-dot wr-dot-other"></i> ${_wrShowOthers
               ? `Flotten der Mitspieler (Spielerfarbe)${n ? ` — ${n} unterwegs` : ' — gerade keine'}`
-              : 'Mitspieler-Flotten ausgeblendet — 👤 schaltet sie ein'}</span>`;
+              : 'Flotten der Mitspieler ausgeblendet'}</span>`;
           })()}
         </div>
       </div>
@@ -2582,9 +2582,9 @@ function wrBoostBtnHtml(m, trip, arriveMs, ring) {
   const k     = wrBoostCost(trip, ring, done);
   const fehlt = wrBoostFehlt(m, k);
   return `<button class="wr-btn wr-btn-sm" data-wr-boost="${_wrEsc(trip.id)}"
-      ${fehlt.length ? 'disabled' : ''}>${ccIcon('bolt')} Beschleunigen −${WR_BOOST_MINUTES} min`
+      ${fehlt.length ? 'disabled' : ''}><span>${ccIcon('bolt')} Beschleunigen −${WR_BOOST_MINUTES} min</span>`
     + `<span class="wr-btn-sub">${wrBoostPreisHtml(k)}`
-    + (fehlt.length ? ` — es fehlt ${_wrEsc(fehlt.join(' · '))}`
+    + (fehlt.length ? ` — es fehlt ${wrIcText(fehlt.join(' · '))}`
                     : ` · Stufe ${done + 1} von ${WR_BOOST_MAX}`)
     + `</span></button>`;
 }
@@ -2599,29 +2599,67 @@ function wrIntentArt(intent) {
     default: return wrIc('travel');
   }
 }
+// Karten, Details und laufende Uhr verwenden dieselben Phasengrenzen.
+function wrTripPhase(trip, now) {
+  if (now >= Date.parse(trip.returnAt)) return 'Im Hafen';
+  if (trip.recalled) return 'Rückruf';
+  return now >= Date.parse(trip.arriveAt) ? 'Rückflug' : 'Hinflug';
+}
+
+// Anteil der Strecke Hafen → Ziel, auf dem Rückweg wieder fallend.
+// Die Berechnung entspricht dem bisherigen Flugkurs auf der Sternkarte.
+function wrTripFraction(trip, now) {
+  const s = Date.parse(trip.startAt), a = Date.parse(trip.arriveAt), r = Date.parse(trip.returnAt);
+  const f = now <= a ? (a > s ? (now - s) / (a - s) : 1)
+                     : (r > a ? 1 - (now - a) / (r - a) : 0);
+  return Math.max(0, Math.min(1, f));
+}
+
+function wrTripLeg(trip, now) {
+  const phase = wrTripPhase(trip, now);
+  const outward = phase === 'Hinflug';
+  const end = Date.parse(outward ? trip.arriveAt : trip.returnAt);
+  const fraction = wrTripFraction(trip, now);
+  const progress = (outward ? fraction : 1 - fraction) * 100;
+  return { phase, progress, remaining: wrCountdown(end - now) };
+}
+
+function wrTripTrack(trip, now) {
+  const { phase, progress, remaining } = wrTripLeg(trip, now);
+  const label = phase === 'Hinflug' ? 'Am Ziel' : 'Im Hafen';
+  return `<div class="wr-track" data-wr-track="${_wrEsc(trip.id)}">
+    <div><strong>${phase}</strong><span>${phase === 'Im Hafen' ? 'Angekommen' :
+      `${label} in <b data-wr-leg>${remaining}</b>`}</span></div>
+    <div class="wr-track-line" aria-hidden="true"><i style="width:${progress}%">${wrIc('travel')}</i></div>
+  </div>`;
+}
+
 function wrTripHtml(m, trip) {
-  const now = Date.now();
+  const now = Date.now(), phase = wrTripPhase(trip, now);
   const arrive = Date.parse(trip.arriveAt), ret = Date.parse(trip.returnAt);
   const back = now >= ret;
-  const phase = back ? 'zurück im Hafen' : (now >= arrive ? 'am Ziel — Rückflug läuft' : 'auf dem Hinflug');
   const target = (_wrGalaxy?.planets || []).find(p => p.id === trip.planetId);
-  const info = SPACE_INTENTS[trip.intent] || { icon: '🚀', name: trip.intent };
-  const ships = wrTripShipsDisplay(trip);   // 🚀 pro Trip (nicht mehr away.ships)
+  const info = SPACE_INTENTS[trip.intent] || { name: trip.intent };
+  const ships = wrTripShipsDisplay(trip);
+  const lead = wrLeadShip(ships);
   const list = Object.entries(ships).filter(([, n]) => n > 0)
-    .map(([k, n]) => `${wrShipArt(k)} ${n}`).join(' · ');
+    .map(([k, n]) => `<span title="${_wrEsc(SPACE_SHIP_BY_KEY[k]?.name || k)}">${wrShipArt(k)} ×${wrFmt(n)}</span>`).join('');
+  const id = _wrEsc(trip.id);
   return `
-    <div class="wr-trip ${back ? 'wr-trip-done' : ''}" data-wr-tripcard="${trip.id}" title="Verband ansehen">
-      <div class="wr-trip-head">${wrIntentArt(trip.intent)} <strong>${_wrEsc(info.name)}</strong> → ${_wrEsc(target?.name || 'Planet')}
-        <button type="button" class="wr-trip-more">${ccIcon('zoom')} Details</button></div>
-      <div class="wr-trip-body">
-        <span class="wr-trip-ships">${list || '—'}</span>
-        <span class="wr-trip-phase">${phase}</span>
+    <div class="wr-trip ${back ? 'wr-trip-done' : ''}" data-wr-tripcard="${id}" data-phase="${phase}">
+      <div class="wr-trip-head">
+        ${lead ? wrShipArt(lead.key, 'wr-mini wr-trip-lead') : wrIc('fleet')}
+        <div><span>${wrIntentArt(trip.intent)} ${_wrEsc(info.name)}</span>
+          <strong>${_wrEsc(target?.name || 'Planet')}</strong></div>
+        <button type="button" class="wr-trip-more" aria-label="Details zu ${_wrEsc(target?.name || info.name)}">${ccIcon('zoom')} Details</button>
       </div>
+      ${wrTripTrack(trip, now)}
+      <div class="wr-trip-ships">${list || 'Keine Begleitschiffe'}</div>
       ${back
         ? `<button class="wr-btn wr-btn-go" data-wr-claim="1">${wrIc('yield')} Flotte empfangen</button>`
-        : `<div class="wr-trip-eta">Rückkehr in <strong data-wr-eta="${trip.id}">${wrCountdown(ret - now)}</strong></div>
+        : `<div class="wr-trip-eta">Rückkehr · ${wrWhen(ret)}</div>
            ${(now < arrive && !trip.recalled)
-             ? `<button class="wr-btn wr-btn-sm wr-btn-recall" data-wr-recall="${trip.id}">${ccIcon('pin')} Zurückrufen`
+             ? `<button class="wr-btn wr-btn-sm wr-btn-recall" data-wr-recall="${id}"><span>${ccIcon('anchor')} Zurückrufen</span>`
                + `<span class="wr-btn-sub">Auftrag verfällt · ${wrFaltraumFrei(m)
                    ? `${ccIcon('bolt')} Faltraum-Anker: SOFORT zu Hause (1× am Tag)`
                    : 'Rückweg = bisherige Flugzeit'}</span></button>`
@@ -2653,12 +2691,13 @@ function wrTripStripHtml(m, trips) {
     const info   = SPACE_INTENTS[t.intent] || { icon: '🚀', name: t.intent };
     return `
       <button type="button" class="wr-ts-row${back ? ' wr-ts-done' : ''}" data-wr-tab="flotten"
-        title="Im Flotten-Tab ansehen">
+        data-wr-jump="${_wrEsc(t.id)}" title="Verband in der Flottenliste anzeigen">
         <span class="wr-ts-ic">${wrIntentArt(t.intent)}</span>
-        <span class="wr-ts-txt">${_wrEsc(target?.name || info.name)}</span>
+        <span class="wr-ts-txt">${_wrEsc(target?.name || 'Planet')}
+          <small>${_wrEsc(info.name)} · ${wrTripPhase(t, now)}</small></span>
         <span class="wr-ts-eta">${back
           ? `${wrIc('yield')} zurück`
-          : `<span data-wr-eta="${t.id}">${wrCountdown(ret - now)}</span>`}</span>
+          : `<small>Rückkehr in</small><span data-wr-eta="${_wrEsc(t.id)}">${wrCountdown(ret - now)}</span>`}</span>
       </button>`;
   }).join('');
   return `<div class="wr-tripstrip">${rows}</div>`;
@@ -4054,7 +4093,7 @@ function wrDetailHtml(m) {
           ? '<div class="wr-warn">Maximal 5 Flotten gleichzeitig unterwegs — warte, bis eine zurückkehrt.</div>'
           : (canScout && sonden < 1 ? '<div class="wr-warn">Für die Aufklärung muss mindestens eine 🛰️ Bohnen-Sonde im Verband sein.</div>' : '')}
         <button class="wr-btn wr-btn-go" data-wr-send="scout" ${(!canScout || sonden < 1 || busy || gate.blocked) ? 'disabled' : ''}>
-          🛰️ Verband entsenden</button>
+          ${wrIntentArt('scout')} Verband entsenden</button>
       </div>`;
   }
 
@@ -4144,8 +4183,8 @@ function wrDetailHtml(m) {
         ${!cleared ? `<button class="wr-btn wr-btn-go" data-wr-send="attack" ${(busy || jaeger < 1 || gate.blocked) ? 'disabled' : ''}>
             ${wrIc('atk')} Angreifen <span class="wr-btn-sub">${wrIc('atk')} ${wrFmt(power)} Kampfkraft</span></button>` : ''}
         ${cleared ? `<button class="wr-btn" data-wr-send="harvest" ${(busy || ernter < 1 || hp.kut < 1 || gate.blocked) ? 'disabled' : ''}>
-            ${wrIc("mine")} Abbauen <span class="wr-btn-sub">${resGated ? '🔒 Abbau-Tech fehlt'
-              : hp.kut < 1 ? '🚀 Kutter fehlt' : `≈ ${wrFmt(hp.main)} ${resIcon}`}</span></button>` : ''}
+            ${wrIc("mine")} Abbauen <span class="wr-btn-sub">${resGated ? `${ccIcon('lock')} Abbau-Tech fehlt`
+              : hp.kut < 1 ? `${wrShipArt('kutter')} Kutter fehlt` : `≈ ${wrFmt(hp.main)} ${resIcon}`}</span></button>` : ''}
         ${cleared && !colon ? (() => {
           // 🏛️ 26u: Die Mission verlangt einen kompletten Verband. Ohne diese Vorschau
           // sah man nur „colony_kit_incomplete", nachdem man auf Start gedrückt hatte.
@@ -4168,7 +4207,7 @@ function wrDetailHtml(m) {
           const nurAuswahl = kitFehlt.length > 0 && echtFehlt.length === 0;
           return `<button class="wr-btn${nurAuswahl ? '' : ' wr-btn-go'}" data-wr-send="colonize"
               ${(busy || gate.blocked || echtFehlt.length) ? 'disabled' : ''}>
-            🛸 ${nurAuswahl ? 'Verband zusammenstellen' : 'Kolonisieren'}
+            ${wrIntentArt('colonize')} ${nurAuswahl ? 'Verband zusammenstellen' : 'Kolonisieren'}
             <span class="wr-btn-sub">${echtFehlt.length
               ? `es fehlt: ${echtFehlt.map(x => wrKitLabel(x.was)).join(' · ')}`
               : nurAuswahl
@@ -7470,12 +7509,12 @@ function wrAmbushHint(ring, power, turret) {
   const safe  = power >= worst;
   const loss  = Math.round(wrAmbushLoss(worst, power, turret) * 100);
   return `<div class="${safe ? 'wr-good' : 'wr-bad'}">`
-       + `⚠️ Ring ${ring}: ${Math.round(a.chance * 100)} % Hinterhalt-Risiko (Stärke ${a.min}–${a.max}). `
+       + `${wrIc('atk')} Ring ${ring} · ${(wrAmbushChance(ring, _wrMember) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} % Hinterhalt-Risiko (Stärke ${a.min}–${a.max}). `
        + (safe
-          ? `Dein Verband (⚔️ ${wrFmt(power)}) kommt sicher durch.`
-          : `Bei ⚔️ ${wrFmt(power)} kann der Verband abgedrängt werden — der Auftrag scheitert dann.`)
+          ? `Dein Verband (${wrIc('atk')} ${wrFmt(power)}) kommt sicher durch.`
+          : `Bei ${wrIc('atk')} ${wrFmt(power)} kann der Verband abgedrängt werden — der Auftrag scheitert dann.`)
        + `</div><div class="wr-sub">Schlimmstenfalls ${loss} % Verluste`
-       + (turret > 0 ? ` (Geschütze senken das: 🛡️ ${wrFmt(turret)} Deckungsfeuer).` : ` — Geschütze am Hafen würden das senken.`)
+       + (turret > 0 ? ` (mit ${wrIc('def')} ${wrFmt(turret)} Deckungsfeuer).` : ` — Geschütze am Hafen würden das senken.`)
        + `</div>`;
 }
 // Pixel-Position eines Planeten auf dem Canvas — EINE Quelle für Zeichnen, Klick-Treffer
@@ -7820,11 +7859,8 @@ function wrDrawMap() {
     if (tp) {
       // Ziel ist der PLANET, nicht die Wabenmitte — sonst endet die Flugbahn daneben
       const tc = wrPlanetPos(tp, cx, cy, size);
-      const s = Date.parse(trip.startAt), a = Date.parse(trip.arriveAt), r = Date.parse(trip.returnAt), now = Date.now();
-      let f;                                             // 0 = Hafen, 1 = Ziel
-      if (now <= a) f = (a > s) ? (now - s) / (a - s) : 1;
-      else          f = (r > a) ? 1 - (now - a) / (r - a) : 0;
-      f = Math.max(0, Math.min(1, f));
+      const now = Date.now(), a = Date.parse(trip.arriveAt);
+      const f = wrTripFraction(trip, now);
       // Interpolation vom Raumhafen (Canvas-Mitte) zum Planeten
       const fx = cx + (tc.x - cx) * f, fy = cy + (tc.y - cy) * f;
 
@@ -7849,11 +7885,8 @@ function wrDrawMap() {
     const tp = (_wrGalaxy?.planets || []).find(p => p.id === o.trip.planetId);
     if (!tp) continue;
     const tc = wrPlanetPos(tp, cx, cy, size);
-    const st = Date.parse(o.trip.startAt), ar = Date.parse(o.trip.arriveAt),
-          rt = Date.parse(o.trip.returnAt), now = Date.now();
-    let f = (now <= ar) ? ((ar > st) ? (now - st) / (ar - st) : 1)
-                        : ((rt > ar) ? 1 - (now - ar) / (rt - ar) : 0);
-    f = Math.max(0, Math.min(1, f));
+    const now = Date.now(), ar = Date.parse(o.trip.arriveAt);
+    const f = wrTripFraction(o.trip, now);
     const fx = cx + (tc.x - cx) * f, fy = cy + (tc.y - cy) * f;
 
     ctx.save();
@@ -7880,6 +7913,19 @@ function wrDrawMap() {
   ctx.restore();   // 🔍 Ende der Zoom/Pan-Transformation
 }
 
+function wrTripAt(trips, mx, my, cx, cy, size, now) {
+  let nearest = null, distance = 28;
+  for (const trip of trips) {
+    const target = wrPlanetById(trip.planetId);
+    if (!target) continue;
+    const tc = wrPlanetPos(target, cx, cy, size);
+    const f = wrTripFraction(trip, now);
+    const d = Math.hypot(cx + (tc.x - cx) * f - mx, cy + (tc.y - cy) * f - my);
+    if (d <= distance) { distance = d; nearest = trip; }
+  }
+  return nearest;
+}
+
 // Klick → Quadrant/Planet auswählen
 function wrCanvasClick(ev) {
   const cv = document.getElementById('wr-canvas');
@@ -7895,19 +7941,10 @@ function wrCanvasClick(ev) {
 
   // Zuerst prüfen, ob die eigene reisende Flotte getroffen wurde — sie liegt ÜBER den
   // Waben, also muss sie auch beim Klick Vorrang haben. Position identisch zu wrDrawMap.
-  const trip0 = wrTrip(_wrMember);
-  if (trip0) {
-    const tp = (_wrGalaxy?.planets || []).find(p => p.id === trip0.planetId);
-    if (tp) {
-      const tc = wrPlanetPos(tp, cx, cy, size);
-      const s = Date.parse(trip0.startAt), a = Date.parse(trip0.arriveAt),
-            r = Date.parse(trip0.returnAt), now = Date.now();
-      let f = (now <= a) ? ((a > s) ? (now - s) / (a - s) : 1)
-                         : ((r > a) ? 1 - (now - a) / (r - a) : 0);
-      f = Math.max(0, Math.min(1, f));
-      if (Math.hypot(cx + (tc.x - cx) * f - mx, cy + (tc.y - cy) * f - my) < 28) { wrFleetLightbox(); return; }
-    }
-  }
+  // Alle eigenen Verbände prüfen. Bei Überlappung zählt der nächste, bei
+  // gleicher Entfernung das zuletzt gezeichnete (oben liegende) Schiff.
+  const hit = wrTripAt(wrTrips(_wrMember), mx, my, cx, cy, size, Date.now());
+  if (hit) { wrFleetLightbox(hit.id); return; }
 
   let best = null, bestD = 1e9;
   for (const q of wrAllQuadrants()) {
@@ -8070,19 +8107,12 @@ function wrBindEvents() {
         && !e.target.closest('[data-wr-boost]')) { wrFleetLightbox(tripCard.dataset.wrTripcard); return; }
 
     // Raumhafen: Ausbau + Geschütze
-    // 🛰️ 27s: Mitspieler-Flotten ein/aus. Nur Karte neu zeichnen, kein wrRender() —
-    // ein voller Neuaufbau würde offene Akkordeons und Auswahlen mit zurücksetzen.
-    // ⚠️ Der KNOPF selbst muss trotzdem neu, sonst zeigt er weiter das alte Symbol;
-    // deshalb wird er hier direkt umgeschrieben statt über einen Render-Umweg.
+    // Die Legende und der gedrückte Zustand werden gemeinsam erneuert.
     const othBtn = e.target.closest('[data-wr-others]');
     if (othBtn) {
       _wrShowOthers = !_wrShowOthers;
       try { localStorage.setItem(_WR_OTHERS_KEY, _wrShowOthers ? '1' : '0'); } catch (err) {}
-      othBtn.textContent = _wrShowOthers ? '👥' : '👤';
-      othBtn.title = `Flotten der Mitspieler ${_wrShowOthers ? 'ausblenden' : 'einblenden'}`;
-      othBtn.classList[_wrShowOthers ? 'add' : 'remove']('wr-zoom-on');
-      wrDrawMap();
-      wrRender();      // die Legende nennt Zustand und Anzahl — die muss mit
+      wrRender();
       return;
     }
     if (e.target.closest('#wr-port-up')) { await wrDefense('port_upgrade', null, null); return; }
@@ -8326,7 +8356,19 @@ function wrBindEvents() {
     if (e.target.closest('#wr-cart-clear')) { _wrCart = null; wrRender(); return; }
     // Angriffswellen + Hilferufe
     const tab = e.target.closest('[data-wr-tab]');
-    if (tab) { wrSetTab(tab.dataset.wrTab); return; }
+    if (tab) {
+      wrSetTab(tab.dataset.wrTab);
+      if (tab.dataset.wrJump) {
+        const card = [..._wrEl.querySelectorAll('[data-wr-tripcard]')]
+          .find(el => el.dataset.wrTripcard === tab.dataset.wrJump);
+        if (card) {
+          card.querySelector('.wr-trip-more').focus({preventScroll:true});
+          card.style.scrollMarginTop = ((_wrEl.querySelector('.wr-sticky')?.offsetHeight || 108) + 10) + 'px';
+          card.scrollIntoView({block:'start'});
+        }
+      }
+      return;
+    }
     const tech = e.target.closest('[data-wr-tech]');
     if (tech) { await wrBuyTech(tech.dataset.wrTech); return; }
     const tm = e.target.closest('[data-wr-transmute]');
@@ -9828,15 +9870,14 @@ function wrPortLightbox() {
 function wrFleetLightbox(tripId) {
   const m = _wrMember;
   const trips = wrTrips(m);
-  const trip = tripId ? (trips.find(t => t.id === tripId) || trips[0]) : trips[0];
+  const trip = tripId == null ? trips[0] : trips.find(t => String(t.id) === String(tripId));
   if (!trip) return;
   const ships  = wrTripShipsDisplay(trip);   // #36: Kolonieschiff auf dem Rückflug nicht mehr zeigen
   const target = (_wrGalaxy?.planets || []).find(p => p.id === trip.planetId);
   const info   = SPACE_INTENTS[trip.intent] || { icon: '🚀', name: trip.intent };
   const power  = wrFleetPower(ships), mine = wrFleetMine(ships);
-  const now = Date.now(), arrive = Date.parse(trip.arriveAt), ret = Date.parse(trip.returnAt);
-  const phase = now >= ret ? 'zurück im Hafen'
-              : (now >= arrive ? 'am Ziel — Rückflug läuft' : 'auf dem Hinflug');
+  const now = Date.now(), ret = Date.parse(trip.returnAt);
+  const phase = wrTripPhase(trip, now);
 
   let rows = '';
   for (const [k, n] of Object.entries(ships)) {
@@ -9857,7 +9898,7 @@ function wrFleetLightbox(tripId) {
   // Rohstoff-Beute Reichtum×45 (Erz) bzw. ×22 (Kristall). Die alte Vorformel (×4/×60)
   // zeigte JP „624 CC", während der Server längst mehr auszahlt.
   const beute = [];
-  if (target) {
+  if (target && !trip.recalled) {
     if (trip.intent === 'attack' && !target.cleared_by) {
       beute.push(`${wrFmt(Math.max(2000, target.enemy_strength * 50 + target.richness * 400))} CC bei Sieg`);
       { const rm = wrResMeta(target.resource_type);
@@ -9866,9 +9907,12 @@ function wrFleetLightbox(tripId) {
           : `${ccIcon('lock')} ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`); }
     } else if (trip.intent === 'harvest') {
       const rm = wrResMeta(target.resource_type);
+      // Dieselbe Vorschau wie vor dem Start, einschließlich Forschung und Frachtgrenze.
+      const hp = wrHarvestPreview(m, target, ships);
       beute.push(wrResMinable(m, target.resource_type)
-        ? `${wrFmt(Math.round(mine * target.richness * rm.mine))} ${wrResIc(target.resource_type)} ${_wrEsc(rm.name)}`
+        ? `${wrFmt(hp.main)} ${wrResIc(target.resource_type)} ${_wrEsc(rm.name)}`
         : `${ccIcon('lock')} ${_wrEsc(rm.name)} (Abbau-Tech fehlt)`);
+      if (hp.cut > 0) beute.push(`Frachtraum voll · ${wrFmt(hp.cut)} Einheiten bleiben liegen`);
     } else if (trip.intent === 'scout') {
       beute.push('Quadrant wird für den ganzen Clan aufgedeckt');
     } else if (trip.intent === 'colonize') {
@@ -9884,7 +9928,8 @@ function wrFleetLightbox(tripId) {
   //   anzuzeigen, und der Abstand dazwischen betrug hier eine Stunde.
   const kosten = wrResListe({ kri: trip.fuel, pla: trip.fuelPla, qua: trip.fuelQua }, '', '−');
 
-  const risk = wrAmbushHint(target?.ring || 0, power, wrTurretPower(m));
+  const risk = phase === 'Hinflug' ? wrAmbushHint(target?.ring || 0, power,
+    wrTurretPower(m) + wrPlanetCover(target, m) * wrTechTurret(m)) : '';
 
   try {
     document.getElementById('wr-overlay')?.remove();
@@ -9892,16 +9937,17 @@ function wrFleetLightbox(tripId) {
     ov.id = 'wr-overlay';
     ov.className = 'wr-overlay';
     ov.innerHTML = `
-      <div class="wr-lightbox wr-fleetbox">
-        <div class="wr-lb-title">Verband unterwegs</div>
+      <div class="wr-lightbox wr-fleetbox" data-wr-fleet="${_wrEsc(trip.id)}">
+        <div class="wr-lb-title">${wrIntentArt(trip.intent)} ${phase === 'Im Hafen' ? 'Verband im Hafen' : 'Verband unterwegs'}</div>
         <div class="wr-lb-desc">${_wrEsc(info.name)} → <strong>${_wrEsc(target?.name || 'Planet')}</strong>
           ${target ? `<span class="wr-sub">(Quadrant ${_wrEsc(target.quadrant)} · Ring ${target.ring})</span>` : ''}</div>
-        <div class="wr-fl-list">${rows || '<div class="wr-sub">—</div>'}</div>
+        ${wrTripTrack(trip, now)}
+        <div class="wr-fl-list">${rows || '<div class="wr-sub">Keine Begleitschiffe</div>'}</div>
         <div class="wr-lb-stats">
           <span>${wrIc("atk")} Kampfkraft<strong>${wrFmt(power)}</strong></span>
           <span>${wrIc("mine")} Abbau<strong>${mine ? wrFmt(mine) : '—'}</strong></span>
-          <span>${ccIcon('pin')} Status<strong>${phase}</strong></span>
-          <span>${wrIc("time")} Rückkehr<strong>${now >= ret ? 'jetzt' : wrCountdown(ret - now)}</strong></span>
+          <span>${ccIcon('pin')} Zielankunft<strong>${trip.recalled ? 'Abgebrochen' : wrWhen(Date.parse(trip.arriveAt))}</strong></span>
+          <span>${wrIc("time")} Rückkehr<strong>${now >= ret ? 'jetzt' : wrWhen(ret)}</strong></span>
         </div>
         ${/* ⚠️ 27ab — REGRESSION AUS 27y, VON JP GEMELDET („beim Losschicken einer Flotte
               werden nicht die Kosten angezeigt mit den assets"):
@@ -9914,8 +9960,9 @@ function wrFleetLightbox(tripId) {
               Genau davor warnt der Kommentar bei `wrIcText` seit Juli: erst escapen,
               dann Bilder einsetzen — nie andersherum.
               Jeder Eintrag escapt seine Textteile jetzt beim BAUEN (siehe oben). */''}
-        ${beute.length ? `<div class="wr-fl-beute">🎁 Erwartet: ${beute.join(' · ')}</div>` : ''}
-        ${kosten ? `<div class="wr-fl-kosten">⛽ Treibstoff dieser Reise: ${kosten}</div>` : ''}
+        ${trip.recalled ? '<div class="wr-fl-beute">Auftrag abgebrochen. Der Verband kehrt ohne Beute zurück.</div>' : ''}
+        ${beute.length ? `<div class="wr-fl-beute">${ccIcon('crate')} Erwartet · ${beute.join(' · ')}</div>` : ''}
+        ${kosten ? `<div class="wr-fl-kosten">${ccIcon('bolt')} Treibstoff · ${kosten}</div>` : ''}
         ${risk ? `<div class="wr-fl-risk">${risk}</div>` : ''}
         <button class="wr-btn wr-btn-go" id="wr-lb-ok">Schließen</button>
       </div>`;
@@ -10196,6 +10243,41 @@ function wrReport(r) {
   }
 }
 
+// Nur betroffene Karten wechseln. Eine laufende Auswahl in anderen Bereichen
+// bleibt beim Übergang zum Rückflug und an der Beschleunigungsgrenze stehen.
+function wrTickTrip(trip, now) {
+  if (!_wrEl) return;
+  const id = String(trip.id);
+  const { phase, progress, remaining } = wrTripLeg(trip, now);
+  const card = [..._wrEl.querySelectorAll('[data-wr-tripcard]')].find(el => el.dataset.wrTripcard === id);
+  const arrive = Date.parse(trip.arriveAt);
+  const changed = card && card.dataset.phase !== phase;
+  const tooLate = arrive - now < (WR_BOOST_MINUTES + 5) * 60000;
+  if (changed || (tooLate && card?.querySelector('[data-wr-boost]'))) {
+    card.outerHTML = wrTripHtml(_wrMember, trip);
+  }
+  if (changed) {
+    const strip = _wrEl.querySelector('.wr-tripstrip');
+    if (strip) strip.outerHTML = wrTripStripHtml(_wrMember, wrTrips(_wrMember));
+    const box = document.querySelector('.wr-fleetbox');
+    if (box?.dataset.wrFleet === id) {
+      const top = box.parentElement.scrollTop;
+      wrFleetLightbox(id);
+      const overlay = document.getElementById('wr-overlay');
+      if (overlay) overlay.scrollTop = top;
+    }
+  }
+  const outward = phase === 'Hinflug';
+  const end = outward ? arrive : Date.parse(trip.returnAt);
+  const f = wrTripFraction(trip, now);
+  for (const track of document.querySelectorAll('[data-wr-track]')) {
+    if (track.dataset.wrTrack !== id) continue;
+    const leg = track.querySelector('[data-wr-leg]');
+    if (leg && leg.textContent !== remaining) leg.textContent = remaining;
+    track.querySelector('i').style.width = progress + '%';
+  }
+}
+
 // ── Loop: Countdown + automatische Abrechnung bei Rückkehr ──────────────────
 function wrStartLoop() {
   if (_wrTimer) clearInterval(_wrTimer);
@@ -10240,12 +10322,15 @@ function wrStartLoop() {
     if (!trips.length) return;
     let due = false;
     for (const t of trips) {
-      const rem = Date.parse(t.returnAt) - Date.now();
-      // Reise-Karte UND kompakte Leiste tragen dasselbe Attribut -> querySelectorAll.
-      for (const eta of document.querySelectorAll(`[data-wr-eta="${t.id}"]`)) {
-        eta.textContent = wrCountdown(rem);
-      }
+      const now = Date.now(), rem = Date.parse(t.returnAt) - now;
+      wrTickTrip(t, now);
       if (rem <= 0) due = true;
+    }
+    for (const eta of document.querySelectorAll('[data-wr-eta]')) {
+      const t = trips.find(t => String(t.id) === eta.dataset.wrEta);
+      if (!t) continue;
+      const label = wrCountdown(Date.parse(t.returnAt) - Date.now());
+      if (eta.textContent !== label) eta.textContent = label;
     }
     wrDrawMap();
     if (due) { await wrTryClaim(false); }

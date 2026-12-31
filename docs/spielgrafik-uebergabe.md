@@ -2,7 +2,7 @@
 
 Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `chatgpt/spielgrafik`. Vor jedem Push Remote neu prüfen, fremde Änderungen erhalten. Kein Force, Merge, Release oder Schreiben auf main. Nur lokale Testdaten. Auth, Datenbankkorrekturen, Supabase, SQL, g20.geojson, Avatare und Chattexte unverändert lassen.
 
-## JPs Stilkorrektur · auch für die 08:00-Runde
+## JPs Stilvorgaben
 
 **Dungeon und All gehören zur gemütlichen Welt des Cafés.** Vor neuen Bildern `app/assets/art/landscapes.webp`, `characters.webp` und die 22 unveränderten Porträts in `enemies.webp` nebeneinander ansehen. Warm gemaltes, verspieltes Abenteuer mit weichen Konturen, Honiglicht, Creme, Kupfer und Petrol. Rivalen sind selbstbewusst und verschmitzt. Festungen wirken bewohnt, mit leuchtenden Fenstern, Holz, Fähnchen und Kaffeepflanzen. Schwere Lava- und Schreckensmotive vermeiden.
 
@@ -32,11 +32,13 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - `b352be2` · Sechs Rezepte über `recipe-` plus Katalog-ID aus recipes.webp (66 368 Bytes) direkt im Café. Fehlbetrag neben dem Preis, Kühlungs- und Besitzstatus. Gästeliste auf dem Handy unter die Szene gerückt, langer Text darf umbrechen. Alle sechs bestehenden Szenen und Vorschaubilder beibehalten. 30/30 Tests.
 
-- 31.12. · Flotten und Handel · Die angefangenen Reisekarten, Kennzeichen und Angebote sind integriert. Rückkehr und Abwehr verwenden denselben Dialog mit getrennt scrollendem Bericht, Beutetabelle und festem Weiterknopf. Mehrere Meldungen warten auf Bestätigung, auch wenn sie in derselben Abrechnung eintreffen. Bestehende Grafiken in assets/space, ui.svg und nebula.webp, keine zusätzlichen Bilddateien. Abrechnung und Gruppenchat unverändert.
+- `463c259` · Flotten und Handel · Die angefangenen Reisekarten, Kennzeichen und Angebote sind integriert. Rückkehr und Abwehr verwenden denselben Dialog mit getrennt scrollendem Bericht, Beutetabelle und festem Weiterknopf. Mehrere Meldungen warten auf Bestätigung, auch wenn sie in derselben Abrechnung eintreffen. Bestehende Grafiken in assets/space, ui.svg und nebula.webp, keine zusätzlichen Bilddateien. Abrechnung und Gruppenchat unverändert.
+
+- 31.12. · Flottennavigation · Leitschiff, Auftrag, Ziel, Fortschritt, Ankunft und Rückkehr in den Reisedetails. Die Leiste springt zum gewählten Verband. Die Sternkarte sucht alle eigenen Schiffe und wählt bei Überlappung das nächste, bei gleichem Abstand das oberste. Flugkurs unverändert. Kartentasten unterhalb der Karte, weil der Mitspielerschalter bei Zoom einen Verband verdeckte. Die Abbauvorschau nutzt `wrHarvestPreview` mit Frachtraum und Forschung. Risiko berücksichtigt die vorhandene Technik. Beim Rückruf bleibt das Kolonieschiff sichtbar. Reiseaktionen verschwinden nach Ablauf ihrer Frist. Die beiden Pakete ab `b352be2` verwenden vorhandene Motive und erhöhen die Größe der Spielskripte und Stile zusammen um rund 3,7 kB mit gzip.
 
 ## Geprüft und offen
 
-31/31 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
+33/33 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
 
 - Seed 81, Karte und Abbruch. Simulierte Kampfergebnisse für Siegel, Niederlage am Tor, Durchbruch, alle sechs Waben der Eisenfeste, Burgherr, Bastion und Herr der Aschewacht. Eroberungsdaten in lokaler Speicherattrappe geprüft. Langer Automatikbericht gescrollt und geschlossen. Volles und leeres Inventar, 115 Karten und Inventarzeilen, sechs Auswahlen, Wechsel auf Zweihänder IV.
 - Alle 14 Schiffsfenster, Bauauswahl und Verwerfen, Hafen, Flotten, Technik und die schmale Bestandsleiste einschließlich 1.298.765 Erz bei drei Breiten geprüft. Alle 39 Länder- und 18 Anbaudialoge, drei Bündnisangebote, Café-Laden und Reiseziel Hamburg–Berlin einschließlich Abbrechen geöffnet.
@@ -47,8 +49,10 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - Neu mit lokalem Chromium und Touch bei 320/390/1280 px geprüft. Handelsangebote mit langem Namen und vier Rohstoffen, vier Flottenkarten und Details, zehn einzelne Berichte (u. a. Rückruf, verlorenes Rennen, Erstattung, Abwehr) und sechs direkt aufeinanderfolgende Meldungen. Wechsel per Tipp und Escape, Scrollposition, Breiten und sichtbare Schaltfläche geprüft. 31/31 Tests. Keine echten Käufe oder Buchungen.
 
-## Nächster Schritt am 31.12.
+- Navigation im lokalen Chromium bei 320/390/1280 px mit Touch und Testdaten. Fünf eigene Verbände in Normalansicht und bei 1,5-fachem Zoom mit Verschiebung, insgesamt 30 Treffer mit richtigem Ziel. Sprung aus der Leiste, langer Name, Abbau mit einem Kutter, drei Treibstoffarten, Rückruf und Beschleunigung mit lokaler Funktionsattrappe, Wechsel zum Rückflug und fünf fällige Ankünfte über `wrTryClaim` mit simulierten Antworten. Fünf Berichte in korrekter Reihenfolge. 33/33 Tests.
 
-1. Flottenwahl auf der Sternkarte mit mehreren Verbänden und bei Zoom prüfen. Reisephase, Rückruf, Vorschau für Abbau mit Kutter und Tipp auf die kompakte Leiste mit den Details abgleichen.
-2. Danach die noch offenen Bedienbilder und schmalen Ansichten bei Garnison, Routen, Kolonien und Hilferufen prüfen. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png und die vier Rohstoffbilder bewahren.
-3. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen. Früh sichern und Übergabe aktualisieren. Bei weiteren Dungeon-Änderungen den Test mit Seed 81 wiederholen.
+## Auftrag für den 31.12. um 19:10 Uhr
+
+1. Zuerst Garnisonen und Routen im All. In `app/js/weltraum.js` die Funktionen `wrGarrisonFleetHtml`, `wrRoutePanelHtml` und `wrRoutesHtml` prüfen. Vorhandene Schiffs- und Rohstoffmotive konsistent einsetzen. Verlegen, Rückholung, Beschleunigung, Frachtraum und Restlaufzeit mit langen Namen und hohen Beständen auf kleinen Displays prüfen. Zustände und Spielwerte bewahren.
+2. Danach Kolonien und Hilferufe einschließlich der Dialoge außerhalb der Weltraumansicht prüfen. Besonders auf verdeckte Knöpfe, Scrolling und den Wechsel zwischen Sternkarte und Hafen achten. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png und die vier Rohstoffbilder bewahren.
+3. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen. Früh sichern und Übergabe mit konkreten Restpunkten für die vorgesehene 22-Uhr-Prüfung aktualisieren. Bei weiteren Dungeon-Änderungen den Test mit Seed 81 wiederholen.

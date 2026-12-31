@@ -640,3 +640,53 @@ dialog.wr-report::backdrop {background:#040c16cf}
 #wr-report-ok {margin:0;background:var(--glaze);color:#3e230e;border-color:#ffcd83;justify-content:center}
 .wr-wrap .wr-trade-row.is-own {border-color:#b58851}
 .wr-trade-row .wr-btn {flex-direction:row;align-items:center;justify-content:center;gap:5px}
+/* Eigene Verbände und Weg zum nächsten Ankunftszeitpunkt */
+.wr-wrap .wr-trip {scroll-margin-top:118px;overflow-wrap:anywhere}
+.wr-wrap .wr-trip:focus-within {border-color:#f6cb80}
+.wr-wrap .wr-trip-head {display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;
+  margin:-12px -12px 0;padding:9px 10px;border-radius:10px 10px 0 0;border-bottom:1px solid #41626b;
+  background:linear-gradient(100deg,#12344b44,#0b2536a8),url('../assets/art/nebula.webp') center/cover}
+.wr-trip-head .wr-trip-lead {width:52px;height:52px;filter:drop-shadow(0 3px 4px #010811)}
+.wr-trip-head > div > span {color:#bce1e1;font-size:.78rem}
+.wr-trip-head strong {display:block;color:#ffdea4;font:700 1.15rem/1.26 var(--cc-serif)}
+.wr-wrap .wr-trip-more {display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.74rem}
+.wr-wrap .wr-trip-more .cc-icon {width:16px;height:16px}
+.wr-trip-ships {display:flex;gap:4px 10px;flex-wrap:wrap;font-size:.8rem;color:#d4e5e8}
+.wr-trip-ships > span {display:flex;align-items:center;gap:3px}
+.wr-trip-ships .wr-mini {width:30px;height:30px}
+.wr-trip .wr-trip-eta {margin:2px 0;color:#b9d1da}
+.wr-trip .wr-btn,.wr-trip .wr-sub {margin-top:8px;width:100%;font-size:.8rem}
+.wr-trip .wr-sub,.wr-trip .wr-btn-sub {color:#c1d5e0;font-size:.76rem;line-height:1.45}
+.wr-trip .wr-btn {justify-content:center;max-width:100%;white-space:normal}
+.wr-trip .wr-btn-go {flex-direction:row;gap:6px}
+.wr-track {margin:10px 0 14px;text-align:left}
+.wr-track > div:first-child {display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:.82rem;color:#d6e8ed}
+.wr-track strong {color:#92e0d8}
+.wr-track-line {margin:12px 14px;height:4px;background:#385362;border-radius:4px}
+.wr-track-line i {display:block;position:relative;background:linear-gradient(90deg,#49ada9,#f2c578);height:100%;border-radius:4px}
+.wr-track-line i .wr-ic {position:absolute;width:26px;height:26px;right:-13px;top:-11px;filter:drop-shadow(0 1px 2px #07111b)}
+.wr-fleetbox .wr-fl-row {grid-template-columns:38px minmax(0,1fr) auto auto;border-color:#31515c}
+.wr-fleetbox .wr-fl-name,.wr-fleetbox .wr-fl-n {font-size:.82rem;color:#e3edf2}
+.wr-fleetbox .wr-fl-beute {background:#0b232b;border-color:#467074;color:#a6e7d4}
+.wr-fleetbox .wr-fl-kosten {color:#ffda99}
+.wr-fleetbox .wr-fl-risk,.wr-fleetbox .wr-fl-kosten,.wr-fleetbox .wr-fl-beute,.wr-fleetbox .wr-sub {font-size:.8rem;line-height:1.5}
+.wr-fleetbox .wr-sub {color:#bbd1dd}
+.wr-fleetbox .wr-bad {color:#ffad98}
+.wr-fleetbox .wr-ic {vertical-align:middle}
+.wr-fleetbox #wr-lb-ok {margin-top:12px}
+.wr-wrap [data-wr-send] {min-height:44px;max-width:100%;overflow-wrap:anywhere}
+/* Keine Trefferfläche der Karte hinter der Zoomsteuerung verstecken. */
+.wr-map-card .wr-zoom {position:static;flex-direction:row;align-items:center;gap:8px;
+  max-width:min(100%,71vh);margin:8px auto 0}
+.wr-map-card .wr-zoom-btn {background:#0b1c28;border-color:#41626b;color:#ddedf0;border-radius:12px}
+.wr-map-card [data-wr-others] {display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-left:auto;width:auto;padding:0 12px;font-size:.82rem;font-weight:600;line-height:1.3}
+.wr-map-card .wr-zoom-on {color:#ffe0a6;border-color:#bd8e56;background:#453424}
+.wr-map-card .wr-legend {color:#becfdd;font-size:.76rem}
+.wr-wrap .wr-ts-row {background:#0e2430;border-color:#44656e;color:#ffe4b2}
+.wr-wrap .wr-ts-done {background:#13352f;border-color:#54987d}
+.wr-ts-row .wr-ts-eta {text-align:right;color:#abe0dc;font-weight:600}
+.wr-ts-row small {display:block;overflow:hidden;text-overflow:ellipsis;font-size:.73rem;font-weight:400;color:#bed3dd}
+.wr-wrap .wr-ts-row:focus-visible {outline:2px solid #ffc96a}
+.wr-trip .wr-btn[data-wr-boost] {background:#194752;border-color:#437982;color:#fff4d8}
+.wr-trip .wr-btn-go {background:#236359;border-color:#59a186;color:#fff3ce}

@@ -467,3 +467,57 @@ test('Flotten- und Hafenberichte bleiben in Reihenfolge lesbar, auch bei mehrere
   fields.button.onclick();
   assert.equal(mounted.size, 0);
 });
+
+test('Sternkarte trifft jeden eigenen Verband auf Hin- und Rückflug', () => {
+  const { wrTripAt, wrPlanetPos, wrTripLeg, wrClearLayoutCache, setPlanets, restore } = run(`(() => {
+    const saved = _wrGalaxy;
+    return {wrTripAt, wrPlanetPos, wrTripLeg, wrClearLayoutCache,
+      setPlanets: planets => { _wrGalaxy = {planets}; },
+      restore: () => { _wrGalaxy = saved; }};
+  })()`);
+  const planets = [[-2,1],[2,-1],[0,-2],[0,2],[1,-2]].map(([qx,qy], i) => ({
+    id:'planet' + i, qx, qy, quadrant:qx + ',' + qy, richness:4
+  }));
+  const time = ms => new Date(ms).toISOString();
+  const trips = planets.map((p, i) => ({id:'f'+i, planetId:p.id,
+    startAt:time(0), arriveAt:time(600000), returnAt:time(1800000)}));
+  try {
+    wrClearLayoutCache();
+    setPlanets(planets);
+    for (const [now, phase] of [[300000, 'Hinflug'],[1200000, 'Rückflug']]) {
+      for (const [i, p] of planets.entries()) {
+        const {x,y} = wrPlanetPos(p,320,360,56);
+        assert.equal(wrTripAt(trips, (320+x)/2, (360+y)/2, 320,360,56,now)?.id, trips[i].id);
+        assert.equal(wrTripLeg(trips[i], now).phase, phase);
+        assert.equal(wrTripLeg(trips[i], now).progress, 50);
+      }
+    }
+    assert.equal(wrTripAt(trips, 0,0,320,360,56,300000), null);
+    assert.equal(wrTripAt(trips, 320,360,320,360,56,1800000).id, 'f4');
+    assert.equal(wrTripLeg(trips[0], 1800000).phase, 'Im Hafen');
+  } finally { restore(); wrClearLayoutCache(); }
+});
+
+test('Rückruf behält das Kolonieschiff und sperrt weitere Reiseaktionen', () => {
+  const { wrTripHtml, wrTripShipsDisplay, wrTripStripHtml } = run('({wrTripHtml, wrTripShipsDisplay, wrTripStripHtml})');
+  const m = {id:'lokal', coins:4000, space:{}};
+  const time = minutes => new Date(Date.now()+minutes*60000).toISOString();
+  const trip = {id:'f3', intent:'colonize', ships:{kolonie:1,jaeger:3},
+    startAt:time(-100), arriveAt:time(55), returnAt:time(120)};
+  assert.match(wrTripHtml(m,trip), /data-wr-boost="f3"/);
+  assert.match(wrTripHtml(m,trip), /data-wr-recall="f3"/);
+  assert.match(wrTripStripHtml(m,[trip]), /data-wr-jump="f3"/);
+  trip.arriveAt = time(25);
+  assert.doesNotMatch(wrTripHtml(m,trip), /data-wr-boost=/);
+  trip.arriveAt = time(-1);
+  assert.equal(wrTripShipsDisplay(trip).kolonie, 0);
+  assert.equal(trip.ships.kolonie, 1);
+  trip.recalled = true;
+  assert.equal(wrTripShipsDisplay(trip).kolonie, 1);
+  const html = wrTripHtml(m,trip);
+  assert.match(html, /Rückruf/);
+  assert.match(html, /ship_kolonie.png/);
+  assert.doesNotMatch(html, /data-wr-(boost|recall|claim)=/);
+  trip.returnAt = time(-1);
+  assert.match(wrTripHtml(m,trip), /data-wr-claim=/);
+});
