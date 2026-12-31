@@ -37,4 +37,7 @@
   <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
   <symbol id="milk" viewBox="0 0 24 24"><path d="M9 3h6m-5 1v4l-3 5v8h10v-8l-3-5V4M7 14h10"/></symbol>
   <symbol id="cake" viewBox="0 0 24 24"><path d="M3 21h18V11L9 6l-6 6zm0-9 18-1M3 17l18-1"/><circle cx="9" cy="4" r="2"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></symbol>
+  <symbol id="crate" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l9 5"/></symbol>
 </svg>

@@ -1635,7 +1635,7 @@ function wrIc(key) {
             : key === 'pla'  ? 'res_plasmoid'      // Ring-2-Rohstoff (JP 2026-07-27)
             : key === 'qua'  ? 'res_quantum'       // Ring-3-Rohstoff
             // JP 2026-07-29: `base_werft` (das stufenneutrale Blatt) statt `base_werft_1`.
-            // Inhaltlich identisch (byte-gleich), aber richtig: ein allgemeines Icon soll
+            // Eigenes leeres Dock als neutrales Symbol. Ein allgemeines Icon soll
             // nicht die Stufe-1-Variante sein — die Stufenbilder base_werft_1..3 gehören
             // ins Werft-Panel und in die Lightbox, wo die Stufe auch gemeint ist.
             : key === 'yard' ? 'base_werft'
@@ -3401,7 +3401,7 @@ function wrTechHtml(m) {
           running: `<span class="wr-tech-run">⏳ läuft — noch ${wrTechJobRestTxt(m, t.key)}</span>`,
           blocked: `<span class="wr-tech-lock">🔬 alle ${WR_TECH_SLOTS} Laborplätze belegt</span>`,
           soon:   '<span class="wr-tech-soon">in Vorbereitung</span>',
-          locked: `<span class="wr-tech-lock">🔒 braucht ${_wrEsc((SPACE_TECH_BY_KEY[t.requires] || {}).name || '')}</span>`,
+          locked: `<span class="wr-tech-lock">${ccIcon('lock')} braucht ${_wrEsc((SPACE_TECH_BY_KEY[t.requires] || {}).name || '')}</span>`,
           poor:   '<span class="wr-tech-poor">Mittel reichen nicht</span>',
           buy:    `<button class="wr-btn wr-btn-sm" data-wr-tech="${t.key}">Erforschen</button>`,
         }[st] || '';
@@ -3417,7 +3417,7 @@ function wrTechHtml(m) {
         return `<div class="wr-tech-node wr-tech-${st}">
             <span class="wr-fl-art wr-ship-zoom" data-wr-techinfo="${t.key}" title="Groß ansehen"><img src="assets/weltraum/${t.art}.png" alt=""
               onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
-              ><span class="wr-fl-fb">${a.icon}</span><span class="wr-zoom-hint">🔍</span></span>
+              ><span class="wr-fl-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></span>
             <strong class="wr-tech-name">${_wrEsc(t.name)}</strong>
             <span class="wr-tech-desc wr-sub">${wrIcText(t.wirkung)}</span>
             ${/* ⚗️ 2026-08-24: Wegweiser für die Techniken, deren GERÄT woanders steht.
@@ -3436,7 +3436,7 @@ function wrTechHtml(m) {
               t.kristall ? ` · ${wrFmt(t.kristall)} ${wrIc('kri')}` : ''}${
               t.plasmoid ? ` · ${wrFmt(t.plasmoid)} ${wrIc('pla')}` : ''}${
               t.quantum ? ` · ${wrFmt(t.quantum)} ${wrIc('qua')}` : ''}
-              <span class="wr-tech-dauer">${wrIc('time')} ${wrDur(wrTechMinFor(t))}</span></span>
+              <span class="wr-tech-dauer">${ccIcon('clock')} ${wrDur(wrTechMinFor(t))}</span></span>
             <span class="wr-tech-act">${aktion}</span>
           </div>`;
       }).join('');
@@ -3444,7 +3444,7 @@ function wrTechHtml(m) {
         <div class="wr-tech-ast-head"><span class="wr-ast-art wr-ship-zoom"
             data-wr-astinfo="${a.key}" title="Groß ansehen"><img src="assets/space/${a.art}.png" alt=""
             onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
-            ><span class="wr-ast-fb">${a.icon}</span><span class="wr-zoom-hint">🔍</span></span> ${_wrEsc(a.name)}${
+            ><span class="wr-ast-fb">${a.icon}</span><span class="wr-zoom-hint">${ccIcon('zoom')}</span></span> ${_wrEsc(a.name)}${
           a.live ? '' : ' <span class="wr-sub">— in Vorbereitung</span>'}</div>
         ${knoten}
       </div>`;
@@ -3497,8 +3497,8 @@ function wrTechHtml(m) {
           eines Astes wartet weiter auf ihre Vorstufe.</em></div>`;
       })()}
       ${(sp || bt) ? `<div class="wr-facts">
-        ${sp ? `<span>${wrIc('time')} Flugzeit: <strong>−${sp} %</strong></span>` : ''}
-        ${bt ? `<span>${wrIc('time')} Bauzeit: <strong>−${bt} %</strong></span>` : ''}
+        ${sp ? `<span>${ccIcon('clock')} Flugzeit: <strong>−${sp} %</strong></span>` : ''}
+        ${bt ? `<span>${ccIcon('clock')} Bauzeit: <strong>−${bt} %</strong></span>` : ''}
       </div>` : '<div class="wr-sub">Noch keine Technik erforscht.</div>'}
       <div class="wr-tech-grid">${spalten}</div>
     </div>`;
@@ -3820,11 +3820,11 @@ function wrRefineLightbox() {
   const def = WR_REFINE[Math.max(1, tier)];
   wrArtLightbox('base_raffinerie', '🏭', 'Raffinerie',
     'Erz und Koffeinkristall werden im Batch zu CoffeeCoins veredelt: beladen, warten, abholen. '
-  + 'Jede Ausbaustufe im Ast 🏭 Raffinerie & Logistik erhöht Chargengröße, Tempo und Kurs.', [
-    ['🔬 Stufe', tier < 1 ? 'nicht erforscht' : `${tier} von 6`],
-    [`${wrIc('time')} Laufzeit`, tier < 1 ? '—' : `${def.hours} h je Charge`],
-    ['💰 Kurs', tier < 1 ? '—' : `${def.rErz} CC/${wrIc('erz')} · ${def.rKri} CC/${wrIc('kri')}`],
-    ['📦 Charge max', tier < 1 ? '—' : `${wrFmt(def.capErz)} ${wrIc('erz')} / ${wrFmt(def.capKri)} ${wrIc('kri')}`],
+  + 'Jede Ausbaustufe im Ast Raffinerie & Logistik erhöht Chargengröße, Tempo und Kurs.', [
+    [ccIcon('aim')+' Stufe', tier < 1 ? 'nicht erforscht' : `${tier} von 6`],
+    [`${ccIcon('clock')} Laufzeit`, tier < 1 ? '—' : `${def.hours} h je Charge`],
+    [ccIcon('bean')+' Kurs', tier < 1 ? '—' : `${def.rErz} CC/${wrIc('erz')} · ${def.rKri} CC/${wrIc('kri')}`],
+    [ccIcon('crate')+' Charge max', tier < 1 ? '—' : `${wrFmt(def.capErz)} ${wrIc('erz')} / ${wrFmt(def.capKri)} ${wrIc('kri')}`],
     // 26o: die Ring-Rohstoffe als eigene Zeile — sonst fällt gar nicht auf, dass eine
     // höhere Stufe sie freischaltet.
     [`${wrIc('pla')}${wrIc('qua')} Ring-Rohstoffe`, tier < 1 ? '—'
@@ -4222,10 +4222,10 @@ function wrStationLightbox() {
   + `Aus ${WR_FALLBACK_DAYS} Tagen werden ${WR_FALLBACK_DAYS * WR_FALLBACK_STATION_MULT}, `
   + `mit Frühwarn-Netz aus ${WR_FALLBACK_E12} sogar ${WR_FALLBACK_E12 * WR_FALLBACK_STATION_MULT}. `
   + `Sie macht Planeten NICHT unverlierbar — wer gar nicht hinsieht, verliert sie trotzdem.`, [
-    ['🔬 Freischaltung', `${_wrEsc(wrTechName('wt_f7'))}<br><span class="wr-sub">${_wrEsc(wrTechRef('wt_f7'))}</span>`],
-    ['🛡️ Voraussetzung', 'Planeten-Geschütze Stufe 3'],
-    ['💰 Kosten', wrPreisTxt(c)],   // 27p
-    ['📡 Reichweite', 'ganzer Quadrant, eine Station je Quadrant'],
+    [ccIcon('aim')+' Freischaltung', `${_wrEsc(wrTechName('wt_f7'))}<br><span class="wr-sub">${_wrEsc(wrTechRef('wt_f7'))}</span>`],
+    [ccIcon('shield')+' Voraussetzung', 'Planeten-Geschütze Stufe 3'],
+    [ccIcon('bean')+' Kosten', wrPreisTxt(c)],   // 27p
+    [ccIcon('world')+' Reichweite', 'ganzer Quadrant, eine Station je Quadrant'],
   ]);
 }
 
@@ -9746,16 +9746,16 @@ function wrTechLightbox(key) {
   const t = SPACE_TECH_BY_KEY[key];
   if (!t) return;
   const st = wrTechState(_wrMember, t);
-  const stLabel = { owned: '✓ erforscht', soon: 'in Vorbereitung', locked: '🔒 Voraussetzung fehlt',
+  const stLabel = { owned: '✓ erforscht', soon: 'in Vorbereitung', locked: ccIcon('lock')+' Voraussetzung fehlt',
                     poor: 'Mittel reichen nicht', buy: 'erforschbar' }[st] || '';
   const ast = SPACE_TECH_ASTE.find(a => a.key === t.ast) || {};
   const cost = wrPreisTxt(t);   // 27p: die Lightbox rendert HTML (wrArtLightbox)
-  const rows = [['💰 Kosten', cost],
+  const rows = [[ccIcon('bean')+' Kosten', cost],
                 // ⏱️ 27q: auch hier — die Lightbox ist der Ort, an dem man ein Projekt
                 // vor dem Kauf ansieht.
-                [`${wrIc('time')} Dauer`, wrDur(wrTechMinFor(t))],
-                ['📊 Status', stLabel], [`${ast.icon || '🔬'} Ast`, _wrEsc(ast.name || '')]];
-  if (t.requires) rows.push(['🔗 Braucht', _wrEsc((SPACE_TECH_BY_KEY[t.requires] || {}).name || t.requires)]);
+                [`${ccIcon('clock')} Dauer`, wrDur(wrTechMinFor(t))],
+                [ccIcon('bars')+' Status', stLabel], [`${ccIcon('map')} Ast`, _wrEsc(ast.name || '')]];
+  if (t.requires) rows.push([ccIcon('map')+' Braucht', _wrEsc((SPACE_TECH_BY_KEY[t.requires] || {}).name || t.requires)]);
   wrArtLightbox(t.art, ast.icon || '🔬', t.name, t.wirkung, rows, 'weltraum');
 }
 
@@ -9771,9 +9771,9 @@ function wrWerftLightbox() {
     // ⚠️ 27u: die Hellingen gehören hierher — sie sind seit dieser Migration die Kennzahl,
     // die über einen Grossauftrag entscheidet. Ohne sie erklärt die Lightbox die Werft
     // über zwei Rabatte und verschweigt das, was man tatsächlich merkt.
-    ['⚓ Hellingen', `${wrYardSlots(m)} Rümpfe gleichzeitig`],
-    [`${wrIc("time")} Bauzeit`, `−${Math.round(wrYardDef(wrYardLevel(m)).timeCut * 100)} %`],
-    ['💰 Kosten', `−${Math.round(wrYardDef(wrYardLevel(m)).costCut * 100)} %`],
+    [ccIcon('settings')+' Hellingen', `${wrYardSlots(m)} Rümpfe gleichzeitig`],
+    [`${ccIcon('clock')} Bauzeit`, `−${Math.round(wrYardDef(wrYardLevel(m)).timeCut * 100)} %`],
+    [ccIcon('bean')+' Kosten', `−${Math.round(wrYardDef(wrYardLevel(m)).costCut * 100)} %`],
   ]);
 }
 
@@ -9783,11 +9783,11 @@ function wrPortLightbox() {
     'Dein persönlicher Heimatstützpunkt. Von hier startet jede Reise, hier stehen deine '
   + 'Geschütze und hier liegt die Heimatflotte. Alle Clan-Mitglieder starten aus demselben '
   + 'Quadranten, aber jeder baut seinen eigenen Hafen aus.', [
-    ['⬚ Bauslots', def.slots],
+    [ccIcon('settings')+' Bauslots', def.slots],
     [`${wrIc("def")} Feuerkraft`, wrFmt(wrTurretPower(m))],
     // ⚡ 26p: Bedarf/Versorgung gehören in die Hafen-Übersicht — hier schaut man nach,
     // warum die Feuerkraft darüber nicht zur Summe der Bauplätze passt.
-    ['⚡ Energie', `${wrFmt(wrPowerDemand(m))} / ${wrFmt(wrPowerSupply(m))}`
+    [ccIcon('bolt')+' Energie', `${wrFmt(wrPowerDemand(m))} / ${wrFmt(wrPowerSupply(m))}`
                 + `${wrPowerFactor(m) < 1 ? ` — ${Math.round(wrPowerFactor(m) * 100)} %` : ''}`],
     [`${wrIc("fleet")} Schiffe`, wrFmt(Object.values(wrHomeShips(m)).reduce((a, b) => a + (parseInt(b, 10) || 0), 0))],
     [`${wrIc("colony")} Kolonien`, wrFmt(Object.keys(wrColonies(m)).length)],

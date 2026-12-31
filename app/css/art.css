@@ -334,3 +334,14 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .warrior .krieger-slot {width:clamp(94px,27vw,112px);font:500 11px/1.25 system-ui;hyphens:auto}
 .warrior .kr-rank {color:#ffd593}
 .kr-option .kr-active {display:flex;align-items:center;gap:3px;color:#99e7cd}
+
+/* Großansicht auch bei niedriger Bildschirmhöhe vollständig erreichbar. */
+.wr-overlay:has(.wr-lightbox) {align-items:flex-start;overflow:auto;overscroll-behavior:contain;padding:12px}
+.wr-overlay .wr-lightbox {margin:auto;min-width:0;overflow-wrap:anywhere;padding:14px}
+.wr-lightbox .wr-lb-art {max-width:min(280px,38vh);background:radial-gradient(ellipse,#253c50a8,#060c15d9),url('../assets/art/nebula.webp') center/cover}
+.wr-lightbox .wr-lb-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+.wr-lightbox .wr-lb-stats > span {color:#b4c6df}
+.wr-lightbox .wr-lb-stats .wr-ic {display:inline-flex;align-self:center;background:none;border:0;padding:0}
+.wr-lightbox .wr-lb-desc {color:#c1d3e6}
+#wr-lb-ok {min-height:44px}
+.wr-lightbox .wr-lb-stats > span > .cc-icon {align-self:center;color:#f8cc81;width:16px;height:16px}

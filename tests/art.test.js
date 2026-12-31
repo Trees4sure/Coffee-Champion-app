@@ -174,3 +174,22 @@ test('32 Sonderorte nutzen dieselben Motive auf der Karte und im Dialog, auch na
   }
   assert.equal(sprites.size,32);
 });
+
+test('Weltraum hat getrennte Werft- und Hafenstufen sowie Bilder für alle Technologien', () => {
+  const bases = ['base_werft','base_station','base_raffinerie','base_kristallreactor'];
+  for (let level=1; level<=3; level++) {
+    const space = {yard:{level},base:{level}};
+    bases.push('base_werft_' + run('wrYardLevel')({space}), 'base_' + run('wrBaseLevel')({space}));
+  }
+  const files = bases.map(id => 'assets/space/' + id + '.png');
+  for (const {art} of run('SPACE_TECH')) files.push('assets/weltraum/' + art + '.png');
+  const unique = new Set();
+  for (const file of files) {
+    const data = fs.readFileSync(path.join(app,file));
+    assert.equal(data.toString('ascii', 1,4), 'PNG', file);
+    if (file.startsWith('assets/space/')) {
+      assert.ok(!unique.has(data.toString('base64')),file);
+      unique.add(data.toString('base64'));
+    }
+  }
+});
