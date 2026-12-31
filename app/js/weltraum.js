@@ -1976,7 +1976,8 @@ function wrTabsHtml() {
                onerror="this.parentNode.classList.add('wr-art-fail');this.remove()"
              ><span class="wr-tab-fb">${t.icon}</span></span>`
           : ccIcon(({karte:'world', tech:'potion', handel:'hall', log:'calendar', aufgaben:'aim', stats:'bars'})[t.key] || 'star')
-        } <span class="wr-tab-l">${t.name}</span></button>`).join('')}</div>`;
+        } <span class="wr-tab-l">${t.name}</span>
+          <span class="wr-tab-short" aria-hidden="true">${({hafen:'Hafen',tech:'Labor'})[t.key] || t.name}</span></button>`).join('')}</div>`;
 }
 function wrSetTab(key) {
   if (!WR_TABS.some(t => t.key === key) || _wrTab === key) return;
@@ -2092,66 +2093,90 @@ function _wrHelpMarkSeen(ids) {
     localStorage.setItem(_WR_HELP_SEEN_KEY, JSON.stringify(s));
   } catch (e) {}
 }
+function wrHelpClock(w) {
+  const end = Date.parse(w.arrive_at);
+  return `<strong data-wr-help-end="${end}">${wrCountdown(end - Date.now())}</strong>`;
+}
+
+function wrTickHelp(root) {
+  for (const clock of root.querySelectorAll('[data-wr-help-end]')) {
+    const ms = Number(clock.dataset.wrHelpEnd) - Date.now();
+    clock.textContent = ms > 0 ? wrCountdown(ms) : 'Zeit abgelaufen';
+    if (ms > 0) continue;
+    const send = clock.closest('.wr-call,dialog')?.querySelector('[data-wr-help],#wr-help-send');
+    if (send) send.disabled = true;
+  }
+}
+
+// Nur der Inhalt scrollt. Die beiden Aktionen bleiben auch bei vielen Hilferufen erreichbar.
+function wrOpenHelpBox(id, title, scene, body, actions) {
+  const box = document.createElement('dialog');
+  box.id = id;
+  box.className = 'wr-help-box';
+  box.setAttribute('aria-labelledby', id + '-title');
+  box.innerHTML = `<h2 id="${id}-title">${title}</h2>
+    <div class="wr-help-body" tabindex="0">
+      <div class="wr-scene wr-scene-${scene}" aria-hidden="true"></div>${body}
+    </div><footer>${actions}</footer>`;
+  document.body.appendChild(box);
+  if (box.showModal) box.showModal();
+  else box.setAttribute('open', '');
+  const clock = setInterval(() => {
+    if (box.isConnected) wrTickHelp(box);
+    else clearInterval(clock);
+  }, 1000);
+  box.addEventListener('close', () => { clearInterval(clock); box.remove(); });
+  box.addEventListener('click', e => {
+    if (e.target.closest('[data-wr-dismiss]')) wrCloseHelpBox(box);
+  });
+  return box;
+}
+
+function wrCloseHelpBox(box) {
+  if (box.close) box.close();
+  box.remove();
+}
+
+function wrHelpBlocked() {
+  return document.querySelector('dialog[open], #wr-overlay, #quiz-modal:not(.hidden)') ||
+    document.getElementById('loan-modal')?.innerHTML;
+}
+
 async function wrCheckHelpPopup() {
   try {
     const me = (typeof currentUserData !== 'undefined' && currentUserData) || _wrMember;
     if (!me?.id) return;
     // Nicht über andere Modals legen (Quiz/Kredit/eigenes)
-    if (document.getElementById('wr-help-modal') || document.getElementById('loan-modal')?.innerHTML) return;
+    if (wrHelpBlocked()) return;
     if (typeof DB === 'undefined' || !DB.fetchSpaceWaves) return;
     const waves = await DB.fetchSpaceWaves();
     const seen = new Set(_wrHelpSeen());
     const fresh = (waves || []).filter(w => w.help_open && w.member_id !== me.id
       && !seen.has(w.id) && Date.parse(w.arrive_at) > Date.now());
-    if (!fresh.length) return;
-    _wrHelpMarkSeen(fresh.map(w => w.id));
+    if (!fresh.length || wrHelpBlocked()) return;
     const nameOf = (id) => {
       const u = (typeof appData !== 'undefined' && appData?.users || []).find(x => x.id === id);
       return u?.name || 'Ein Clan-Mitglied';
     };
     const list = fresh.map(w => {
       const tier = wrWaveTier(w.strength);
-      return `<div style="margin:8px 0"><strong>${_wrEsc(nameOf(w.member_id))}</strong> ruft um Hilfe —
-        ${_wrEsc(tier.name)} (Stärke ${wrFmt(w.strength)}) schlägt in
-        <b>${wrCountdown(Date.parse(w.arrive_at) - Date.now())}</b> ein!</div>`;
+      return `<div class="wr-help-entry"><strong>${_wrEsc(nameOf(w.member_id))}</strong>
+        <div>${_wrEsc(tier.name)} · Stärke ${wrFmt(w.strength)}</div>
+        ${wrIc('time')} Zeit bis zum Einschlag · ${wrHelpClock(w)}</div>`;
     }).join('');
-    // ⚠️ FIX 2026-08-17 (JP, Screenshot `reference/Fehlermeldung_Popup-hilferuf.PNG`):
-    // Der Hilferuf klebte oben links, überdeckte die Kopfzeile und war unten so
-    // abgeschnitten, dass „Später" und „Zum Weltall" nicht mehr sichtbar waren — man
-    // konnte ihn also gar nicht wegklicken.
-    //
-    // URSACHE: Das Popup borgte sich `quiz-backdrop`/`quiz-box` aus `css/style.css`.
-    // Dort ist `.quiz-backdrop` aber `position: ABSOLUTE` und `.quiz-box`
-    // `position: relative` — beide setzen einen POSITIONIERTEN Eltern-Container voraus,
-    // den das Quiz-Modal mitbringt. `#wr-help-modal` ist ein nacktes <div> an
-    // `document.body`: kein `fixed`, kein Zentrieren, Inhalt im normalen Textfluss.
-    //
-    // ⚠️ ÜBERTRAGBARE LEHRE: Geborgte CSS-Klassen bringen ihre VORAUSSETZUNGEN nicht mit.
-    // `.quiz-card` (reines Aussehen) lässt sich überall verwenden, `.quiz-box`/-backdrop
-    // (Positionierung) nur im vorgesehenen Rahmen. Wer Layout-Klassen ausleiht, muss den
-    // Container mitliefern — hier die bereits vorhandene `.wr-overlay` (fixed, zentriert,
-    // z-index 9000), die im selben Stylesheet steht und genau dafür da ist.
-    let mEl = document.getElementById('wr-help-modal');
-    if (!mEl) { mEl = document.createElement('div'); mEl.id = 'wr-help-modal'; document.body.appendChild(mEl); }
-    mEl.className = 'wr-overlay';
-    mEl.innerHTML = `
-      <div class="quiz-box"><div class="quiz-card" style="text-align:center">
-        <div class="quiz-emoji">📣</div>
-        <h2>Hilferuf aus dem All!</h2>
-        ${list}
-        <p style="color:var(--muted);font-size:.8rem">Schick einen Verband zur Verstärkung — bei
-        erfolgreicher Abwehr winkt eine Bergungsprämie. Scheitert sie, verlierst auch du anteilig Schiffe.</p>
-        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
-          <button class="wr-btn" id="wr-help-later">Später</button>
-          <button class="wr-btn wr-btn-go" id="wr-help-go">${ccIcon('rocket')} Zum Weltall</button>
-        </div>
-      </div></div>`;
-    mEl.querySelector('#wr-help-later').onclick = () => mEl.remove();
-    mEl.querySelector('#wr-help-go').onclick = () => {
-      mEl.remove();
+    const box = wrOpenHelpBox('wr-help-modal', fresh.length === 1 ? 'Hilferuf aus dem All' : `${fresh.length} Hilferufe aus dem All`,
+      'beacon', list + `<p>Bei erfolgreicher Abwehr erhältst du eine Bergungsprämie.
+        Bei einer Niederlage verlierst auch du anteilig Schiffe.</p>`,
+      `<button class="wr-btn" id="wr-help-later" data-wr-dismiss>Später</button>
+       <button class="wr-btn wr-btn-go" id="wr-help-go">${ccIcon('rocket')} Zum Weltall</button>`);
+    _wrHelpMarkSeen(fresh.map(w => w.id));
+    box.querySelector('#wr-help-go').onclick = () => {
+      wrCloseHelpBox(box);
       try {
         if (typeof switchView === 'function') switchView('imperium');
-        setTimeout(() => document.querySelector('#imp-tabs [data-tab="weltall"]')?.click(), 250);
+        // Bei vollständiger Forschung öffnet das Imperium das All bereits selbst.
+        const tab = document.querySelector('#imp-tabs [data-tab="weltall"]');
+        if (tab && !tab.classList.contains('active')) tab.click();
       } catch (e) {}
     };
   } catch (e) { /* Popup darf den Poll nie stören */ }
@@ -4148,6 +4173,8 @@ function wrDetailHtml(m) {
             : `${wrFoeFor(p).name} · Stärke ${wrFmt(p.enemy_strength)}`}</div>
         </div>
       </div>
+      ${p.colonized_by === m?.id ? `<button type="button" class="wr-btn wr-btn-sm" data-wr-goto-colony="${_wrEsc(p.id)}">
+        ${wrIc('port')} Im Raumhafen verwalten</button>` : ''}
       <div class="wr-facts">
         <span>Vorkommen: <strong>${resName}</strong></span>
         <span>Reichtum: <strong>${'★'.repeat(p.richness)}${'☆'.repeat(Math.max(0, 5 - p.richness))}</strong></span>
@@ -4531,7 +4558,8 @@ function wrPlanetDefHtml(m, p) {
 
   return `
     <div class="wr-pdef">
-      <div class="wr-card-title">🏙️ Kolonie & Verteidigung
+      <div class="wr-scene wr-scene-colony" aria-hidden="true"></div>
+      <div class="wr-card-title">${wrIc('colony')} Kolonie &amp; Verteidigung
         <span class="wr-sub">Stufe ${clv} · ${dlv ? `${wrIc('def')} ${wrFmt(wrPlanetDef(p))} Feuerkraft` : 'ohne Geschütze'}${
           stationHere ? ' · 📡 Quadranten-Station' : ''}</span></div>
       ${/* ⚠️ 27o: dieselbe Quelle wie das Dreieck in der Liste — hier ausgeschrieben.
@@ -4545,7 +4573,7 @@ function wrPlanetDefHtml(m, p) {
       })()}
 
       <div class="wr-pdef-row">
-        <div class="wr-pdef-lbl">🏙️ Kolonie-Ausbau <span class="wr-sub">Stufe ${clv} von 3</span></div>
+        <div class="wr-pdef-lbl">${wrIc('colony')} Kolonie-Ausbau <span class="wr-sub">Stufe ${clv} von 3</span></div>
         <div class="wr-pdef-val">${wrResIc(p.resource_type)} ${wrFmt(yieldFor(clv))}/Tag</div>
         ${(() => {
           // 🏗️ 27ad (JP 2026-08-22: „Eine Kolonie Stufe zu erhoehen kostet keine Zeit
@@ -4905,7 +4933,7 @@ function wrColoniesHtml(m) {
       .filter(Boolean).join(' · ');
     rows += `
       <div class="wr-col-item${offen ? ' wr-col-open' : ''}">
-        <button type="button" class="wr-col-row" data-wr-coltoggle="${_wrEsc(id)}">
+        <button type="button" class="wr-col-row" aria-expanded="${offen}" data-wr-coltoggle="${_wrEsc(id)}">
           <span class="wr-col-caret">${offen ? '▾' : '▸'}</span>
           <span>${wrResIc(typ)} ${wrColonyWarnBadge(m, pl)}${_wrEsc(c.name || 'Kolonie')}
             <span class="wr-sub">Ring ${pl ? pl.ring : '?'}${pl ? ` · ${_wrEsc(pl.quadrant)}` : ''}</span></span>
@@ -4941,14 +4969,10 @@ function wrColoniesHtml(m) {
               MERKE: Wenn zwei Orte denselben Gegenstand zeigen, die Panel-LISTE
               vergleichen, nicht nur prüfen, ob „etwas" da ist. */''}
         ${offen && pl ? `<div class="wr-col-body">
+            <button class="wr-btn wr-btn-sm" data-wr-colmap="${_wrEsc(id)}">${ccIcon('map')} Auf der Sternkarte zeigen</button>
             ${wrFallbackHtml(pl, m)}
             ${wrPlanetDefHtml(m, pl)}
             ${wrRoutePanelHtml(m, pl)}
-            ${/* Für alles Flottenbezogene (Angriff, Verstärkung, Kolonieschiff) bleibt die
-                  Karte der richtige Ort — der Verband-Picker gehört an die Flugbahn.
-                  Dieser Knopf springt dorthin, statt den Picker zu duplizieren. */''}
-            <button class="wr-btn wr-btn-sm" data-wr-colmap="${_wrEsc(id)}"
-              >🌌 Auf der Sternkarte zeigen</button>
           </div>` : ''}
         ${offen && !pl ? '<div class="wr-col-body"><div class="wr-sub">Planetendaten noch nicht geladen.</div></div>' : ''}
       </div>`;
@@ -4984,7 +5008,7 @@ function wrColoniesHtml(m) {
     const risk  = wrFallbackAt(pl, m);
     return `
       <div class="wr-col-item${offen ? ' wr-col-open' : ''}">
-        <button type="button" class="wr-col-row" data-wr-coltoggle="${_wrEsc(id)}">
+        <button type="button" class="wr-col-row" aria-expanded="${offen}" data-wr-coltoggle="${_wrEsc(id)}">
           <span class="wr-col-caret">${offen ? '▾' : '▸'}</span>
           <span>${wrResIc(pl.resource_type)} ${_wrEsc(pl.name || 'Planet')}
             <span class="wr-sub">Ring ${pl.ring} · ${_wrEsc(pl.quadrant)}</span></span>
@@ -5000,11 +5024,10 @@ function wrColoniesHtml(m) {
             : (wreck > 0 ? wrFmt(wreck) : '★'.repeat(Math.max(1, pl.richness || 1)))}</strong>
         </button>
         ${offen ? `<div class="wr-col-body">
+            <button class="wr-btn wr-btn-sm" data-wr-colmap="${_wrEsc(id)}">${ccIcon('map')} Auf der Sternkarte zeigen</button>
             ${wrFallbackHtml(pl, m)}
             ${wrPlanetDefHtml(m, pl)}
             ${wrRoutePanelHtml(m, pl)}
-            <button class="wr-btn wr-btn-sm" data-wr-colmap="${_wrEsc(id)}"
-              >🌌 Auf der Sternkarte zeigen</button>
           </div>` : ''}
       </div>`;
   }
@@ -5110,7 +5133,7 @@ function wrSecCard(key, head, sum, body, foot, cls) {
   const offen = wrSecOpen(key);
   return `
     <div class="wr-card ${cls || ''} wr-sec${offen ? ' wr-sec-open' : ''}">
-      <button type="button" class="wr-sec-head" data-wr-sec="${key}">
+      <button type="button" class="wr-sec-head" aria-expanded="${offen}" data-wr-sec="${key}">
         <span class="wr-sec-caret">${offen ? '▾' : '▸'}</span>
         <span class="wr-sec-title">${head}</span>
         <span class="wr-sec-sum">${sum || ''}</span>
@@ -5310,10 +5333,13 @@ function wrWaveHtml(m) {
 }
 
 // Hilferufe der anderen — hier schickt man Verstärkung los.
+function wrHelpOpen(w, m) {
+  return !!w?.help_open && w.member_id !== m?.id && w.id !== _wrWave?.id
+    && Date.parse(w.arrive_at) > Date.now();
+}
+
 function wrHelpCallsHtml(m) {
-  const mine = _wrWave?.id;
-  const calls = (_wrAllWaves || []).filter(w =>
-    w.help_open && w.id !== mine && w.member_id !== m?.id && Date.parse(w.arrive_at) > Date.now());
+  const calls = (_wrAllWaves || []).filter(w => wrHelpOpen(w, m));
   if (!calls.length) return '';
   let rows = '';
   for (const w of calls) {
@@ -5324,22 +5350,24 @@ function wrHelpCallsHtml(m) {
     rows += `
       <div class="wr-call">
         <div class="wr-call-main">
-          <strong>${tier.icon} ${_wrEsc(wrMemberName(w.member_id))}</strong> wird angegriffen
-          <span class="wr-sub">Stärke ${wrFmt(w.strength)} · Einschlag in ${wrCountdown(Date.parse(w.arrive_at) - Date.now())}
+          <strong>${_wrEsc(wrMemberName(w.member_id))}</strong> wird angegriffen
+          <span class="wr-sub">${_wrEsc(tier.name)}</span>
+          <span class="wr-sub">Stärke ${wrFmt(w.strength)} · Zeit bis zum Einschlag ${wrHelpClock(w)}
             ${sum > 0 ? ` · bereits 🤝 ${wrFmt(sum)}` : ''}</span>
         </div>
         ${helping
           ? '<span class="wr-call-done">✅ Du hilfst</span>'
-          : `<button class="wr-btn wr-btn-sm" data-wr-help="${w.id}">${wrIc('help')} Verstärkung</button>`}
+          : `<button class="wr-btn wr-btn-sm" data-wr-help="${_wrEsc(w.id)}">${wrIc('help')} Verstärkung</button>`}
       </div>`;
   }
   return `
     <div class="wr-card wr-card-call">
-      <div class="wr-card-title">📣 Hilferufe aus dem Clan
+      <div class="wr-scene wr-scene-beacon" aria-hidden="true"></div>
+      <div class="wr-card-title">${wrIc('help')} Hilferufe aus dem Clan
         <span class="wr-sub">— deine Schiffe kommen nach dem Kampf zurück</span></div>
       ${rows}
       <div class="wr-sub">Bei erfolgreicher Abwehr bekommst du eine Bergungsprämie.
-        Verlierst ihr, verlierst du anteilig Schiffe — Helfen ist nicht umsonst.</div>
+        Bei einer Niederlage verlierst auch du anteilig Schiffe.</div>
     </div>`;
 }
 
@@ -8262,7 +8290,17 @@ function wrBindEvents() {
     const cm = e.target.closest('[data-wr-colmap]');
     if (cm) {
       const pl = wrPlanetById(cm.dataset.wrColmap);
-      if (pl) { _wrSel = { planet: pl }; wrSetTab('karte'); }
+      if (pl) {
+        _wrSel = { planet: pl };
+        // Zoom behalten, aber die gewählte Kolonie in den sichtbaren Kartenausschnitt holen.
+        const cx = WR_CANVAS_W / 2, cy = WR_CANVAS_H / 2;
+        const pos = wrPlanetPos(pl, cx, cy, WR_HEX_SIZE);
+        _wrPanX = (cx - pos.x) * _wrZoom;
+        _wrPanY = (cy - pos.y) * _wrZoom;
+        _wrClampPan();
+        wrSetTab('karte');
+        wrScrollPanel(_wrEl.querySelector('.wr-map-card'));
+      }
       return;
     }
     // 📂 Abschnitts-Akkordeon auf/zu (Geschütze, Kolonien, Ungeschützt, Wrack, Abbau)
@@ -8277,7 +8315,11 @@ function wrBindEvents() {
     if (ct) {
       const id = ct.dataset.wrColtoggle;
       _wrColOpen = (_wrColOpen === id) ? null : id;
-      wrRender(); return;
+      if (_wrGarSel?.planetId !== id) _wrGarMode = 'garrison';
+      wrRender();
+      const item = _wrEl.querySelector('.wr-col-open .wr-col-row');
+      if (item) wrScrollPanel(item);
+      return;
     }
 
     // 🤝 Clan-Handel v2 (Gesuche + Schiffshandel)
@@ -9253,59 +9295,63 @@ async function wrResolveWave() {
 function wrHelpDialog(waveId) {
   const m = _wrMember;
   const w = (_wrAllWaves || []).find(x => x.id === waveId);
-  if (!w) return;
-  _wrHelpFleet = _wrHelpFleet || {};
+  if (!wrHelpOpen(w, m) || document.querySelector('.wr-help-box')) return;
+  _wrHelpFleet = {};
   const ships = wrHomeShips(m);
   let rows = '';
   for (const s of SPACE_SHIPS) {
     const have = parseInt(ships[s.key], 10) || 0;
     if (have < 1) continue;
-    const n = Math.min(have, parseInt(_wrHelpFleet[s.key], 10) || 0);
     rows += `
-      <div class="wr-fs-row${n > 0 ? ' wr-fs-on' : ''}">
+      <div class="wr-fs-row">
         <span class="wr-fs-ic">${wrShipArt(s.key, 'wr-mini wr-mini-md')}</span>
-        <span class="wr-fs-name">${_wrEsc(s.name)}<span class="wr-sub">${wrIc('atk')} ${s.atk}</span></span>
+        <span class="wr-fs-name">${_wrEsc(s.name)}<span class="wr-sub">${wrIc('atk')} ${s.atk} · ${wrFmt(have)} im Hafen</span></span>
         <span class="wr-fs-stepper">
-          <button class="wr-fs-btn" data-wr-hadj="${s.key}:-1" ${n < 1 ? 'disabled' : ''}>−</button>
-          <span class="wr-fs-n">${n}<span class="wr-sub">/${have}</span></span>
-          <button class="wr-fs-btn" data-wr-hadj="${s.key}:1" ${n >= have ? 'disabled' : ''}>+</button>
+          <button class="wr-fs-btn" aria-label="${_wrEsc(s.name)} weniger" data-wr-hadj="${s.key}:-1" disabled>−</button>
+          <span class="wr-fs-n">0</span>
+          <button class="wr-fs-btn" aria-label="${_wrEsc(s.name)} mehr" data-wr-hadj="${s.key}:1">+</button>
         </span>
       </div>`;
   }
-  const power = wrFleetPower(_wrHelpFleet);
-  try {
-    document.getElementById('wr-overlay')?.remove();
-    const ov = document.createElement('div');
-    ov.id = 'wr-overlay';
-    ov.className = 'wr-overlay';
-    ov.innerHTML = `
-      <div class="wr-lightbox wr-fleetbox">
-        <div class="wr-lb-title">🤝 Verstärkung für ${_wrEsc(wrMemberName(w.member_id))}</div>
-        <div class="wr-lb-desc">Angriffsstärke <strong>${wrFmt(w.strength)}</strong> ·
-          Einschlag in ${wrCountdown(Date.parse(w.arrive_at) - Date.now())}.
-          Deine Schiffe kommen nach dem Kampf zurück — abzüglich der Verluste.</div>
-        ${rows || '<div class="wr-warn">Du hast keine Schiffe im Hafen.</div>'}
-        <div class="wr-fs-sum"><span>${wrIc('atk')} Verstärkung: <strong>${wrFmt(power)}</strong></span></div>
-        <button class="wr-btn wr-btn-go" id="wr-help-send" data-wave="${w.id}"
-          ${power < 1 ? 'disabled' : ''}>🤝 Verband entsenden</button>
-        <button class="wr-btn wr-btn-sm" id="wr-lb-ok">Abbrechen</button>
-      </div>`;
-    ov.addEventListener('click', async (e) => {
-      const adj = e.target.closest('[data-wr-hadj]');
-      if (adj && !adj.disabled) {
-        const [key, d] = adj.dataset.wrHadj.split(':');
-        const have = wrShipCount(_wrMember, key);
-        _wrHelpFleet[key] = Math.max(0, Math.min(have,
-          (parseInt(_wrHelpFleet[key], 10) || 0) + parseInt(d, 10)));
-        wrHelpDialog(waveId);   // neu zeichnen
+  const box = wrOpenHelpBox('wr-help-picker', 'Verstärkung', 'support',
+    `<strong>Für ${_wrEsc(wrMemberName(w.member_id))}</strong>
+     <p>Angriffsstärke ${wrFmt(w.strength)} · Zeit bis zum Einschlag ${wrHelpClock(w)}.
+       Nach dem Kampf kehren die überlebenden Schiffe zurück.</p>
+     ${rows || '<div class="wr-warn">Du hast keine Schiffe im Hafen.</div>'}`,
+    `<div aria-live="polite">${wrIc('atk')} Verstärkung <strong id="wr-help-power">0</strong></div>
+     <button class="wr-btn wr-btn-sm" data-wr-dismiss>Abbrechen</button>
+     <button class="wr-btn wr-btn-go" id="wr-help-send" disabled>Verband entsenden</button>`);
+  const send = box.querySelector('#wr-help-send');
+  box.addEventListener('click', async e => {
+    const adj = e.target.closest('[data-wr-hadj]');
+    if (adj && !adj.disabled) {
+      const [key, d] = adj.dataset.wrHadj.split(':');
+      const have = wrShipCount(_wrMember, key);
+      const n = Math.max(0, Math.min(have, (_wrHelpFleet[key] || 0) + Number(d)));
+      _wrHelpFleet[key] = n;
+      // Nicht das Fenster ersetzen. Der gewählte Schiffstyp bleibt unter dem Finger.
+      const row = adj.closest('.wr-fs-row');
+      row.classList.toggle('wr-fs-on', n > 0);
+      row.querySelector('.wr-fs-n').textContent = wrFmt(n);
+      const buttons = row.querySelectorAll('button');
+      buttons[0].disabled = !n;
+      buttons[1].disabled = n >= have;
+      const power = wrFleetPower(_wrHelpFleet);
+      box.querySelector('#wr-help-power').textContent = wrFmt(power);
+      send.disabled = power < 1 || !wrHelpOpen(w, _wrMember);
+    }
+    if (e.target.closest('#wr-help-send') && !send.disabled && !_wrBusy) {
+      const latest = (_wrAllWaves || []).find(x => x.id === waveId);
+      if (!wrHelpOpen(latest, _wrMember) || _wrHelp.some(h => h.wave_id === waveId && h.helper_id === _wrMember?.id)) {
+        wrCloseHelpBox(box);
+        wrRender();
+        wrToast('Dieser Hilferuf ist nicht mehr offen.', 'error');
         return;
       }
-      const send = e.target.closest('#wr-help-send');
-      if (send && !send.disabled) { ov.remove(); await wrSendHelp(waveId); return; }
-      if (e.target === ov || e.target.id === 'wr-lb-ok') ov.remove();
-    });
-    document.body.appendChild(ov);
-  } catch (e) { /* non-critical */ }
+      wrCloseHelpBox(box);
+      await wrSendHelp(waveId);
+    }
+  });
 }
 
 async function wrSendHelp(waveId) {
@@ -10303,6 +10349,7 @@ function wrStartLoop() {
     // normale Flotte unterwegs ist, und hätte eine ankommende Garnison bis zum nächsten
     // Tab-Wechsel liegen lassen. Die Countdowns laufen sichtbar mit; die RPC feuert nur
     // bei tatsächlicher Fälligkeit, nicht jede Sekunde.
+    if (_wrEl) wrTickHelp(_wrEl);
     let garDue = false;
     for (const g of wrGarrisonTrips(_wrMember)) {
       const rem = Date.parse(g.arriveAt) - Date.now();

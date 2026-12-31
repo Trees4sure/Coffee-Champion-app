@@ -742,3 +742,73 @@ dialog.wr-report::backdrop {background:#040c16cf}
   .wr-wrap .wr-route-amt > span {white-space:normal}
 }
 .wr-wrap .wr-planet-head > div {min-width:0;overflow-wrap:anywhere}
+
+/* Raumhafen, Notruf und Verstärkung */
+.wr-scene-colony {background-position:98% 48.5%}
+.wr-scene-beacon {background-position:2% 98%}
+.wr-scene-support {background-position:98% 98%}
+.wr-wrap .wr-col-row > strong:not(.wr-bad) {grid-area:1/3;align-self:start;color:#95e4bf}
+.wr-wrap .wr-col-row > span:nth-child(2) {color:#ffe0ac;font-size:.88rem}
+.wr-wrap .wr-col-row .wr-sub {display:block;line-height:1.45;font-size:.76rem}
+.wr-wrap .wr-col-open {border-radius:8px;background:#13303b}
+.wr-wrap .wr-col-open .wr-col-row {padding:8px}
+.wr-wrap :is(.wr-pdef,.wr-call-main,.wr-sec-head,.wr-pslot,.wr-slot-opt) {overflow-wrap:anywhere;min-width:0}
+.wr-wrap .wr-pdef {background:#0d202f;border-color:#41606a}
+.wr-wrap .wr-pdef-row {grid-template-columns:minmax(0,1fr) auto}
+.wr-wrap :is(.wr-pdef,.wr-wave,.wr-call,.wr-col-body) button,.wr-wrap .wr-sec-head,
+.wr-wrap [data-wr-goto-colony] {min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+.wr-wrap :is(.wr-col-body [data-wr-colmap],.wr-detail [data-wr-goto-colony]) {
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;width:100%;margin-bottom:8px
+}
+.wr-wrap .wr-call {padding-block:12px}
+.wr-wrap .wr-call-main {gap:3px}
+.wr-wrap .wr-call-main .wr-sub {font-size:.78rem;color:#cbd9df}
+.wr-wrap .wr-call-main strong {color:#ffe2a6}
+.wr-wrap .wr-call .wr-btn {flex:1 0 124px;max-width:100%}
+dialog.wr-help-box {
+  position:fixed;inset:0;z-index:9000;margin:auto;padding:0;width:min(440px,calc(100% - 24px));
+  max-width:100%;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px);
+  border:1px solid #47707a;border-radius:16px;background:#102633;color:#deeceb;
+  font-size:.88rem;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 12px 40px #020e1cb0
+}
+dialog.wr-help-box[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+dialog.wr-help-box::backdrop {background:#040c16cf}
+.wr-help-box h2 {padding:12px 14px;margin:0;color:#ffdea4;font:700 1.16rem/1.3 var(--cc-serif)}
+.wr-help-body {overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 14px 12px}
+.wr-help-body p {margin:6px 0 10px;color:#c0d8de;font-size:.82rem}
+.wr-help-entry {padding:8px 0;border-bottom:1px solid #35515e}
+.wr-help-body strong,.wr-help-box footer strong {color:#ffe1a3}
+.wr-help-box footer {
+  border-top:1px solid #3c606c;background:#173643;padding:10px 12px;
+  display:grid;grid-template-columns:1fr 1.3fr;gap:7px;align-items:center;text-align:center
+}
+.wr-help-box footer > div {grid-column:1/-1}
+.wr-help-box button {white-space:normal;min-height:44px;min-width:44px;overflow-wrap:anywhere}
+.wr-help-box .wr-btn {margin:0;justify-content:center;align-items:center;flex-direction:row;gap:4px;padding:7px}
+.wr-help-box .wr-fs-btn {width:44px;background:#22515b;border-color:#518792;color:#ffe8bd}
+.wr-help-box .wr-fs-row {grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:9px 4px;border-bottom:1px solid #315260}
+.wr-help-box .wr-fs-row.wr-fs-on {background:#195051}
+.wr-help-box .wr-fs-name {color:#f2f8f2;font-size:.85rem}
+.wr-help-box .wr-fs-name .wr-sub {color:#bed8dd;font-size:.76rem}
+.wr-help-box .wr-fs-n {color:#fff3dc}
+@media (max-width:440px) {
+  .wr-help-box .wr-fs-row,.wr-wrap .wr-pdef .wr-slot-opt {grid-template-columns:46px minmax(0,1fr)}
+  .wr-help-box .wr-fs-stepper {grid-column:1/-1;justify-content:space-between}
+  .wr-wrap .wr-pdef .wr-slot-opt > button {grid-column:1/-1;width:100%}
+}
+
+/* Mit Statistik und Aufgaben passen neun 44-px-Tasten erst ab 428 px Innenbreite. */
+.wr-wrap .wr-tabs {flex-wrap:wrap}
+.wr-wrap .wr-tab {min-width:44px}
+.wr-tab-short {display:none}
+@media (max-width:895px) {
+  .wr-wrap .wr-hud .wr-res {flex:1 1 0;min-width:44px}
+}
+@media (max-width:480px) {
+  .wr-wrap .wr-tab {flex:1 1 18%;flex-direction:column;gap:1px;padding:2px 0}
+  .wr-wrap .wr-tab-short {display:block;font:600 .68rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere}
+  .wr-wrap .wr-tab-art {width:20px;height:20px}
+}
+@media (min-width:921px) {
+  .wr-wrap .wr-tab {flex-direction:column;padding:5px 1px;overflow-wrap:anywhere}
+}

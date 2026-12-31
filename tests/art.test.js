@@ -564,3 +564,71 @@ test('Abbau und Bergung haben getrennte Ziele, Frachtraum und keine automatische
   assert.doesNotMatch(wrRoutePanelHtml(m,p),/wr-scene-salvage/);
   assert.match(wrRoutePanelHtml(m,p),/data-wr-routeset="a:3:res:3"/);
 });
+
+test('Nur offene fremde Hilferufe bieten eine Verstärkung an, die Frist sperrt den Versand', () => {
+  const { render, tick, restore } = run(`(() => {
+    const waves = _wrAllWaves, helpers = _wrHelp;
+    return {
+      render(list) {
+        _wrAllWaves = list;
+        _wrHelp = [{wave_id:'schon', helper_id:'ich', power:20}];
+        return wrHelpCallsHtml({id:'ich'});
+      },
+      tick:wrTickHelp,
+      restore() { _wrAllWaves = waves; _wrHelp = helpers; }
+    };
+  })()`);
+  const w = {id:'offen',member_id:'andere',strength:950,help_open:true,
+    arrive_at:new Date(Date.now()+60000).toISOString()};
+  try {
+    const html = render([w,{...w,id:'schon'},{...w,id:'meins',member_id:'ich'},
+      {...w,id:'alt',arrive_at:new Date(0).toISOString()},{...w,id:'zu',help_open:false}]);
+    assert.match(html,/wr-scene-beacon/);
+    assert.match(html,/Du hilfst/);
+    assert.deepEqual(html.match(/data-wr-help="[^"]+"/g), ['data-wr-help="offen"']);
+    const send = {disabled:false};
+    const clock = {dataset:{wrHelpEnd:'0'},closest:()=>({querySelector:()=>send})};
+    tick({querySelectorAll:()=>[clock]});
+    assert.equal(clock.textContent,'Zeit abgelaufen');
+    assert.equal(send.disabled,true);
+    assert.equal(render([]),'');
+  } finally { restore(); }
+});
+
+test('Nur die eigene Kolonie zeigt die Verteidigungsansicht mit dem Orbitalring', () => {
+  const { wrPlanetDefHtml } = run('({wrPlanetDefHtml})');
+  const m = {id:'ich',space:{tech:{},fleets:{home:{ships:{}}}}};
+  const p = {id:'a',colonized_by:'ich',cleared_by:'ich',resource_type:'erz',ring:1,
+    quadrant:'1,0',colony_level:2,richness:3,turrets:{}};
+  const html = wrPlanetDefHtml(m,p);
+  assert.match(html,/wr-scene-colony/);
+  assert.match(html,/wr-scene-garrison/);
+  assert.match(html,/data-wr-pbuild="a:colony_upgrade"/);
+  assert.equal(wrPlanetDefHtml(m,{...p,colonized_by:'andere'}),'');
+});
+
+test('Abbau, Frachtraum und Bergung bleiben auch am selben Planeten getrennt erreichbar', () => {
+  const { setup, restore } = run(`(() => {
+    const galaxy = _wrGalaxy, member = _wrMember;
+    return {
+      setup(m,p) {
+        _wrGalaxy = {planets:[p]};
+        _wrMember = m;
+        return wrRoutesHtml(m);
+      },
+      restore() { _wrGalaxy = galaxy; _wrMember = member; }
+    };
+  })()`);
+  const a = {name:'Test',planetId:'a',type:'quantum',count:3,kutter:0,richness:4,lastClaim:new Date().toISOString()};
+  const m = {id:'ich',space:{tech:{},routes:{a,'a:w':{...a,mode:'wreck'}}}};
+  const p = {id:'a',cleared_by:'ich',ring:2,quadrant:'2,0',wreck_left:6000};
+  try {
+    const html = setup(m,p);
+    assert.match(html,/data-wr-edit-route="a">Kutter zuweisen/);
+    assert.match(html,/data-wr-edit-route="a:w">Bergung anpassen/);
+    p.wreck_left = 0;
+    const empty = setup(m,p);
+    assert.match(empty,/Feld abgetragen/);
+    assert.doesNotMatch(empty,/data-wr-edit-route="a:w"/);
+  } finally { restore(); }
+});
