@@ -6,7 +6,7 @@ Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `c
 
 **Dungeon und All gehören zur gemütlichen Welt des Cafés.** Vor neuen Bildern `app/assets/art/landscapes.webp`, `characters.webp` und die 22 unveränderten Porträts in `enemies.webp` nebeneinander ansehen. Warm gemaltes, verspieltes Abenteuer mit weichen Konturen, Honiglicht, Creme, Kupfer und Petrol. Rivalen sind selbstbewusst und verschmitzt. Festungen wirken bewohnt, mit leuchtenden Fenstern, Holz, Fähnchen und Kaffeepflanzen. Schwere Lava- und Schreckensmotive vermeiden.
 
-Im All kommen Größe und technische Tiefe aus JPs unverändertem `shipyard.webp`. Gewölbte Messingstreben, emaillierte Flächen, kleine Lichter und Gewächshäuser machen die Anlagen einladend. Flugsilhouetten und Kurs bewahren. Keine Gesichter auf Geräten. Neue Motive bei Markergröße und im geöffneten Dialog direkt mit dem Café vergleichen. Diese Vorgabe hat Vorrang vor früheren Wünschen nach Strenge und Fotorealismus.
+**JPs Präzisierung für das All** · Leicht stilisierte, handgemalte Science-Fiction mit klaren Silhouetten und vereinfachter Technik. Wärme durch beleuchtete Decks, cremefarbene Metallpaneele, Kupferleitungen, Petrol und weiches Sonnenlicht. **Kein Kaffeeanbau, keine Pflanzen, Blüten, Tassen oder floralen Verzierungen auf Raumstationen und Maschinen.** Das Werftpanorama bleibt unverändert und ist Maßstab für Größe und Tiefe. Keine hyperrealistischen Oberflächen. Flugrichtung erhalten. Die Bilder bei Markergröße und im geöffneten Dialog prüfen. JP hat die klarere Fassung aus cremefarbenen Paneelen, Orange und dunkelblauer Tragstruktur bestätigt. Die erste Serie mit Pflanzen im All ist verworfen.
 
 ## Stand und Zuordnung
 
@@ -17,6 +17,8 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 - `c1a0f18` · Drei Hafenstufen, neutrales Dock, Werft I–III, Station, Raffinerie und Kristallreaktor in assets/space. Dazu wt_f3–wt_f10 in assets/weltraum. 18 PNG von zusammen 5 543 355 auf 799 914 Bytes. Bestehende Pfade, scrollbare Großansichten und eigene Symbole.
 - `d272166` · trade.webp (4×6) für Länder, Handel, Frieden, Schutz und Kaffeemobil. WORLD_ART ordnet 39×4 Gebäude nach Typ zu. Je Land vier verschiedene Bilder, länderübergreifend werden Typen wiederverwendet. Sechs Anbauwege für 18 Länder. interior.webp (4×5) für 13 Gerätestufen und sieben Möbel-/Personalmotive samt Ausbauvorschau. Beide WebP zusammen 328 286 Bytes.
 - `a6a135a` · Ergebnis bleibt bis zum Tipp auf „Zum Burghof“, „Zum Zitadellenherrn“ oder „Schließen“ stehen. Der 900-ms-Wechsel entfällt. Eroberte Orte werden namentlich bestätigt. Automatikbericht mit Ausrüstungsbildern, umbrechenden Zeilen und größeren Schließflächen.
+
+- Stilüberarbeitung nach `9d39282` · Die 20 neuen Rivalen und 24 Festungen wurden bei gleicher Zuordnung neu gezeichnet. Der Burghof nutzt jetzt die petrolfarbene Karte mit Goldrand, die Dialoge wärmeres Licht. 22/22 Tests und Syntaxprüfung. Lokales Chromium mit Seed 81 bei 320/390/1280 px für Burghof, Wache, Abbruch, Spezialist, Bastion, eroberte Zitadelle und Karte.
 
 ## Geprüft und offen
 

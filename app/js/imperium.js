@@ -3013,11 +3013,11 @@ function _krRenderBurghof(canvas, state, site, seed) {
   const W = canvas.width, H = canvas.height;
   const cx = W / 2, cy = H / 2;
   ctx.clearRect(0, 0, W, H);
-  // Hintergrund: Burghof-Pflaster
-  ctx.fillStyle = '#2b241c';
+  // Linke Hälfte des Kartenatlas. Der goldene Rand bleibt auch im Burghof sichtbar.
+  const art = CCScene.load(canvas, ['guards','sites','atlas'], () => _krRenderBurghof(canvas, state, site, seed));
+  ctx.fillStyle = '#174342';
   ctx.fillRect(0, 0, W, H);
-
-  const art = CCScene.load(canvas, ['guards','sites'], () => _krRenderBurghof(canvas, state, site, seed));
+  if (art.atlas) ctx.drawImage(art.atlas, 0, 0, art.atlas.naturalWidth/2 - 1, art.atlas.naturalHeight, 0, 0, W, H);
   const st = kriegerCastleState(state.dd, site.def.key);
   const layout = kriegerGarrisonLayout(site.idx, seed);
   const byKey = new Map(layout.map(g => [g.key, g]));
@@ -3031,11 +3031,11 @@ function _krRenderBurghof(canvas, state, site, seed) {
     const down = !!st.hex[key];
 
     _krHexPath(ctx, x, y, KR_HEX_SIZE - 2);
-    if (isCenter)      ctx.fillStyle = cleared ? '#5a3f16' : '#372e24';
-    else if (g && !down) ctx.fillStyle = '#4a3526';
-    else                 ctx.fillStyle = '#332c24';
+    if (isCenter)      ctx.fillStyle = cleared ? '#84522e' : '#4a3926';
+    else if (g && !down) ctx.fillStyle = '#704832';
+    else                 ctx.fillStyle = '#57948d35';
     ctx.fill();
-    ctx.strokeStyle = isCenter && cleared ? '#FAC775' : 'rgba(255,244,214,.22)';
+    ctx.strokeStyle = isCenter && cleared ? '#ffda82' : g && !down ? '#e5b369' : '#e1c38365';
     ctx.lineWidth = isCenter && cleared ? 2 : 1;
     ctx.stroke();
 
@@ -3045,7 +3045,7 @@ function _krRenderBurghof(canvas, state, site, seed) {
     const sprite = isCenter ? (locked || won ? site.def.key : 'burg_herr') : g.def.tier;
     ctx.save();
     ctx.clip();
-    ctx.globalAlpha = won ? .38 : locked ? .72 : 1;
+    ctx.globalAlpha = won ? .38 : locked ? .92 : 1;
     if (!CCArt.drawSprite(ctx, art, sprite, x, y, 64)) {
       ctx.textAlign = 'center';
       ctx.font = 'bold 16px sans-serif';

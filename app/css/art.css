@@ -230,15 +230,30 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .warrior-stats {font-size:.77rem;gap:6px;flex-wrap:wrap;background:#25170eee;border-top:1px solid #b17c42;padding:11px 9px;color:#f5cca0}
 .warrior-stats b {color:#fff4df}
 .gear-art .cc-art {width:50px}
-.krieger-fight-overlay {background:radial-gradient(ellipse at 50% 32%,#452413ee,#0c0806fa);padding:10px;align-items:flex-start}
-.krieger-fight-overlay .cc-karte-popup-inner {margin:auto;background:linear-gradient(145deg,#321f15,#1a100b);border-radius:16px;border-color:#ca9256;padding:14px}
+.krieger-fight-overlay {
+  background:radial-gradient(ellipse at 50% 30%,#925331b8,#241811e8 82%);
+  padding:10px;align-items:flex-start
+}
+.krieger-fight-overlay .cc-karte-popup-inner {
+  margin:auto;background:radial-gradient(ellipse at 50% 110px,#96532f70,transparent 190px),
+  linear-gradient(158deg,#493023,#271810 80%);color:#fff1d9;
+  border-radius:20px;border-color:#daaa69;padding:14px;
+  box-shadow:inset 0 0 0 4px #392217,inset 0 0 0 5px #b982464d,0 16px 35px #160c0880
+}
+.krieger-fight-overlay .cc-karte-popup-hdr {
+  font:700 15px/1.3 var(--cc-serif);letter-spacing:.02em;color:#ffdda0;text-align:center
+}
+.krieger-fight-overlay .krieger-hp-bar.enemy {background:linear-gradient(90deg,#eb8048,#ffb66c)}
+.krieger-fight-overlay .krieger-hp-bar.player {background:linear-gradient(90deg,#34a38d,#99e4b7)}
+.krieger-fight-overlay .krieger-result-win {font-family:var(--cc-serif);color:#ffda8b}
 .krieger-fight-overlay .cc-karte-popup-body > div {flex-wrap:wrap;gap:6px}
 .fight-portrait {text-align:center;line-height:1}
-.fight-portrait .cc-art {width:clamp(96px,25vh,192px);box-shadow:0 0 0 2px #c49155,0 6px 18px #130a03;border:2px solid #301909}
-.fight-name {font-size:.75rem;color:#ffc17e;text-align:center}
+.fight-portrait .cc-art {width:clamp(96px,25vh,192px);box-shadow:0 0 0 2px #e6b15f,0 0 0 5px #4c2b1d,0 6px 18px #130a0366;border:2px solid #57351b;margin:5px 0}
+.fight-name {font-size:.84rem;color:#ffdda0;text-align:center;line-height:1.35}
+.fight-name,.fight-name strong {font-family:var(--cc-serif)}
 .fight-name strong {display:block;font-size:1.48rem}
 .krieger-potion-pick .cc-art {width:28px}
-#krieger-fight-actions {position:sticky;bottom:0;padding-top:6px;background:#1a100b}
+#krieger-fight-actions {position:sticky;bottom:0;padding:7px 0;background:#271810}
 #krieger-fight-actions button {margin:0;min-height:42px}
 @media(min-width:650px) {
   .warrior .krieger-loadout {row-gap:24px;padding-top:35px}
@@ -303,7 +318,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .kr-location .cc-art {width:48px}
 .kr-legend {font-size:12px;margin:6px auto}
 .kr-legend span:last-child {color:#94edce}
-#kr-burghof {touch-action:manipulation;cursor:pointer}
+#kr-burghof {touch-action:manipulation;cursor:pointer;outline:1px solid #cb955a}
 #kr-burg-close,#kr-gate-close,#krieger-fight-actions button,.krieger-potion-pick {min-height:44px}
 .krieger-fight-overlay {overscroll-behavior:contain}
 .krieger-fight-overlay .cc-karte-popup-inner {min-width:0;overflow-wrap:anywhere}
