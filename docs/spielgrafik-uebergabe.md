@@ -2,6 +2,12 @@
 
 Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `chatgpt/spielgrafik`. Vor jedem Push Remote neu prüfen, fremde Änderungen erhalten. Kein Force, Merge, Release oder Schreiben auf main. Nur lokale Testdaten. Auth, Datenbankkorrekturen, Supabase, SQL, g20.geojson, Avatare und Chattexte unverändert lassen.
 
+## JPs Stilkorrektur · auch für die 08:00-Runde
+
+**Dungeon und All gehören zur gemütlichen Welt des Cafés.** Vor neuen Bildern `app/assets/art/landscapes.webp`, `characters.webp` und die 22 unveränderten Porträts in `enemies.webp` nebeneinander ansehen. Warm gemaltes, verspieltes Abenteuer mit weichen Konturen, Honiglicht, Creme, Kupfer und Petrol. Rivalen sind selbstbewusst und verschmitzt. Festungen wirken bewohnt, mit leuchtenden Fenstern, Holz, Fähnchen und Kaffeepflanzen. Schwere Lava- und Schreckensmotive vermeiden.
+
+Im All kommen Größe und technische Tiefe aus JPs unverändertem `shipyard.webp`. Gewölbte Messingstreben, emaillierte Flächen, kleine Lichter und Gewächshäuser machen die Anlagen einladend. Flugsilhouetten und Kurs bewahren. Keine Gesichter auf Geräten. Neue Motive bei Markergröße und im geöffneten Dialog direkt mit dem Café vergleichen. Diese Vorgabe hat Vorrang vor früheren Wünschen nach Strenge und Fotorealismus.
+
 ## Stand und Zuordnung
 
 Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle folgenden Pakete sind auf GitHub geprüft. Erhalten sind 22 Porträts in enemies.webp, sechs Café-Szenen, 15 Erkundungsgebäude und Baustelle, Forschungspfade, vier Großschiffe, JPs shipyard.webp und der Flugkurs. Keine Änderung an Werten, Freischaltungen oder Datenformat.
