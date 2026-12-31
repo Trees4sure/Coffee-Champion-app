@@ -288,7 +288,7 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
   color:#e4eded;border:1px solid #97714c;box-shadow:inset 0 1px #fff3cb26,0 5px 16px #0f090549
 }
 .wr-wrap .wr-map-card {padding:7px}
-.wr-wrap .wr-sticky {background:linear-gradient(#142932 80%,transparent)}
+.wr-wrap .wr-sticky {background:#142932;box-shadow:0 4px 8px #08121966}
 .wr-wrap .wr-res,.wr-wrap .wr-slot {background:#132932;border-color:#3a525c}
 .wr-wrap .wr-tech-grid {grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr))}
 .wr-wrap .wr-tech-ast {background:#09182075;border-color:#48616b;min-width:0;overflow-wrap:anywhere}
@@ -311,13 +311,13 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .wr-wrap .wr-tab {display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;background:#142e39;border-color:#3b5961;color:#c3dfeb}
 .wr-wrap .wr-tab.active {color:#ffdb97;background:#483326;border-color:#dd9b50}
 .wr-wrap .wr-tabs {gap:4px}
-.wr-map-card .wr-zoom-btn {width:38px;height:38px;border-radius:50%;font-size:20px}
+.wr-map-card .wr-zoom-btn {width:44px;height:44px;border-radius:50%;font-size:20px}
 .wr-wrap .wr-canvas {max-height:80vh;width:auto;max-width:100%;margin:auto}
 .wr-wrap .wr-sub {color:#b9cfd9}
 .wr-wrap .wr-handbuch-line {padding:5px 8px;align-items:center}
 .wr-wrap .wr-ship-price {white-space:normal;line-height:1.55}
 .wr-wrap .wr-ship-buy {min-width:0;flex-wrap:wrap;justify-content:space-between}
-.wr-ship-buy .wr-fs-btn {width:34px;height:34px}
+
 @media (max-width:360px) {
   .header-title {font-size:.75rem;letter-spacing:0}
   .wr-wrap .wr-ship-buy {gap:6px}
@@ -516,3 +516,48 @@ body:has(#quiz-modal:not(.hidden)) #achievement-popup {display:none}
   .cc-mobil-dest .cc-mobil-dest-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
   .cc-mobil-dest-row .km-go {grid-column:1/-1}
 }
+
+/* Flotte und Werft */
+.wr-wrap .wr-ic {width:17px;height:17px;vertical-align:middle;flex:none}
+.wr-lightbox .wr-lb-stats > span > .wr-ic {width:21px;height:21px}
+.wr-wrap button[data-wr-info],.wr-wrap button[data-wr-winfo] {
+  background:#0b1c28;border:1px solid #41626b;border-radius:9px;padding:0;color:#ffdea4;min-height:44px;min-width:44px
+}
+.wr-wrap .wr-fl-row:has([data-wr-info]) {grid-template-columns:44px minmax(0,1fr) auto auto}
+.wr-wrap .wr-fl-row,.wr-wrap .wr-fs-name,.wr-wrap .wr-ship-main,.wr-wrap .wr-werft-head > span {min-width:0;overflow-wrap:anywhere}
+.wr-wrap .wr-ship-desc,.wr-wrap .wr-ship-stats {color:#b9cfd9}
+.wr-wrap .wr-ship-locked {opacity:1}
+.wr-ship-locked .wr-ship-art {filter:grayscale(.7)}
+.wr-wrap .wr-ship-buy .wr-lock {color:#f3c481;white-space:normal;overflow-wrap:anywhere}
+.wr-wrap .wr-fs-btn {width:44px;height:44px;flex:none;background:#1f4752;border-color:#528387;color:#ffe8bd}
+.wr-wrap .wr-fs-q,.wr-wrap .wr-cart-act button,.wr-wrap .wr-werft-head button {min-height:44px;overflow-wrap:anywhere}
+.wr-wrap .wr-fs-quick {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wr-wrap .wr-fs-q {background:#122c38;color:#ffdfa8;border-color:#46646d}
+.wr-wrap .wr-fs-on {background:#315c6355}
+.wr-wrap .wr-fs-row {grid-template-columns:34px minmax(0,1fr) auto}
+.wr-wrap .wr-fs-n {overflow-wrap:anywhere}
+.wr-wrap .wr-fs-btn:disabled {opacity:.55}
+.wr-wrap .wr-cart-sum,.wr-wrap .wr-cart-act {flex-wrap:wrap}
+@media (max-width:380px) {
+  .wr-wrap .wr-fs-row {grid-template-columns:34px minmax(0,1fr)}
+  .wr-wrap .wr-fs-row .wr-fs-stepper {grid-column:2;justify-content:space-between}
+  .wr-wrap .wr-fs-quick .wr-fs-q {font-size:.77rem;padding:5px}
+}
+.wr-wrap .wr-hud {gap:3px}
+.wr-hud .wr-res {cursor:pointer;min-height:44px;padding:2px;gap:3px}
+.wr-hud .wr-res[aria-expanded=true] {border-color:#fbc57c;background:#493726}
+.wr-hud .wr-res-art {width:20px;height:20px;object-fit:contain;flex:none}
+.wr-res-short {display:none;color:#f5eede;font-size:.73rem;font-weight:700}
+#wr-stock {text-align:center;font-size:.83rem;color:#ffe1ad;padding:2px 6px}
+@media (max-width:895px) {
+  .wr-hud .wr-res {flex-direction:column;gap:1px}
+  .wr-hud .wr-res-l,.wr-hud .wr-res-v {display:none}
+  .wr-hud .wr-res-short {display:block}
+}
+.wr-wrap .wr-fleetsel,.wr-wrap .wr-cart,.wr-wrap .wr-mutter {background:#0d202d;border-color:#41626b;color:#d4e4e6}
+.wr-wrap .wr-fs-head,.wr-wrap .wr-fs-name,.wr-wrap .wr-fl-name {color:#ebf3ea}
+.wr-wrap .wr-cart .wr-btn-go,.wr-wrap .wr-mutter .wr-btn-go,.wr-wrap #wr-yard-up {
+  background:#1b4e52;border-color:#628882;color:#fff4d8
+}
+.wr-wrap .wr-mutter-head > span {min-width:0;overflow-wrap:anywhere}
+.wr-wrap .wr-mutter-parts {grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}

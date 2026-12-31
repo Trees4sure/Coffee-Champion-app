@@ -373,3 +373,30 @@ test('Kaffeemobil zeigt Straßen-, Flug- und Fährsymbol sowie Wartezeit und bek
   assert.match(html, /−30<\/span>/);
   assert.equal((html.match(/−50<\/span>/g) || []).length, 2);
 });
+
+test('Weltraum-Kennzahlen zeigen die kleinen Bilder und behalten exakte Bestände', () => {
+  const { wrIc, wrHudHtml, wrHudShort, wrFleetPickerHtml, wrWerftHtml } =
+    run('({wrIc, wrHudHtml, wrHudShort, wrFleetPickerHtml, wrWerftHtml})');
+  const icons = ['atk','def','mine','time','colony','travel','wreck','salvage','help','yield','fleet','yard'];
+  for (const id of icons) {
+    const file = 'ic_' + id + '.png';
+    const png = fs.readFileSync(path.join(app,'assets','space',file));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [96,96], file);
+    if (!['fleet','yard'].includes(id)) assert.ok(wrIc(id).includes(file));
+  }
+  assert.match(wrIc('fleet'), /ic_travel\.png/);
+  assert.match(wrIc('yard'), /base_werft\.png/);
+  const m = { id:'lokal', research:{}, space:{erz:1298765, kristall:9000, fleets:{home:{ships:{jaeger:2, ernter:1}}}} };
+  assert.equal(wrHudShort(m.space.erz), '1,2M');
+  assert.match(wrHudHtml(m), /aria-label="Erz · 1\.298\.765"/);
+  assert.equal((wrHudHtml(m).match(/class="wr-res"/g) || []).length, 4);
+  m.space.plasmoid = 1;
+  m.space.quantum = 2;
+  const hud = wrHudHtml(m);
+  assert.equal((hud.match(/class="wr-res"/g) || []).length, 6);
+  for (const img of ['res_erz','res_kristall','res_plasmoid','res_quantum','ic_fleet','ic_colony']) {
+    assert.ok(hud.includes(img + '.png'), img);
+  }
+  assert.match(wrFleetPickerHtml(m), /ic_fleet\.png/);
+  assert.match(wrWerftHtml(m), /ic_time\.png/);
+});
