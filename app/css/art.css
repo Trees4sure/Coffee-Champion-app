@@ -422,3 +422,10 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .kr-report-line {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;font-size:13px}
 .kr-report-line > span:last-child {margin-left:auto}
 .kr-report-line .cc-art {width:36px}
+
+.kr-stats {font-size:13px;border:1px solid #805632;border-radius:12px;padding:0 12px 4px;background:#281b12}
+.kr-stats summary {font:700 16px/44px var(--cc-serif);color:#ffd69b;cursor:pointer}
+.kr-stats .cc-passiv-detail-row {border-top:1px solid #fbd18d24;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 0}
+.kr-stats .cc-passiv-detail-row > span:last-child {margin-left:auto;text-align:right}
+.kr-equipped .cc-art {width:40px;margin-right:6px}
+.krieger-talent-btn,#krieger-auto-confirm,#krieger-auto-cancel,#krieger-auto-go,#krieger-auto-stop {min-height:44px}

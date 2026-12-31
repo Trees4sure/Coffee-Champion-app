@@ -1456,8 +1456,8 @@ function kriegerAutoMountControls(member, state, seed, COLS, ROWS, MARGIN, body)
   } else if (_kriegerAutoRunning) {
     wrap.innerHTML = `
       <div style="font-weight:700">${ccIcon("sword")} Patrouille läuft …</div>
-      <div id="krieger-auto-progress" style="font-size:12px;margin-top:4px">👣 0/${left}</div>
-      <button class="cc-karte-popup-close" id="krieger-auto-stop" style="width:100%;margin-top:8px">⏹ Lauf stoppen</button>`;
+      <div id="krieger-auto-progress" style="font-size:12px;margin-top:4px">Schritte 0/${left}</div>
+      <button class="cc-karte-popup-close" id="krieger-auto-stop" style="width:100%;margin-top:8px">Lauf stoppen</button>`;
   } else {
     wrap.innerHTML = `
       <div style="font-weight:700">${ccIcon("sword")} Auto-Lauf</div>
@@ -1468,7 +1468,7 @@ function kriegerAutoMountControls(member, state, seed, COLS, ROWS, MARGIN, body)
       </div>
       <button class="cc-build-btn" id="krieger-auto-go" style="width:100%;margin-top:8px"
         ${left <= 0 ? 'disabled' : ''}>
-        ${left <= 0 ? '👣 Heute keine Schritte mehr' : `Starten · ${left} Schritte · ${cost} ${ccIcon("bean")} CC`}
+        ${left <= 0 ? 'Heute keine Schritte mehr' : `Starten · ${left} Schritte · ${cost} ${ccIcon("bean")} CC`}
       </button>`;
   }
   body.appendChild(wrap);
@@ -1487,8 +1487,8 @@ function _kriegerAutoUpdateProgress(rep, budget) {
   if (!el) return;
   // Nach dem Schrittende läuft nur noch die Aufräumphase — das soll man sehen,
   // sonst wirkt ein Lauf mit „👣 19/19" wie hängengeblieben.
-  const phase = rep.steps >= budget ? '♻️ Aufräumen' : `👣 ${rep.steps}/${budget}`;
-  el.textContent = `${phase} · ⚔️ ${rep.wins} Siege · ♻️ ${rep.revisits} alte · 🚫 ${rep.skipped} gemieden`;
+  const phase = rep.steps >= budget ? 'Aufräumen' : `Schritte ${rep.steps}/${budget}`;
+  el.textContent = `${phase} · ${rep.wins} Siege · ${rep.revisits} alte · ${rep.skipped} gemieden`;
 }
 
 function _kriegerAutoConfirm(member, state, seed, COLS, ROWS, MARGIN) {
@@ -1511,7 +1511,7 @@ function _kriegerAutoConfirm(member, state, seed, COLS, ROWS, MARGIN) {
     const b = kriegerAutoBestLoadout(state.dd, enemy, state.dd.equipped, false);
     const ok = b && b.est.pct >= KRIEGER_AUTO_MIN_WINPCT;
     return `<div style="display:flex;justify-content:space-between;font-size:11px">
-      <span>${ok ? '⚔️' : '🚫'} ${_kaEsc(base.name || t)}</span>
+      <span>${ccIcon(ok ? 'sword' : 'lock')} ${_kaEsc(base.name || t)}</span>
       <span style="opacity:.7">${b ? Math.round(b.est.pct * 100) : 0} %</span></div>`;
   }).join('');
 
@@ -1519,33 +1519,33 @@ function _kriegerAutoConfirm(member, state, seed, COLS, ROWS, MARGIN) {
   popup.innerHTML = `
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:360px;width:100%">
-        <div class="cc-karte-popup-hdr">🤖 Auto-Lauf starten?</div>
+        <div class="cc-karte-popup-hdr">${ccIcon('sword')} Auto-Lauf starten?</div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="font-size:12px">Der Krieger verbraucht <strong>alle ${left} Schritte</strong> von heute.</div>
-          <div style="font-size:12px">Kosten: <strong>${cost} 🫘</strong> (Stufe ${level} × ${KRIEGER_AUTO_COST_PER_LV})</div>
-          <div style="font-size:12px">Zustand: <strong>❤️ ${_kaCurHp(state.dd)}/${_kaMaxHp(state.dd)}</strong> · 🧊 ${(typeof kriegerPotionCount === 'function' ? kriegerPotionCount(state.dd, KRIEGER_AUTO_COLDBREW_KEY) : 0)} Cold Brew</div>
+          <div style="font-size:12px">Kosten: <strong>${cost} ${ccIcon('bean')}</strong> (Stufe ${level} × ${KRIEGER_AUTO_COST_PER_LV})</div>
+          <div style="font-size:12px">Zustand: <strong>${ccIcon('heart')} ${_kaCurHp(state.dd)}/${_kaMaxHp(state.dd)}</strong> · ${ccIcon('cup')} ${(typeof kriegerPotionCount === 'function' ? kriegerPotionCount(state.dd, KRIEGER_AUTO_COLDBREW_KEY) : 0)} Cold Brew</div>
           ${/* 🛌 27y: Ohne Auffüllen endet jeder lange Lauf am Chip-Schaden (2 % Max-HP
                 je Runde). Der Schalter steht hier und nicht in einem Einstellungsmenü, weil
                 genau hier die Entscheidung fällt, wie teuer der Lauf werden darf (Regel 4:
                 die Regel dort, wo man auf sie trifft). */''}
           <label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer">
             <input type="checkbox" id="krieger-auto-healbox" ${_kriegerAutoHeal ? 'checked' : ''}>
-            <span>🛌 HP unterwegs auffüllen — unter ${Math.round(KRIEGER_AUTO_HEAL_AT * 100)} %,
-              je ${KRIEGER_AUTO_HEAL_COST} 🫘, höchstens ${KRIEGER_AUTO_HEAL_MAX}×
-              (max. ${KRIEGER_AUTO_HEAL_MAX * KRIEGER_AUTO_HEAL_COST} 🫘)</span>
+            <span>${ccIcon('heart')} HP unterwegs auffüllen — unter ${Math.round(KRIEGER_AUTO_HEAL_AT * 100)} %,
+              je ${KRIEGER_AUTO_HEAL_COST} ${ccIcon('bean')}, höchstens ${KRIEGER_AUTO_HEAL_MAX}×
+              (max. ${KRIEGER_AUTO_HEAL_MAX * KRIEGER_AUTO_HEAL_COST} ${ccIcon('bean')})</span>
           </label>
           <div style="margin-top:4px;font-size:11px;opacity:.7">Geschätzte Siegchance je Gegnerart:</div>
           ${preview}
           <div style="font-size:11px;opacity:.6;margin-top:4px">
             Erst werden ALLE erreichbaren offenen Kämpfe abgesucht, dann wird erkundet.
             Es wird nur gekämpft ab ${Math.round(KRIEGER_AUTO_MIN_WINPCT * 100)} % Siegchance.
-            🧊 Cold Brew wird nur eingesetzt, wenn ein Kampf sonst zu knapp wäre — und nie
+            ${ccIcon('cup')} Cold Brew wird nur eingesetzt, wenn ein Kampf sonst zu knapp wäre — und nie
             unter ${KRIEGER_AUTO_POTION_KEEP} Stück Reserve.
             Der Drache bleibt unangetastet. Im Auto-Lauf gibt es keine Schritte für Siege zurück.
           </div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="cc-build-btn" id="krieger-auto-confirm" style="flex:1">🤖 Los!</button>
+          <button class="cc-build-btn" id="krieger-auto-confirm" style="flex:1">${ccIcon('sword')} Los!</button>
           <button class="cc-karte-popup-close" id="krieger-auto-cancel" style="flex:1">Abbrechen</button>
         </div>
       </div>

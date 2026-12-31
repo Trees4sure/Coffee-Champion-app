@@ -2165,7 +2165,7 @@ function _kriegerRenderPotions(member, state, body) {
 }
 
 // ── Sub-Tab: Talente ─────────────────────────────────────────────────────────
-// Talentpunkte werden aus dem Level abgeleitet (1 je 10 Stufen, nicht gespeichert);
+// Talentpunkte werden aus dem Level abgeleitet (1 je 5 Stufen, nicht gespeichert);
 // Talente werden linear freigeschaltet (kriegerNextTalent = erstes noch nicht besessenes).
 // Die Effekte selbst wirken serverseitig in dungeon_fight — hier nur Vergabe/Anzeige.
 function _kriegerRenderTalents(member, state, body) {
@@ -2183,13 +2183,13 @@ function _kriegerRenderTalents(member, state, body) {
     if (owned) {
       action = `<span class="ciq-state ciq-on">✓ freigeschaltet</span>`;
     } else if (canAssign) {
-      action = `<button class="cc-build-btn krieger-talent-btn" data-talent="${t.key}">Freischalten · 1 🌟</button>`;
+      action = `<button class="cc-build-btn krieger-talent-btn" data-talent="${t.key}">Freischalten · 1 ${ccIcon('star')}</button>`;
     } else if (level < t.level) {
       action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${t.level}</span>`;
     } else if (isNext) {
       action = `<span class="ciq-state ciq-lock">Kein Talentpunkt frei</span>`;
     } else {
-      action = `<span class="ciq-state ciq-lock">🔒 vorheriges Talent zuerst</span>`;
+      action = `<span class="ciq-state ciq-lock">${ccIcon('lock')} vorheriges Talent zuerst</span>`;
     }
     return `<div class="krieger-item-card${owned ? ' owned' : ''}${!owned && level < t.level ? ' locked' : ''}">
       <div class="gear-art">${CCArt.picture(t.key, t.icon)}</div>
@@ -2202,8 +2202,8 @@ function _kriegerRenderTalents(member, state, body) {
 
   body.innerHTML = `
     <div style="text-align:center;margin-bottom:12px">
-      <div style="font-size:12px;color:var(--muted)">1 Talentpunkt je 10 Krieger-Stufen</div>
-      <div style="font-size:15px;font-weight:700;color:#FAC775">🌟 Verfügbare Talentpunkte: ${points}</div>
+      <div style="font-size:12px;color:var(--muted)">1 Talentpunkt je 5 Krieger-Stufen</div>
+      <div style="font-size:15px;font-weight:700;color:#FAC775">${ccIcon('star')} Verfügbare Talentpunkte: ${points}</div>
     </div>
     <div class="krieger-shop-grid">${cards}</div>
   `;
@@ -2925,7 +2925,7 @@ function _krShowGateBlock(title, reason, artKey) {
         <div class="cc-karte-popup-hdr">${_esc2(title)}</div>
         ${artKey ? `<div class="fight-portrait">${CCArt.picture(artKey)}</div>` : ''}
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="font-size:13px;line-height:1.5;white-space:pre-line">${_esc2(reason)}</div>
+          <div style="font-size:13px;line-height:1.5;white-space:pre-line">${_esc2(reason).replaceAll('🔒', ccIcon('lock')).replaceAll('🔱', ccIcon('medal')).replaceAll('🧱', ccIcon('shield')).replaceAll('👑', ccIcon('crown'))}</div>
           <button class="cc-build-btn" id="kr-gate-close">Verstanden</button>
         </div>
       </div>
@@ -3199,12 +3199,12 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
 
   // Log-Zeilen für Spieler-Fähigkeiten/Kultur-Effekte (side:'ability', who:'player')
   const PLAYER_SKILL_LABELS = {
-    ristretto:          { icon: '⚡', name: 'Ristretto-Vorschlag' },
-    ristretto_doppio:   { icon: '⚡', name: 'Ristretto Doppio (Trank)' },
-    doppelter_espresso: { icon: '☕', name: 'Doppelter Espresso' },
-    kaffeepause:        { icon: '☕', name: 'Kaffeepause' },
-    steppensalve:       { icon: '🏹', name: 'Eröffnungssalve' },
-    wuestenraub:        { icon: '🩸', name: 'Krit-Lebensraub' },
+    ristretto:          { name: 'Ristretto-Vorschlag' },
+    ristretto_doppio:   { name: 'Ristretto Doppio (Trank)' },
+    doppelter_espresso: { name: 'Doppelter Espresso' },
+    kaffeepause:        { name: 'Kaffeepause' },
+    steppensalve:       { name: 'Eröffnungssalve' },
+    wuestenraub:        { name: 'Krit-Lebensraub' },
   };
   const log = result.log || [];
   for (const entry of log) {
@@ -3216,7 +3216,8 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
       const line = document.createElement('div');
       line.className = 'krieger-log-line ability';
       line.style.cssText = 'font-size:11px;font-style:italic;' + (entry.who === 'enemy' ? 'color:#e59b6b' : 'color:#FAC775');
-      line.textContent = meta ? `${meta.icon} ${entry.who === 'enemy' ? 'Gegner' : 'Du'}: ${meta.name}!` : '✨ Fähigkeit ausgelöst';
+      line.innerHTML = ccIcon('bolt');
+      line.append(meta ? ` ${entry.who === 'enemy' ? 'Gegner' : 'Du'}: ${meta.name}!` : ' Fähigkeit ausgelöst');
       logEl.appendChild(line);
       logEl.scrollTop = logEl.scrollHeight;
       continue;
@@ -3224,9 +3225,8 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
     await new Promise(r => setTimeout(r, 400));
     const line = document.createElement('div');
     line.className = `krieger-log-line ${entry.side}`;
-    line.textContent = entry.side === 'player'
-      ? `Du triffst für ${entry.dmg} ⚔️`
-      : `Der Gegner kontert für ${entry.dmg} 🛡️`;
+    line.innerHTML = ccIcon(entry.side === 'player' ? 'sword' : 'shield');
+    line.append(entry.side === 'player' ? ` Du triffst für ${entry.dmg}` : ` Der Gegner kontert für ${entry.dmg}`);
     logEl.appendChild(line);
     logEl.scrollTop = logEl.scrollHeight;
     if (entry.side === 'player' && ehpBar) ehpBar.style.width = Math.max(0, entry.hp_left / enemyHpMax * 100) + '%';
@@ -4097,6 +4097,9 @@ function _kriegerRenderShop(member, state, body) {
 // ── Sub-Tab: Fortschritt ─────────────────────────────────────────────────────
 function _kriegerRenderProgress(member, state, body) {
   const dd = state.dd;
+  const detail = (label, item) => item
+    ? `<div class="cc-passiv-detail-row kr-equipped"><span>${label}</span><span>${CCArt.picture(item.key)} ${_esc2(item.name)}</span></div>`
+    : '';
   const prog = kriegerProgress(dd);
   const equipped = dd.equipped || {};
   const setCulture = kriegerActiveSetCulture(equipped);
@@ -4110,30 +4113,30 @@ function _kriegerRenderProgress(member, state, body) {
   const gbChapters = (typeof KRIEGER_GOLDEN_BEAN !== 'undefined' ? KRIEGER_GOLDEN_BEAN : []).map((ch, i) => {
     const unlocked = i < gb.done;
     return unlocked
-      ? `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:12px">📜 Kapitel ${ch.chapter}: ${_esc2(ch.title)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${_esc2(ch.text)}</div></div>`
-      : `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);opacity:.5"><div style="font-weight:700;font-size:12px">🔒 Kapitel ${ch.chapter} — noch verborgen</div></div>`;
+      ? `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:12px">${ccIcon('map')} Kapitel ${ch.chapter}: ${_esc2(ch.title)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${_esc2(ch.text)}</div></div>`
+      : `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);opacity:.5"><div style="font-weight:700;font-size:12px">${ccIcon('lock')} Kapitel ${ch.chapter} — noch verborgen</div></div>`;
   }).join('');
 
   body.innerHTML = `
     <div class="krieger-xp-wrap" style="height:8px;border-radius:4px;overflow:hidden"><div class="krieger-xp-bar" style="width:${prog.pct}%"></div></div>
     <p style="text-align:center;margin:6px 0 14px">Stufe <strong>${prog.level}</strong>${prog.need ? ` &nbsp;·&nbsp; ${prog.xp}/${prog.need} EP (${prog.pct}%)` : ' (Maximalstufe erreicht)'}</p>
-    <div class="cc-passiv-detail">
-      <div class="cc-passiv-detail-row"><span>⚔️ Kampfwerte (inkl. Level)</span><span>ATK ${_kriegerOwnStats(dd).atk} · DEF ${_kriegerOwnStats(dd).def} · CRIT ${_kriegerOwnStats(dd).crit}%</span></div>
-      <div class="cc-passiv-detail-row"><span>📈 Level-Bonus</span><span>+${kriegerLevelAtkBonus(prog.level)} ATK · +${kriegerLevelDefBonus(prog.level)} DEF · +${prog.level * 4} HP</span></div>
-      <div class="cc-passiv-detail-row"><span>❤️ HP</span><span>${(typeof kriegerHp === 'function' ? kriegerHp(dd) : '—')}/${(typeof kriegerHpMax === 'function' ? kriegerHpMax(dd) : '—')}</span></div>
-      <div class="cc-passiv-detail-row"><span>🏆 Siege</span><span>${dd.wins || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>💀 Niederlagen</span><span>${dd.losses || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>🐉 Boss-Kills</span><span>${dd.bossKills || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>🧪 Tränke verbraucht</span><span>${dd.potionsUsed || 0}${dd.potionsSpent ? ` · ${_fmtCoins(dd.potionsSpent)} CC ausgegeben` : ''}</span></div>
-      ${setCulture ? `<div class="cc-passiv-detail-row"><span>✨ Aktives Set</span><span>${_esc2(KRIEGER_SET_BONUSES[setCulture].name)}</span></div>` : ''}
-      ${(typeof kriegerActiveMount === 'function' && kriegerActiveMount(dd)) ? `<div class="cc-passiv-detail-row"><span>🐎 Reittier</span><span>${kriegerActiveMount(dd).icon} ${_esc2(kriegerActiveMount(dd).name)}</span></div>` : ''}
-      ${(typeof kriegerActiveCompanion === 'function' && kriegerActiveCompanion(dd)) ? `<div class="cc-passiv-detail-row"><span>🐴 Begleiter</span><span>${kriegerActiveCompanion(dd).icon} ${_esc2(kriegerActiveCompanion(dd).name)}</span></div>` : ''}
-      ${(typeof kriegerActiveScan === 'function' && kriegerActiveScan(dd)) ? `<div class="cc-passiv-detail-row"><span>🔮 Sicht</span><span>${kriegerActiveScan(dd).icon} ${_esc2(kriegerActiveScan(dd).name)}</span></div>` : ''}
-    </div>
-    <div class="section-title" style="font-size:13px;margin-top:14px">🫘 Die Goldene Kaffeebohne (${gb.done}/${gb.total})</div>
+    <details class="kr-stats" open><summary>Werte und Begleiter</summary>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('sword')} Kampfwerte (inkl. Level)</span><span>ATK ${_kriegerOwnStats(dd).atk} · DEF ${_kriegerOwnStats(dd).def} · CRIT ${_kriegerOwnStats(dd).crit}%</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('bars')} Level-Bonus</span><span>+${kriegerLevelAtkBonus(prog.level)} ATK · +${kriegerLevelDefBonus(prog.level)} DEF · +${prog.level * 4} HP</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('heart')} HP</span><span>${(typeof kriegerHp === 'function' ? kriegerHp(dd) : '—')}/${(typeof kriegerHpMax === 'function' ? kriegerHpMax(dd) : '—')}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('trophy')} Siege</span><span>${dd.wins || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('shield')} Niederlagen</span><span>${dd.losses || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('crown')} Boss-Kills</span><span>${dd.bossKills || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('potion')} Tränke verbraucht</span><span>${dd.potionsUsed || 0}${dd.potionsSpent ? ` · ${_fmtCoins(dd.potionsSpent)} CC ausgegeben` : ''}</span></div>
+      ${setCulture ? `<div class="cc-passiv-detail-row"><span>${ccIcon('star')} Aktives Set</span><span>${_esc2(KRIEGER_SET_BONUSES[setCulture].name)}</span></div>` : ''}
+      ${detail('Reittier', kriegerActiveMount(dd))}
+      ${detail('Begleiter', kriegerActiveCompanion(dd))}
+      ${detail('Sicht', kriegerActiveScan(dd))}
+    </details>
+    <div class="section-title" style="font-size:13px;margin-top:14px">${ccIcon('bean')} Die Goldene Kaffeebohne (${gb.done}/${gb.total})</div>
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:0 0 6px">Meilensteine: je 1 Sieg gegen Tier 1–4 &amp; den Espresso-Drachen 3× besiegen.</p>
     ${gbChapters}
-    ${gb.complete ? '<p style="text-align:center;color:#FAC775;font-weight:700;margin-top:6px">✨ Die Legende ist vollständig!</p>' : ''}
+    ${gb.complete ? `<p style="text-align:center;color:#FAC775;font-weight:700;margin-top:6px">${ccIcon('check')} Die Legende ist vollständig!</p>` : ''}
     <div class="section-title" style="font-size:13px;margin-top:14px">${CCArt.picture('pack')} Ausrüstung (${ownedItems.length}/${KRIEGER_ITEMS.length})</div>
     ${itemsHtml}
   `;

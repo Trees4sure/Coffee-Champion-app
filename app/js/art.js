@@ -97,6 +97,10 @@ const CCArt = (() => {
     ids.forEach((key, index) => sprites.set(key, {file, cols, rows, index}));
   }
   const alias = {
+    kaffeepause:'latte', lehrmeister:'kaffee_buch', ristretto:'espresso',
+    roestmeister_wut:'torch', zweite_kanne:'mokka', filterkaffee:'thermometer',
+    fein_gemahlen:'handmuehle', nachschlag:'siebtraeger', kalte_nerven:'coldbrew',
+    vollmundig:'lim_edition', meisterroester:'weltkonzern',
     eigene_tasse: 'espresso', fahrende_roesterei: 'kaffeemobil', bio_zertifikat: 'erzeugerkonzession',
     barista_kunstwerk: 'lim_edition', fahrender_haendler: 'rollwagen',
     ristretto_doppio: 'espresso', karamell: 'latte', siege: 'gate',

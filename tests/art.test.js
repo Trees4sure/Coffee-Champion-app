@@ -269,3 +269,17 @@ test('Labor, Hafen und Kolonie nutzen dieselben Bilder für Geschütze und Gener
     assert.ok(fs.existsSync(path.join(app, file)), file);
   }
 });
+
+test('Alle elf Talente haben Bilder und auf jeder fünften Stufe kommt ein Punkt hinzu', () => {
+  const talents = run('KRIEGER_TALENTS');
+  assert.equal(talents.length, 11);
+  const pictures = new Set();
+  for (const {key, level} of talents) {
+    const img = CCArt.picture(key);
+    assert.match(img, /cc-art/, key);
+    pictures.add(img);
+    const points = run('kriegerTalentPoints');
+    assert.equal(points({ level }), points({ level: level - 1 }) + 1);
+  }
+  assert.equal(pictures.size, 11);
+});
