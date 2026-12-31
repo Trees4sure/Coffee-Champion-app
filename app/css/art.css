@@ -561,3 +561,40 @@ body:has(#quiz-modal:not(.hidden)) #achievement-popup {display:none}
 }
 .wr-wrap .wr-mutter-head > span {min-width:0;overflow-wrap:anywhere}
 .wr-wrap .wr-mutter-parts {grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+
+/* Die Speisekarte bleibt auch mit langem Rezeptnamen und gesperrtem Kauf lesbar. */
+.art-recipes {background-image:url('../assets/art/recipes.webp')}
+.cc-cafe .cc-rez-grid {grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px}
+.cc-cafe .cc-rez {display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;align-items:center;
+  padding:12px;background:linear-gradient(125deg,#432c1d,#24170f);border-color:#765335;overflow-wrap:anywhere}
+.cc-cafe .cc-rez.is-owned {border-color:#608877;background:linear-gradient(135deg,#20362c,#1c211c)}
+.cc-rez-ic .cc-art {width:72px;filter:drop-shadow(0 3px 4px #0e070496)}
+.cc-rez .cc-rez-name {font:700 1rem/1.2 var(--cc-serif);color:var(--paper)}
+.cc-rez .cc-rez-desc {margin-top:5px;line-height:1.35;font-size:.81rem}
+.cc-rez .cc-rez-buy,.cc-rez .cc-rez-lock,.cc-rez .cc-rez-owned {grid-column:1/-1;text-align:center;white-space:normal;font-size:.81rem}
+.cc-rez .cc-rez-buy {min-height:44px;background:var(--glaze);color:#392010}
+.cc-rez .cc-rez-buy:disabled {background:#30251e;color:#e3c9a1;border:1px dashed #987551;opacity:1}
+.cc-cafe :is(.cc-cafe-stilbadge,.cc-stil-pick,.cc-stil-back,.cc-cafe-dep-input,.cc-cafe-dep-btn,.cc-task-claim,.cc-cafe-toggle,.cc-cafe-open) {min-height:44px}
+.cc-cafe .cc-cafe-policy-row {flex-wrap:wrap;gap:4px 10px}
+.cc-cafe .cc-cafe-policy-row input {min-width:0;height:44px}
+.cc-cafe .cc-cafe-toggle input {width:20px;height:20px;flex:none}
+.cc-cafe .cc-cafe-kasse-main,.cc-cafe .cc-cafe-guv-head,.cc-cafe .cc-cafe-levelmain {flex-wrap:wrap}
+.cc-cafe .cc-stil-card.is-locked {opacity:1}
+.cc-cafe :is(.cc-cafe-stat,.cc-cafe-kpi,.cc-cafe-splitrow,.cc-task,.cc-cafe-kasse-main,.cc-cafe-stilbadge) {min-width:0;overflow-wrap:anywhere}
+.cc-cafe .cc-cafe-lead .cc-art {width:48px}
+@media (max-width:480px) {
+  .cc-cafe-policy-row > span {flex-basis:100%}
+  .cc-cafe .cc-cafe-deposit-hint {flex-basis:100%}
+  .cc-cafe .cc-cafe-dep-input {flex:1;min-width:0;font-size:1rem}
+  .cc-cafe .cc-cafe-kpi.big {grid-column:1/-1}
+}
+.cc-cafe-stage .cc-cafe-gaeste {width:248px;max-width:100%}
+.cc-cafe-stage .cc-gast {flex-wrap:wrap;gap:3px 8px;overflow-wrap:anywhere}
+.cc-cafe-stage .cc-gast-m {margin-left:auto}
+.cc-cafe-stage .cc-cafe-stagetop {max-width:calc(100% - 20px)}
+.cc-cafe-stagetop .cc-cafe-stilbadge {max-width:100%}
+@media (max-width:720px) {
+  .cc-cafe-stage .cc-cafe-gaeste {display:block;position:static;width:100%;border:0;border-radius:0;background:#26180f}
+  .cc-cafe-stage .cc-cafe-stagetop {position:static;max-width:none;padding:7px 10px;background:#26180f}
+  .cc-cafe-stagetop .cc-cafe-stilbadge {width:100%;justify-content:space-between}
+}

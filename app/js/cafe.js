@@ -331,8 +331,8 @@ function _cafeKasseBar(member, st) {
     </div>
     <div class="cc-cafe-deposit">
       <span class="cc-cafe-deposit-hint">Hauptkasse: ${_cFmt(coins)} CC</span>
-      <input type="number" min="1" step="50" placeholder="Betrag" class="cc-cafe-dep-input" id="cafe-dep-input">
-      <button class="cc-cafe-dep-btn" data-cafe-deposit="1">➕ Einlage</button>
+      <input type="number" min="1" step="50" placeholder="Betrag" class="cc-cafe-dep-input" id="cafe-dep-input" aria-label="Einlage in CC" inputmode="numeric">
+      <button class="cc-cafe-dep-btn" data-cafe-deposit="1">+ Einlage</button>
     </div>
   </div>`;
 }
@@ -346,7 +346,7 @@ function _cafeShopHTML(member, st, b) {
   const kasse = st.kasse || 0;
   const row = (cat, key, label, icon, lvl, max, cost, sub) => {
     let btn;
-    if (cost == null) btn = `<span class="cc-cafe-max">✓ max</span>`;
+    if (cost == null) btn = `<span class="cc-cafe-max">${ccIcon('check')} max</span>`;
     else if (kasse < cost) btn = `<button class="cc-cafe-buy" data-cafe-buy="${cat}:${key}" disabled title="Café-Kasse zu niedrig">${_cFmt(cost)} CC</button>`;
     else btn = `<button class="cc-cafe-buy" data-cafe-buy="${cat}:${key}">${lvl>0?'Ausbau':'Kaufen'} · ${_cFmt(cost)} CC</button>`;
     return `<div class="cc-cafe-item">
@@ -383,15 +383,15 @@ function _cafeRenderAufbau(member, st, b) {
   if (b.staff.barista < 1) missing.push('Barista');
   return `<div class="cc-cafe">
     <div class="cc-cafe-intro">
-      <p class="cc-cafe-lead">☕ <strong>Deine Café-Filiale</strong> — sie verwaltet ihr Geld selbst. Lege zuerst <strong>Startkapital</strong> in die Café-Kasse ein, kaufe davon die Grundausstattung, und wenn der Mindeststandard steht, <strong>eröffnest</strong> du. Danach läuft alles idle: Gewinne fließen in die Kasse, ein Teil wird an dich <strong>ausgeschüttet</strong>.</p>
+      <p class="cc-cafe-lead">${CCArt.picture('erstes_cafe')} <strong>Deine Café-Filiale</strong> — sie verwaltet ihr Geld selbst. Lege zuerst <strong>Startkapital</strong> in die Café-Kasse ein, kaufe davon die Grundausstattung, und wenn der Mindeststandard steht, <strong>eröffnest</strong> du. Danach läuft alles idle: Gewinne fließen in die Kasse, ein Teil wird an dich <strong>ausgeschüttet</strong>.</p>
       ${_cafeKasseBar(member, st)}
       <div class="cc-cafe-progress">
         <div class="cc-cafe-prog-bar"><span style="width:${pct}%"></span></div>
-        <div class="cc-cafe-prog-lbl">🏗️ Grundausstattung investiert: <strong>${_cFmt(invested)}</strong> / ~${_cFmt(CAFE_P.openMinInvest)} CC</div>
+        <div class="cc-cafe-prog-lbl">${ccIcon('bars')} Grundausstattung investiert: <strong>${_cFmt(invested)}</strong> / ~${_cFmt(CAFE_P.openMinInvest)} CC</div>
       </div>
       ${canOpen
-        ? `<button class="cc-cafe-open" data-cafe-open="1">🔓 Café eröffnen</button>`
-        : `<div class="cc-cafe-openlock">🔒 Zum Eröffnen fehlt noch: <strong>${_cEsc(missing.join(', '))}</strong></div>`}
+        ? `<button class="cc-cafe-open" data-cafe-open="1">${ccIcon('cup')} Café eröffnen</button>`
+        : `<div class="cc-cafe-openlock">${ccIcon('lock')} Zum Eröffnen fehlt noch: <strong>${_cEsc(missing.join(', '))}</strong></div>`}
     </div>
     ${_cafeShopHTML(member, st, b)}
   </div>`;
@@ -401,7 +401,7 @@ function _cafeRenderBetrieb(member, st, b) {
   const m = cafeDayMetrics(member, st, b);
   const stil = cafeStilDef(st.stil);
   const beansTxt = st.useBeans
-    ? (m.beansOeko + m.beansStd > 0 ? `🌾 ${m.beansOeko} Öko · ${m.beansStd} Std${m.zutatCC>0?` · +${m.zutatCC} CC`:''}` : `${m.zutatCC} CC (kein Bohnenvorrat)`)
+    ? (m.beansOeko + m.beansStd > 0 ? `${m.beansOeko} Öko · ${m.beansStd} Std${m.zutatCC>0?` · +${m.zutatCC} CC`:''}` : `${m.zutatCC} CC (kein Bohnenvorrat)`)
     : `${m.zutatCC} CC`;
   const nettoCls = m.netto >= 0 ? 'pos' : 'neg';
   return `<div class="cc-cafe">
@@ -436,8 +436,8 @@ function _cafeRenderBetrieb(member, st, b) {
         <div class="cc-cafe-kpi big"><span class="k">Gewinn/Tag</span><span class="v ${nettoCls}">${m.netto>=0?'+':''}${_cFmt(m.netto)} CC</span></div>
       </div>
       <div class="cc-cafe-split">
-        <div class="cc-cafe-splitrow"><span>💸 Ausschüttung an Hauptkasse (${st.payoutRatio}%)</span><strong class="pos">+${_cFmt(m.ausschuettung)}/Tag</strong></div>
-        <div class="cc-cafe-splitrow"><span>🏦 Thésauriert in Café-Kasse</span><strong>${m.thesauriert>=0?'+':''}${_cFmt(m.thesauriert)}/Tag</strong></div>
+        <div class="cc-cafe-splitrow"><span>${ccIcon('bean')} Ausschüttung an Hauptkasse (${st.payoutRatio}%)</span><strong class="pos">+${_cFmt(m.ausschuettung)}/Tag</strong></div>
+        <div class="cc-cafe-splitrow"><span>${ccIcon('hall')} Bleibt in der Café-Kasse</span><strong>${m.thesauriert>=0?'+':''}${_cFmt(m.thesauriert)}/Tag</strong></div>
         <div class="cc-cafe-splitrow muted"><span>Σ ausgeschüttet (gesamt)</span><strong>${_cFmt(st.lifetime.distributed)} CC</strong></div>
       </div>
 
@@ -447,24 +447,24 @@ function _cafeRenderBetrieb(member, st, b) {
           <input type="range" min="0" max="${CAFE_P.maxPayout}" step="5" value="${st.payoutRatio}" data-cafe-payout id="cafe-payout">
           <output id="cafe-payout-out">${st.payoutRatio}%</output>
         </label>
-        <p class="cc-cafe-policy-hint" style="margin:2px 0 6px;font-size:.8rem;color:var(--muted)">💡 Anteil des Tagesgewinns, der an deine Hauptkasse ausgeschüttet wird — der Rest bleibt in der Café-Kasse (Reserve & 🤖 Auto-Ausbau).</p>
-        <label class="cc-cafe-toggle"><input type="checkbox" data-cafe-autobuild ${st.autoBuild?'checked':''}> 🤖 Auto-Ausbau — die Filiale reinvestiert ihren Gewinn selbst</label>
-        <label class="cc-cafe-toggle"><input type="checkbox" data-cafe-beans ${st.useBeans?'checked':''}> 🫘 Bohnen aus dem Anbau-Imperium verwenden (🌾 Öko hebt die Zufriedenheit)</label>
+        <p class="cc-cafe-policy-hint" style="margin:2px 0 6px;font-size:.8rem;color:var(--muted)">Dieser Anteil des Tagesgewinns geht an deine Hauptkasse. Der Rest bleibt für Rücklagen und Ausbau im Café.</p>
+        <label class="cc-cafe-toggle"><input type="checkbox" data-cafe-autobuild ${st.autoBuild?'checked':''}> <span>${ccIcon('settings')} Auto-Ausbau — die Filiale reinvestiert ihren Gewinn selbst</span></label>
+        <label class="cc-cafe-toggle"><input type="checkbox" data-cafe-beans ${st.useBeans?'checked':''}> <span>${ccIcon('leaf')} Bohnen aus dem Anbau-Imperium verwenden. Öko-Bohnen steigern die Zufriedenheit.</span></label>
       </div>
 
       <div class="cc-cafe-guv-grid sub">
         <div class="cc-cafe-kpi"><span class="k">Gäste/Tag</span><span class="v">${m.kunden}</span></div>
-        <div class="cc-cafe-kpi"><span class="k">verkauft</span><span class="v">${m.verkauft} · ${m.ccTasse} CC/☕</span></div>
+        <div class="cc-cafe-kpi"><span class="k">verkauft</span><span class="v">${m.verkauft} · ${m.ccTasse} CC/Tasse</span></div>
         <div class="cc-cafe-kpi"><span class="k">Ø Zufriedenheit</span><span class="v">${(m.zufr).toFixed(2)} ★</span></div>
         <div class="cc-cafe-kpi"><span class="k">Kapazität</span><span class="v">${m.kapazitaet}/Tag</span></div>
       </div>
       ${_cafeKasseBar(member, st)}
-      <p class="cc-cafe-claimnote">💤 Läuft idle weiter — der ausgeschüttete Gewinn wird beim Öffnen automatisch gutgeschrieben (max. ${CAFE_P.claimCapDays} Tage angesammelt). Verluste treffen nur die Café-Kasse, nie deine Hauptkasse.</p>
+      <p class="cc-cafe-claimnote">${ccIcon('clock')} Dein Café läuft weiter. Beim Öffnen erhältst du die Ausschüttung für bis zu ${CAFE_P.claimCapDays} Tage. Verluste treffen nur die Café-Kasse, nie deine Hauptkasse.</p>
     </div>
 
     ${_cafeRezeptePanel(member, st, b)}
 
-    <div class="cc-cafe-shop-title">🛠️ Ausbauen — bezahlt aus der Café-Kasse, wirkt sofort auf die Zahlen oben</div>
+    <div class="cc-cafe-shop-title">${ccIcon('settings')} Ausbauen — bezahlt aus der Café-Kasse, wirkt sofort auf die Zahlen oben</div>
     ${_cafeShopHTML(member, st, b)}
   </div>`;
 }
@@ -481,7 +481,7 @@ function _cafeLevelBar(st) {
 function _cafeTasksPanel(member, st, b, m) {
   const tasks = cafeDailyTasks(member, st, b, m);
   const rows = tasks.map(t => {
-    const btn = t.claimed ? `<span class="cc-task-done">✓ eingelöst</span>`
+    const btn = t.claimed ? `<span class="cc-task-done">${ccIcon('check')} eingelöst</span>`
       : t.done ? `<button class="cc-task-claim" data-cafe-task="${t.id}" data-reward="${t.reward}">+${t.reward} CC abholen</button>`
       : `<span class="cc-task-prog">${_cFmt(Math.min(t.cur,t.target))}/${_cFmt(t.target)}${t.unit}</span>`;
     return `<div class="cc-task ${t.claimed?'is-claimed':t.done?'is-done':''}">
@@ -505,18 +505,18 @@ function _cafeRezeptePanel(member, st, b) {
     const owned = !!rez[id];
     const reqOk = !d.reqKuehlung || b.equip.kuehlung >= d.reqKuehlung;
     let btn;
-    if (owned) btn = `<span class="cc-rez-owned">✓ freigeschaltet</span>`;
-    else if (!reqOk) btn = `<span class="cc-rez-lock">🔒 Kühlung ≥ I nötig</span>`;
-    else if ((st.kasse||0) < d.cost) btn = `<button class="cc-rez-buy" data-cafe-recipe="${id}" data-cost="${d.cost}" disabled>${_cFmt(d.cost)} CC</button>`;
+    if (owned) btn = `<span class="cc-rez-owned">${ccIcon('check')} freigeschaltet</span>`;
+    else if (!reqOk) btn = `<span class="cc-rez-lock">${ccIcon('lock')} Kühlung ab Stufe I nötig</span>`;
+    else if ((st.kasse||0) < d.cost) btn = `<button class="cc-rez-buy" data-cafe-recipe="${id}" data-cost="${d.cost}" disabled>${_cFmt(d.cost)} CC · Es fehlen ${_cFmt(d.cost - (st.kasse || 0))} CC</button>`;
     else btn = `<button class="cc-rez-buy" data-cafe-recipe="${id}" data-cost="${d.cost}">Freischalten · ${_cFmt(d.cost)} CC</button>`;
     return `<div class="cc-rez ${owned?'is-owned':''}">
-      <span class="cc-rez-ic">${d.icon}</span>
+      <span class="cc-rez-ic">${CCArt.picture('recipe-' + id, d.icon)}</span>
       <div class="cc-rez-body"><div class="cc-rez-name">${_cEsc(d.name)}</div><div class="cc-rez-desc">${_cEsc(d.desc)}</div></div>
       ${btn}
     </div>`;
   }).join('');
   return `<div class="cc-cafe-rezepte">
-    <div class="cc-cafe-rezepte-head">${ccIcon("map")} Rezepte — freischaltbare Getränke (aus der Café-Kasse)</div>
+    <div class="cc-cafe-rezepte-head">${ccIcon('cup')} Rezepte aus der Café-Kasse freischalten</div>
     <div class="cc-rez-grid">${cards}</div>
   </div>`;
 }
@@ -531,18 +531,18 @@ function _cafeRenderStilScreen(member, st) {
     // Umsatz-Gegenwert, deshalb wandert _cafeLvlThreshold(minLevel) in data-min.
     const unlocked = lvl >= s.minLevel;
     const current = st.stil === id;
-    const btn = current ? `<span class="cc-stil-cur">✓ Aktiv</span>`
+    const btn = current ? `<span class="cc-stil-cur">${ccIcon('check')} Aktiv</span>`
       : unlocked ? `<button class="cc-stil-pick" data-cafe-pickstil="${id}" data-min="${_cafeLvlThreshold(s.minLevel)}">Auswählen</button>`
-      : `<span class="cc-stil-lock">🔒 ab Café-Level ${s.minLevel}</span>`;
+      : `<span class="cc-stil-lock">${ccIcon('lock')} ab Café-Level ${s.minLevel}</span>`;
     return `<div class="cc-stil-card ${current?'is-current':''} ${unlocked?'':'is-locked'}" style="--stil:${s.color}">
       <div class="cc-stil-banner">${_cEsc(s.name)}</div>
       <div class="cc-stil-thumbwrap"><img class="cc-stil-thumb" src="${s.thumb}" alt="${_cEsc(s.name)}" loading="lazy">
-        ${unlocked?'':'<div class="cc-stil-lockov">🔒</div>'}</div>
+        ${unlocked ? '' : `<div class="cc-stil-lockov">${ccIcon('lock')}</div>`}</div>
       <div class="cc-stil-body">
         <div class="cc-stil-stars">${_cStars(s.sterne)}</div>
         <p class="cc-stil-tag">${_cEsc(s.tag)}</p>
-        <p class="cc-stil-klientel">👥 ${_cEsc(s.klientel)}</p>
-        <p class="cc-stil-econ">${s.kundenMult>=1?'📈':'📉'} Gäste ×${s.kundenMult.toFixed(2)} · 💎 CC/Tasse ×${s.ccMult.toFixed(2)}</p>
+        <p class="cc-stil-klientel">${ccIcon('profile')} ${_cEsc(s.klientel)}</p>
+        <p class="cc-stil-econ">${ccIcon('bars')} Gäste ×${s.kundenMult.toFixed(2)} · ${ccIcon('bean')} CC/Tasse ×${s.ccMult.toFixed(2)}</p>
         ${btn}
       </div>
     </div>`;
@@ -550,7 +550,7 @@ function _cafeRenderStilScreen(member, st) {
   return `<div class="cc-cafe cc-cafe-stilscreen">
     <div class="cc-stil-head">
       <button class="cc-stil-back" data-cafe-stilback="1">◂ Zurück</button>
-      <h3>Wähle deinen Café-Stil ☕</h3>
+      <h3>${ccIcon('brush')} Wähle deinen Café-Stil</h3>
       <p>Jeder Stil zieht andere Gäste an — von Studenten bis zur High Society. (Dein Café: Level ${lvl} · ${_cFmt(umsatz)} CC Umsatz gesamt)</p>
     </div>
     <div class="cc-stil-grid">${cards}</div>
@@ -831,5 +831,5 @@ function _cafeRenderGaeste(stil, m) {
     const [emo, lbl] = moodFor(m.zufr + (i===1?0.1:0) - (i===2?0.08:0));
     return `<div class="cc-gast"><span class="cc-gast-n">${_cEsc(t)}</span><span class="cc-gast-m">${emo} ${lbl}</span></div>`;
   }).join('');
-  box.innerHTML = `<div class="cc-gaeste-head">👥 Gäste</div>${rows}<div class="cc-gast-next">Nächster Gast in ~${nextIn}s</div>`;
+  box.innerHTML = `<div class="cc-gaeste-head">${ccIcon('profile')} Gäste</div>${rows}<div class="cc-gast-next">Nächster Gast in ~${nextIn}s</div>`;
 }

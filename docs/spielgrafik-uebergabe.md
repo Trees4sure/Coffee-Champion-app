@@ -28,20 +28,24 @@ Der Lauf begann bei `03a2309` mit 16 grünen Tests und ohne Übergabedatei. Alle
 
 - `88c951e` · Handels- und Mobilansichten · Zwei getrennte, umbrechende Verkaufsflächen für Öko und Standard. Lager, Versorgung, Ränge, Garde, Anträge und Reisearten illustriert. Ranghinweis zeigt Mindestinvestition. Nach Antippen von Karte oder Liste scrollt die Bestätigung ins Bild. Ortsnamen versetzt. Keine Änderung an Ertrag, Kosten oder Reisedauer. 28/28 Tests.
 
-- 08:00 · Zwölf freigestellte Kennzeichen in assets/space/ic_*.png, 45 058 statt 1 045 994 Bytes. Alle 14 Schiffstypen mit Bildknöpfen, Angriff, Abbau, Zeit und Schild. Werftkorb und Flottenwahl mit 44-px-Mengentasten. Bestandsleiste mit vier bis sechs Symbolen, große Werte auf kleinen Displays gekürzt, exakte Zahlen auf Tipp. 29/29 Tests.
+- `da80b71` · Zwölf freigestellte Kennzeichen in assets/space/ic_*.png, 45 058 statt 1 045 994 Bytes. Alle 14 Schiffstypen mit Bildknöpfen, Angriff, Abbau, Zeit und Schild. Werftkorb und Flottenwahl mit 44-px-Mengentasten. Bestandsleiste mit vier bis sechs Symbolen, große Werte auf kleinen Displays gekürzt, exakte Zahlen auf Tipp. 29/29 Tests.
+
+- 08:00 · Sechs Rezepte über `recipe-` plus Katalog-ID aus recipes.webp (66 368 Bytes) direkt im Café. Fehlbetrag neben dem Preis, Kühlungs- und Besitzstatus. Gästeliste auf dem Handy unter die Szene gerückt, langer Text darf umbrechen. Alle sechs bestehenden Szenen und Vorschaubilder beibehalten. 30/30 Tests.
 
 ## Geprüft und offen
 
-29/29 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
+30/30 mit `node --test tests/*.test.js`, `node --check` für alle geänderten JS-Dateien. PR-Dateiliste stimmt mit lokalem Diff gegen `e06e077` überein. Spielskripte in lokalem Chromium mit Testdaten und Touch bei 320, 390 und 1280 px, ohne festgestellten horizontalen Überlauf in den geprüften Ansichten.
 
 - Seed 81, Karte und Abbruch. Simulierte Kampfergebnisse für Siegel, Niederlage am Tor, Durchbruch, alle sechs Waben der Eisenfeste, Burgherr, Bastion und Herr der Aschewacht. Eroberungsdaten in lokaler Speicherattrappe geprüft. Langer Automatikbericht gescrollt und geschlossen. Volles und leeres Inventar, 115 Karten und Inventarzeilen, sechs Auswahlen, Wechsel auf Zweihänder IV.
 - Alle 14 Schiffsfenster, Bauauswahl und Verwerfen, Hafen, Flotten, Technik und die schmale Bestandsleiste einschließlich 1.298.765 Erz bei drei Breiten geprüft. Alle 39 Länder- und 18 Anbaudialoge, drei Bündnisangebote, Café-Laden und Reiseziel Hamburg–Berlin einschließlich Abbrechen geöffnet.
 - Lokale Runde mit zehn Fragen, richtigen und falschen Antworten, Quizprofil, Saisonlösungen, Nachrichtenwechsel, Freischaltmeldungen und allen fünf Kassenstufen je Breite. Zeitablauf und automatisches Weiter nach 15 + 3,5 Sekunden zusätzlich bei 320 px geprüft.
 - Kein Test an physischen Geräten, mit echten Serverantworten oder produktiven Spielständen. Lokales Leaflet 1.6.0 statt 1.9.4, ohne externe Kacheln. Bei allen Breiten Hamburg/Berlin zentriert, Zoom 4/5, Heimat, Karten- und Listenwahl, Abbruch, Fahrt und Ankunft geprüft. Ebenfalls geprüft sind belegte Bauplätze, eingehende und aktive Bündnisse, Verkauf mit vierstelligen Mengen und Café mit vier Baristas auf Höchststufe. Automatik mit fünf verbleibenden Schritten, einem Kampf, lokalem Speichern und Abschlussbericht bei allen drei Breiten geprüft.
 
+- Aufbau, Eröffnungsschaltfläche, Betrieb, Stilauswahl bei niedriger und hoher Stufe, sechs Szenen mit Gästen und sechs Rezeptkarten bei allen drei Breiten. Auswahl des Cold Brew mit lokaler Funktionsattrappe (2.400 CC). Keine Buchung.
+
 ## Auftrag für den 31.12. um 08:00 Uhr
 
 1. All-Paket im direkten Anschluss umgesetzt. Bei weiterer Arbeit dieselbe helle Illustration verwenden. Die sechs Geschütze nutzen ihre Technikbilder über `wrTurretImg`. Die veralteten turret_*.png bleiben unberührt. Die vier bewährten Rohstoffbilder sind erhalten.
 2. Dungeon-Fortschritt und Automatik erledigt. Bei weiteren Änderungen den Test mit Seed 81 wiederholen.
 3. Quiz, Erfolge, Kasse und Chat-Schalter umgesetzt. Avatare und Chattexte bewahren.
-4. Überlauf beim Verkauf behoben. Flottensymbole integriert. Nächste Lücke sind die sechs Café-Rezepte in `_cafeRezeptePanel` und deren Freigabezustände. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.
+4. Überlauf beim Verkauf behoben. Flottensymbole integriert. Café-Rezepte und deren Zustände integriert. Als Nächstes Reisedialoge und Berichte im All prüfen. Pro Paket 320/390/1280 px, Tests, Syntax, Ladegröße und PR-Diff prüfen, früh sichern und diese Übergabe aktualisieren.

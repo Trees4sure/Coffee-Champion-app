@@ -400,3 +400,29 @@ test('Weltraum-Kennzahlen zeigen die kleinen Bilder und behalten exakte Beständ
   assert.match(wrFleetPickerHtml(m), /ic_fleet\.png/);
   assert.match(wrWerftHtml(m), /ic_time\.png/);
 });
+
+test('Sechs Café-Rezepte behalten Preis, Kühlungsbedingung und Besitzstatus', () => {
+  const { CAFE_REZEPTE, cafeDefaultBranch, _cafeRezeptePanel } =
+    run('({CAFE_REZEPTE,cafeDefaultBranch,_cafeRezeptePanel})');
+  const b = cafeDefaultBranch();
+  const st = {kasse:700, rezepte:{}};
+  const cards = () => _cafeRezeptePanel({}, st, b);
+  const pictures = new Set();
+  for (const id of Object.keys(CAFE_REZEPTE)) {
+    const art = CCArt.picture('recipe-' + id);
+    assert.match(art, /art-recipes/);
+    pictures.add(art);
+    assert.ok(cards().includes(art));
+  }
+  assert.equal(pictures.size, 6);
+  assert.match(cards(), /Es fehlen 500 CC/);
+  assert.doesNotMatch(cards(), /data-cafe-recipe="coldbrew"/);
+  st.kasse = 9000;
+  b.equip.kuehlung = 1;
+  for (const [id, d] of Object.entries(CAFE_REZEPTE)) {
+    assert.ok(cards().includes('data-cafe-recipe="' + id + '" data-cost="' + d.cost + '">'));
+    st.rezepte[id] = true;
+    assert.ok(!cards().includes('data-cafe-recipe="' + id + '"'));
+  }
+  assert.equal((cards().match(/cc-rez-owned/g) || []).length, 6);
+});

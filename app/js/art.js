@@ -21,6 +21,9 @@ const CCArt = (() => {
       'first','scout','victory','colony','ore_500','crystal','defend','defend_big',
       'helper','colony3','fortress','station','bastion','carrier','power','inject'
     ].map(key => 'space_' + key)],
+    recipes: [3, 2, [
+      'cappuccino','flatwhite','kuchen','coldbrew','matcha','signature'
+    ].map(key => 'recipe-' + key)],
     interior: [4, 5, [
       'maschine1','maschine2','maschine3','maschine4',
       'muehle1','muehle2','muehle3','tische1',
