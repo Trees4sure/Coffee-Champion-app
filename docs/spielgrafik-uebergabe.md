@@ -11,9 +11,11 @@ Nur [PR #3](https://github.com/Trees4sure/Coffee-Champion-app/pull/3), Branch `c
 - `4200b5e` · Die 115 Gegenstände haben 115 verschiedene Bildausschnitte. knights.webp, sun.webp, steppe.webp und sea.webp zeigen je zwei Kulturen mit drei Rängen. relics.webp enthält acht Waffen IV. Vier Nebenwaffen III, drei Sichtgeräte und vier Belagerungsgeräte nutzen tools/vestments. 553 122 Bytes zusätzlich. Sechs antippbare Plätze zeigen nur Besitz und verwenden den bestehenden Ausrüsten-Handler. Shop, Schnellwahl, Inventar und Automatikbericht verwenden die Motive.
 - 18 Tests grün inklusive verschärfter Zuordnungsprüfung. Chromium bei allen drei Breiten mit vollem und leerem Inventar, 115 Karten und Inventarzeilen, allen sechs Auswahlen, Wechsel auf Zweihänder IV über lokale Speicherattrappe. Automatikbericht nur Syntaxprüfung. Kein Kauf gegen echte Daten.
 
+- `c1a0f18` · Drei Hafenstufen, neutrales Dock, Werft I–III, Station, Raffinerie und Kristallreaktor in assets/space. Dazu wt_f3–wt_f10 in assets/weltraum. 18 PNG von zusammen 5 543 355 auf 799 914 Bytes. Bestehende Pfade, Panorama und Fluglogik erhalten. Scrollbare Großansichten und eigene Symbole. 19 Tests grün. Chromium bei allen drei Breiten mit 42 Technikeinträgen und je 12 auf Bildladung und Schließen getesteten Großansichten.
+
 ## Weiter am 31.12. um 08:00
 
 1. Automatikbericht mit Testdaten und vollständige Kampffolge vom Tor bis zum Sieg prüfen. Restliche Emojis in Hinweisen und Untermenüs ersetzen.
-2. Weltraum-Großanlagen, Stationen und Technik an shipyard.webp ausrichten. Hin- und Rückflug bewahren.
+2. Weltraum mit Erzraffinerie, Generatoren, übrigen 34 Technikmotiven, Geschützen und kleinen Symbolen fortsetzen. Vorhandene gute Motive und Hin- und Rückflug bewahren.
 3. Ländergebäude, Handel und Diplomatie, Kaffeemobil, Café-Ausstattung und Personal, Forschung, Quiz, Erfolge, Kasse und Chat auf fehlende Motive und Bedien-Emojis prüfen. Avatare und Chattexte erhalten.
 4. Mobil und breit testen, node --test tests/*.test.js, node --check und PR-Diff prüfen. Diese Übergabe pro Paket aktualisieren.
