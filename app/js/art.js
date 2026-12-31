@@ -10,6 +10,18 @@ const CCArt = (() => {
     return rows.flatMap((row, i) => row.split(' ').map(kind => `${kind}_${culture}_t${i+1}`));
   }
   const sheets = {
+    interior: [4, 5, [
+      'maschine1','maschine2','maschine3','maschine4',
+      'muehle1','muehle2','muehle3','tische1',
+      'kuehlung1','kuehlung2','kuehlung3','sofa1',
+      'theke1','theke2','theke3','sofa2',
+      'deko1','deko2','deko3','barista1'
+    ].map(key => 'cafe-' + key)],
+    trade: [4, 6, [
+      'stall','terrace','bar','palace','tea','dome','tent','spices',
+      'cabin','bakery','pub','island','tower','coop','roastery','lab',
+      'automat','train','caravan','exchange','handel','frieden','schutz','mobil'
+    ].map(key => 'trade-' + key)],
     knights: [4, 6, [
       ...setRows('mittelalter', ...Array(3).fill('schwert ruestung amulett stiefel')),
       ...setRows('europa', 'rapier wams siegelring schuhe', 'degen harnisch adelssiegel reitstiefel', 'degen harnisch adelssiegel reitstiefel')

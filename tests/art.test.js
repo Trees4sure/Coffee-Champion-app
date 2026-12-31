@@ -9,7 +9,7 @@ const app = path.join(__dirname, '..', 'app');
 const read = file => fs.readFileSync(path.join(app, file), 'utf8');
 const env = vm.createContext({ window: {}, console, localStorage: { getItem: () => null } });
 const run = source => vm.runInContext(source, env);
-for (const name of ['art', 'research', 'research-view', 'karte', 'krieger', 'weltraum']) {
+for (const name of ['art', 'research', 'research-view', 'karte', 'krieger', 'weltraum', 'world', 'alliances', 'cafe', 'kaffeemobil']) {
   vm.runInContext(read('js/' + name + '.js'), env, { filename: name + '.js' });
 }
 const { CCArt, CCScene, wrFlightAngle } = run('({CCArt, CCScene, wrFlightAngle})');
@@ -192,4 +192,38 @@ test('Weltraum hat getrennte Werft- und Hafenstufen sowie Bilder für alle Techn
       unique.add(data.toString('base64'));
     }
   }
+});
+
+test('Vier unterscheidbare Gebäude je Land, sechs Produktionswege, drei Bündnisse und ein Mobil', () => {
+  const { WORLD_COUNTRIES, WORLD_BUILDINGS, worldBuildingArt, PRODUCER_TRACKS,
+    WORLD_TRACK_ART, ALLIANCE_TYPES } = run('({WORLD_COUNTRIES, WORLD_BUILDINGS, worldBuildingArt, PRODUCER_TRACKS, WORLD_TRACK_ART, ALLIANCE_TYPES})');
+  assert.equal(WORLD_COUNTRIES.length, 39);
+  for (const { id } of WORLD_COUNTRIES) {
+    const images = WORLD_BUILDINGS[id].map(worldBuildingArt);
+    assert.equal(images.length, 4, id);
+    for (const img of images) assert.match(img, /class="cc-art /, id);
+    assert.equal(new Set(images).size, 4, id);
+  }
+  const tracks = PRODUCER_TRACKS.map(t => CCArt.picture(WORLD_TRACK_ART[t.id]));
+  tracks.forEach(img => assert.match(img, /class="cc-art /));
+  assert.equal(new Set(tracks).size, 6);
+  const icons = [...ALLIANCE_TYPES.map(t => t.id), 'mobil'].map(key => CCArt.picture('trade-' + key));
+  icons.forEach(img => assert.match(img, /art-trade/));
+  assert.equal(new Set(icons).size, 4);
+});
+
+test('Café zeigt jede Ausbaustufe, bei Mengen bleiben Tisch und Barista erkennbar', () => {
+  const art = run('cafeItemArt');
+  const images = new Set();
+  for (const [key, def] of Object.entries(run('({...CAFE_EQUIP,...CAFE_MOEBEL,...CAFE_STAFF})'))) {
+    assert.equal(art(key, 0), art(key, 1));
+    for (let lvl = 1; lvl <= def.max; lvl++) {
+      const img = art(key, lvl);
+      assert.match(img, /art-interior/, key);
+      if (key === 'tische' || key === 'barista') assert.equal(img, art(key, 1));
+      else assert.ok(!images.has(img), key);
+      images.add(img);
+    }
+  }
+  assert.equal(images.size, 20);
 });

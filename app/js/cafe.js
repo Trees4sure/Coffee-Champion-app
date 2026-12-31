@@ -337,6 +337,11 @@ function _cafeKasseBar(member, st) {
   </div>`;
 }
 
+function cafeItemArt(key, level) {
+  const rank = key === 'tische' || key === 'barista' ? 1 : Math.max(1, level);
+  return CCArt.picture('cafe-' + key + rank);
+}
+
 function _cafeShopHTML(member, st, b) {
   const kasse = st.kasse || 0;
   const row = (cat, key, label, icon, lvl, max, cost, sub) => {
@@ -345,18 +350,19 @@ function _cafeShopHTML(member, st, b) {
     else if (kasse < cost) btn = `<button class="cc-cafe-buy" data-cafe-buy="${cat}:${key}" disabled title="Café-Kasse zu niedrig">${_cFmt(cost)} CC</button>`;
     else btn = `<button class="cc-cafe-buy" data-cafe-buy="${cat}:${key}">${lvl>0?'Ausbau':'Kaufen'} · ${_cFmt(cost)} CC</button>`;
     return `<div class="cc-cafe-item">
-      <span class="cc-cafe-item-name">${icon} ${_cEsc(label)} ${max>1?`<em>${cat==='moebel'&&key==='tische'?b.moebel.tische+'×':'L'+lvl}</em>`:''}</span>
+      ${cafeItemArt(key, lvl) || icon}
+      <span class="cc-cafe-item-name">${_cEsc(label)} ${max>1?`<em>${cat==='moebel'&&key==='tische'?b.moebel.tische+'×':'L'+lvl}</em>`:''}</span>
       ${btn}
-      <span class="cc-cafe-item-eff">${_cEsc(sub)}</span>
+      <span class="cc-cafe-item-eff">${lvl > 0 && lvl < max && !['tische','barista'].includes(key) ? cafeItemArt(key, lvl+1) : ''}${_cEsc(sub)}</span>
     </div>`;
   };
   let html = '<div class="cc-cafe-shop">';
-  html += '<div class="cc-cafe-shop-col"><h4>⚙️ Geräte</h4>';
+  html += `<div class="cc-cafe-shop-col"><h4>${ccIcon('settings')} Geräte</h4>`;
   for (const key in CAFE_EQUIP) { const e = CAFE_EQUIP[key]; const lvl = b.equip[key]; const cost = cafeNextCost(b,'equip',key);
     const nextTier = lvl < e.max ? e.tiers[lvl] : e.tiers[e.max-1];
     html += row('equip', key, e.name, e.icon, lvl, e.max, cost, lvl>=e.max?'Höchste Güteklasse':`nächste: ${nextTier}`); }
   html += '</div>';
-  html += '<div class="cc-cafe-shop-col"><h4>🛋️ Einrichtung & Personal</h4>';
+  html += `<div class="cc-cafe-shop-col"><h4>${ccIcon('profile')} Einrichtung & Personal</h4>`;
   for (const key in CAFE_MOEBEL) { const m = CAFE_MOEBEL[key]; const lvl = b.moebel[key]; const cost = cafeNextCost(b,'moebel',key);
     html += row('moebel', key, m.name, m.icon, lvl, m.max, cost, `+${m.hip} Hip${m.seats?` · +${m.seats} Plätze`:''}`); }
   const s = CAFE_STAFF.barista; const scost = cafeNextCost(b,'staff','barista');

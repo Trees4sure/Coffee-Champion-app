@@ -345,3 +345,29 @@ button:focus-visible, a:focus-visible {outline:2px solid #8eecdd;outline-offset:
 .wr-lightbox .wr-lb-desc {color:#c1d3e6}
 #wr-lb-ok {min-height:44px}
 .wr-lightbox .wr-lb-stats > span > .cc-icon {align-self:center;color:#f8cc81;width:16px;height:16px}
+
+.art-trade {background-image:url('../assets/art/trade.webp')}
+.art-interior {background-image:url('../assets/art/interior.webp')}
+.cc-cafe-shop .cc-cafe-item {grid-template-columns:52px minmax(0,1fr) auto;overflow-wrap:anywhere;gap:4px 7px}
+.cc-cafe-item > .cc-art {width:52px;grid-row:1/3}
+.cc-cafe-item .cc-cafe-item-eff {grid-column:2/-1}
+.cc-cafe-item-eff .cc-art {width:30px;margin-right:6px}
+.cc-cafe-item .cc-cafe-buy {min-height:44px}
+.cc-world-bld .cc-world-bld-name {white-space:normal;overflow:visible;overflow-wrap:anywhere;min-width:0}
+.cc-world-bld-name .cc-art,.cc-alliance-name .cc-art {width:44px;margin-right:4px}
+.cc-world-bld .cc-world-bld-name em,.cc-world-bld .cc-world-blocked,.cc-alliance-row .cc-alliance-desc {color:#dec6ae}
+.cc-alliance-actions .cc-world-blocked,.cc-alliance-row .cc-alliance-status {white-space:normal;overflow-wrap:anywhere}
+.cc-world-sheet .cc-world-close,.cc-world-bbtn,.cc-world-invest .cc-build-btn,.cc-alliance-offer {min-height:44px;min-width:44px}
+.cc-world-bld .cc-world-bbtn,.cc-world-bld .cc-world-blocked {grid-area:1/2}
+.cc-world-sheet .cc-world-slot-rank {white-space:normal}
+.cc-mobil-lead .cc-art,.km-cf-head .cc-art,.cc-mobil-status .cc-art {width:54px}
+.km-mobil-icon .km-mobil-dot,.km-mobil-icon.mine .km-mobil-dot {width:100%;height:100%;box-sizing:border-box}
+.km-mobil-dot .art-trade {width:100%}
+.cc-mobil-controls .km-ctrl {height:44px;width:44px;font-size:20px}
+.km-go,.km-cf-actions button {min-height:44px}
+@media (max-width:400px), (min-width:561px) and (max-width:760px) {
+  .cc-cafe-shop .cc-cafe-item {grid-template-columns:56px minmax(0,1fr)}
+  .cc-cafe-item .cc-cafe-buy,.cc-cafe-item .cc-cafe-max {grid-column:1/-1;grid-row:3}
+  .cc-world-bld .cc-world-bld-name {grid-column:1/-1}
+  .cc-world-bld .cc-world-bbtn,.cc-world-bld .cc-world-blocked {grid-area:auto;grid-column:1/-1}
+}

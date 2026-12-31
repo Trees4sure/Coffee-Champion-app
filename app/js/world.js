@@ -366,6 +366,59 @@ for (const _arr of Object.values(WORLD_BUILDINGS)) for (const _b of _arr) {
   _b.perDay = Math.round((_b.perDay || 0) * WORLD_BLD_DAY_MULT * 100) / 100;
 }
 
+// Bildtypen pro Land in der Reihenfolge Einstieg, Standard A/B, Premium.
+// Zuordnung über die dauerhafte ID, unabhängig von Sortierung und Baustufe.
+const WORLD_ART = {
+  brazil: 'build-kaffeeplantage kaffeegarten coop exportplantage',
+  argentina: 'stall estate bar palace',
+  mexico: 'stall estate roastery exportplantage',
+  usa: 'mobil roastery tower exchange',
+  canada: 'bar terrace build-logistikzentrum exchange',
+  germany: 'kiosk build-roesterei lab roastery',
+  france: 'bakery terrace roastery palace',
+  italy: 'bar barista_kurs terrace palace',
+  uk: 'pub terrace build-handelshafen roastery',
+  japan: 'automat tea lab roastery',
+  china: 'tea tower plantage exchange',
+  southkorea: 'terrace bar lab tower',
+  india: 'stall kaffeegarten spices estate',
+  indonesia: 'island build-kaffeeplantage roastery tower',
+  saudi: 'tent dome spices caravan',
+  turkey: 'stall dome roastery spices',
+  southafrica: 'terrace tent roastery plantage',
+  australia: 'stall terrace build-handelshafen tower',
+  russia: 'cabin build-cafe build-logistikzentrum train',
+  norway: 'kiosk roastery build-verpackungsfabrik cabin',
+  sweden: 'bakery terrace build-roesterei roastery',
+  finland: 'cabin bakery roastery palace',
+  denmark: 'terrace bakery bar roastery',
+  iceland: 'kiosk roastery bar cabin',
+  poland: 'stall terrace roastery palace',
+  ukraine: 'stall palace roastery build-steinbruch',
+  spain: 'bakery terrace bar roastery',
+  portugal: 'bakery bar terrace exchange',
+  ireland: 'bar pub roastery palace',
+  switzerland: 'cabin roastery lab exchange',
+  austria: 'bar palace bakery roastery',
+  hungary: 'stall terrace pub palace',
+  morocco: 'spices dome roastery coop',
+  egypt: 'stall dome roastery exchange',
+  libya: 'tent dome build-logistikzentrum caravan',
+  afghanistan: 'stall dome roastery exchange',
+  pakistan: 'stall terrace roastery coop',
+  newzealand: 'stall terrace build-roesterei roastery',
+  chile: 'bar terrace roastery build-handelshafen'
+};
+function worldBuildingArt(def) {
+  const [country, suffix] = def.id.split('_');
+  const key = WORLD_ART[country]?.split(' ')[['c','a','b','d'].indexOf(suffix)];
+  return CCArt.picture('trade-' + key) || CCArt.picture(key, def.icon);
+}
+const WORLD_TRACK_ART = {
+  plantage:'plantage', wasser:'build-wasserquelle', duenger:'duengemittel',
+  arbeit:'trade-coop', trocknung:'build-sammelhuette', logistik:'lieferwagen'
+};
+
 function worldBuildingDef(countryId, buildingId) {
   return (WORLD_BUILDINGS[countryId] || []).find(b => b.id === buildingId) || null;
 }
@@ -789,8 +842,8 @@ async function _openCountrySheet(country, member) {
     const base = def.perCup > 0 ? `+${def.perCup}/Tasse` : `+${def.perDay}/Tag`;
     const lvlTxt = level === 0 ? 'frei' : level === 2 ? 'Lvl 2' : 'Lvl 1';
     let btn;
-    if (level === 0 && canBuild)       btn = `<button class="cc-build-btn cc-world-bbtn" data-world-build="${def.id}">Bauen · ${_worldCost(member, def.cost)} 🫘</button>`;
-    else if (level === 1 && canBuild)  btn = `<button class="cc-build-btn cc-world-bbtn" data-world-upgrade="${def.id}">Ausbau L2 · ${_worldCost(member, Math.round(def.cost * 0.5))} 🫘</button>`;
+    if (level === 0 && canBuild)       btn = `<button class="cc-build-btn cc-world-bbtn" data-world-build="${def.id}">Bauen · ${_worldCost(member, def.cost)} ${ccIcon('bean')}</button>`;
+    else if (level === 1 && canBuild)  btn = `<button class="cc-build-btn cc-world-bbtn" data-world-upgrade="${def.id}">Ausbau L2 · ${_worldCost(member, Math.round(def.cost * 0.5))} ${ccIcon('bean')}</button>`;
     else if (level === 0 && !canBuild) btn = `<span class="cc-world-blocked">🔒 Top 3 nötig</span>`;
     else                               btn = `<span class="cc-world-blocked">✓ ${lvlTxt}</span>`;
     // 🔗 Konsum→Anbau-Synergie: wenn dieses Gebäude einen globalen Anbau-Bonus trägt, sichtbar
@@ -798,7 +851,7 @@ async function _openCountrySheet(country, member) {
     const syn = (typeof PRODUCER_SYNERGY !== 'undefined') ? PRODUCER_SYNERGY[def.id] : null;
     const synNote = syn ? `<span class="cc-world-bld-syn" title="Globaler Bonus auf deine Anbauländer (aktiv mit Rang hier + gebautem Gebäude)">🔗 Anbau-Bonus: ${_esc2(syn.desc)}</span>` : '';
     return `<div class="cc-world-bld${syn ? ' cc-world-bld-syn-row' : ''}">
-      <span class="cc-world-bld-name">${def.icon} ${_esc2(def.name)} <em>${lvlTxt}</em></span>
+      <span class="cc-world-bld-name">${worldBuildingArt(def)} ${_esc2(def.name)} <em>${lvlTxt}</em></span>
       <span class="cc-world-bld-eff">${base}</span>
       ${btn}
       ${synNote}
@@ -828,10 +881,10 @@ async function _openCountrySheet(country, member) {
   } else if (gardeLevel === 1) {
     gardeBlock = myRank === 1
       ? `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span><br>
-         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">⬆️ Ausbau Stufe 2 · ${gardeCost2} 🫘</button>`
+         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">⬆️ Ausbau Stufe 2 · ${gardeCost2} ${ccIcon('bean')}</button>`
       : `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span>`;
   } else if (myRank === 1) {
-    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">☕ Garde stationieren · ${gardeCost} 🫘</button>`;
+    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">☕ Garde stationieren · ${gardeCost} ${ccIcon('bean')}</button>`;
   } else if (myRow) {
     gardeBlock = `<span class="cc-world-blocked">Nur der Regent (Rang 1) kann eine Garde stationieren/ausbauen.</span>`;
   } else {
@@ -858,7 +911,7 @@ async function _openCountrySheet(country, member) {
       const until = new Date(active.expires_at).toLocaleDateString('de-DE');
       sabotageBlock = `<span class="cc-world-blocked">⚔️ ${_esc2(governor.member_name)} ist hier sabotiert (bis ${until})</span>`;
     } else {
-      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">⚔️ ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} 🫘</button>`;
+      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">⚔️ ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} ${ccIcon('bean')}</button>`;
     }
   }
 
@@ -871,7 +924,7 @@ async function _openCountrySheet(country, member) {
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
       <span>${CCArt.picture('welthandelslizenz')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
-      <button class="cc-world-close" data-world-close>✕</button>
+      <button class="cc-world-close" data-world-close aria-label="Schließen">×</button>
     </div>
     <div class="cc-world-slots">${rows}</div>
     <p class="cc-world-status">${statusLine}<br>${topLine}</p>
@@ -883,15 +936,15 @@ async function _openCountrySheet(country, member) {
          </div>`
       : `<div class="cc-world-invest">
            <input type="number" id="cc-world-amount" min="${_seizeMin}" step="5" placeholder="CC (min. ${_seizeMin})">
-           <button class="cc-build-btn" data-world-invest="1">🌍 Einfluss stärken</button>
+           <button class="cc-build-btn" data-world-invest="1">${ccIcon('world')} Einfluss stärken</button>
          </div>
          ${myRank === 1 ? '' : `<p class="cc-world-pctnote">Zum Einsteigen musst du mit <strong>einer</strong> Investition den Spitzenreiter überbieten — mind. <strong>${_wfmt(needForTop)} CC</strong> (Garde des Regenten eingerechnet). Für rangneutralen Ertrag: 🏦 Stille Anlage unten.</p>`}`
     }
-    <div class="cc-world-section-title">🏦 Stille Anlage <span>(Ertrag ohne Rang-Einfluss)</span></div>
+    <div class="cc-world-section-title">${ccIcon('hall')} Stille Anlage <span>(Ertrag ohne Rang-Einfluss)</span></div>
     <p class="cc-world-pctnote">${_passiveNoteLines.join('<br>')}</p>
     <div class="cc-world-invest">
       <input type="number" id="cc-world-passive-amount" min="${WORLD_MIN_INVEST}" step="5" placeholder="CC (min. ${WORLD_MIN_INVEST})">
-      <button class="cc-build-btn" data-world-passive="1">🏦 Anlegen</button>
+      <button class="cc-build-btn" data-world-passive="1">${ccIcon('hall')} Anlegen</button>
     </div>
     ${_passiveWithdrawBlock}
     <div class="cc-world-section-title">${ccIcon("hall")} Gebäude <span>(gehören dem Land)</span></div>
@@ -986,9 +1039,9 @@ async function _openProducerSheet(country, member) {
     if (!hasAccess)   btn = `<span class="cc-world-blocked">🔒 Konzession nötig</span>`;
     else if (lvl >= 5) btn = `<span class="cc-world-blocked">✓ max L5</span>`;
     else if (atLimit)  btn = `<span class="cc-world-blocked">🔒 Limit</span>`;
-    else               btn = `<button class="cc-build-btn cc-world-bbtn" data-prod-track="${tr.id}">${lvl === 0 ? 'Bauen' : 'Ausbau L' + (lvl + 1)} · ${cost} 🫘</button>`;
+    else               btn = `<button class="cc-build-btn cc-world-bbtn" data-prod-track="${tr.id}">${lvl === 0 ? 'Bauen' : 'Ausbau L' + (lvl + 1)} · ${cost} ${ccIcon('bean')}</button>`;
     return `<div class="cc-world-bld">
-      <span class="cc-world-bld-name">${tr.icon} ${tr.name} <em>L${lvl}</em></span>
+      <span class="cc-world-bld-name">${CCArt.picture(WORLD_TRACK_ART[tr.id],tr.icon)} ${tr.name} <em>L${lvl}</em></span>
       ${btn}
       <span class="cc-world-bld-eff">${tr.desc}</span>
     </div>`;
@@ -1005,7 +1058,7 @@ async function _openProducerSheet(country, member) {
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
       <span>${CCArt.picture('estate')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
-      <button class="cc-world-close" data-world-close>✕</button>
+      <button class="cc-world-close" data-world-close aria-label="Schließen">×</button>
     </div>
     <div class="cc-world-slots">${slotRows}</div>
     <p class="cc-world-status">${statusLine}</p>
@@ -1718,7 +1771,7 @@ function worldStatLineHTML(u, investments, byCountry) {
   if (typeof worldStatsForMember !== 'function') return '';
   const s = worldStatsForMember(investments, byCountry, u.id);
   if (!s.ranks && !s.myBld.length) return '';
-  const bldIcons = s.myBld.map(b => (b.def ? b.def.icon : '')).join('');
+  const bldIcons = s.myBld.map(b => (b.def ? worldBuildingArt(b.def) : '')).join('');
   return `<div class="cc-stats-sub cc-stats-karte cc-stats-welt">`
     + `🌍 ${s.governments}🏛️ &nbsp;·&nbsp; ${s.ranks} Länder &nbsp;·&nbsp; 💰 ${_wfmt(s.invested)} inv.`
     + (s.myBld.length ? ` &nbsp;·&nbsp; 🏗️ ${s.myBld.length} ${bldIcons}` : '')
@@ -1781,7 +1834,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
     if (!blds.length && !govId) return '';
     const items = blds.map(b => {
       const d = worldBuildingDef(c.id, b.building_id);
-      return d ? `<span class="cc-wgal-b" title="${_esc2(d.name)}${b.level === 2 ? ' · Lvl 2' : ''} · erbaut: ${_esc2(nameOf(b.member_id))}">${d.icon}${b.level === 2 ? '²' : ''}</span>` : '';
+      return d ? `<span class="cc-wgal-b" title="${_esc2(d.name)}${b.level === 2 ? ' · Lvl 2' : ''} · erbaut: ${_esc2(nameOf(b.member_id))}">${worldBuildingArt(d)}${b.level === 2 ? '²' : ''}</span>` : '';
     }).join('');
     return `<div class="cc-wgal-row">
       <span class="cc-wgal-flag">${c.flag}</span>
@@ -1869,7 +1922,7 @@ function _renderWeltEntwicklungen(member, investments, byCountry) {
     if (!owned[dev.id]) {
       return `<div class="cc-wdev">
         <div class="cc-wdev-head"><span>${dev.icon} <strong>${_esc2(dev.name)}</strong></span>
-          <button class="cc-build-btn cc-world-bbtn" data-world-dev="${dev.id}">${dev.cost} 🫘</button></div>
+          <button class="cc-build-btn cc-world-bbtn" data-world-dev="${dev.id}">${dev.cost} ${ccIcon('bean')}</button></div>
         <p class="cc-wdev-desc">${_esc2(dev.desc)}</p>
       </div>`;
     }
@@ -1880,7 +1933,7 @@ function _renderWeltEntwicklungen(member, investments, byCountry) {
       body = `<ul class="cc-wdev-info">
         ${line('💸 Günstigstes Land (wenig Konkurrenz)', i.cheapestCountry && i.cheapestCountry.c, i.cheapestCountry ? `Spitze ${_wfmt(i.cheapestCountry.top)} CC` : null)}
         ${line('💎 Teuerstes Land', i.dearestCountry && i.dearestCountry.c, i.dearestCountry ? `Spitze ${_wfmt(i.dearestCountry.top)} CC` : null)}
-        ${line('🏗️ Bester freier Bauplatz', i.cb && i.cb.c, i.cb ? `${i.cb.d.icon} ${_esc2(i.cb.d.name)} · ${i.cb.d.cost} CC` : null)}
+        ${line('🏗️ Bester freier Bauplatz', i.cb && i.cb.c, i.cb ? `${worldBuildingArt(i.cb.d)} ${_esc2(i.cb.d.name)} · ${i.cb.d.cost} CC` : null)}
         ${line('⚔️ Leichteste Eroberung', i.cc && i.cc.c, i.cc ? `${i.cc.gap} CC zu Rang 1` : '— (du regierst überall)')}
       </ul>`;
     } else if (dev.id === 'investor') {
