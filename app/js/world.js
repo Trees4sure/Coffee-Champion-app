@@ -197,7 +197,7 @@ function producerCountryColor(iso, rankMap, foreignGovtIsoSet) {
   if (rank === 2) return '#a0a0a0'; // Silber
   if (rank === 3) return '#cd7f32'; // Bronze
   if (foreignGovtIsoSet && foreignGovtIsoSet.has(iso)) return '#5a1a1a'; // fremd regiert
-  return '#14301c'; // unbesetztes Anbauland (dunkelgrün)
+  return '#365e44'; // unbesetztes Anbauland (dunkelgrün)
 }
 function producerInvestedTotal(investments, memberId) {
   let s = 0;
@@ -366,6 +366,59 @@ for (const _arr of Object.values(WORLD_BUILDINGS)) for (const _b of _arr) {
   _b.perDay = Math.round((_b.perDay || 0) * WORLD_BLD_DAY_MULT * 100) / 100;
 }
 
+// Bildtypen pro Land in der Reihenfolge Einstieg, Standard A/B, Premium.
+// Zuordnung über die dauerhafte ID, unabhängig von Sortierung und Baustufe.
+const WORLD_ART = {
+  brazil: 'build-kaffeeplantage kaffeegarten coop exportplantage',
+  argentina: 'stall estate bar palace',
+  mexico: 'stall estate roastery exportplantage',
+  usa: 'mobil roastery tower exchange',
+  canada: 'bar terrace build-logistikzentrum exchange',
+  germany: 'kiosk build-roesterei lab roastery',
+  france: 'bakery terrace roastery palace',
+  italy: 'bar barista_kurs terrace palace',
+  uk: 'pub terrace build-handelshafen roastery',
+  japan: 'automat tea lab roastery',
+  china: 'tea tower plantage exchange',
+  southkorea: 'terrace bar lab tower',
+  india: 'stall kaffeegarten spices estate',
+  indonesia: 'island build-kaffeeplantage roastery tower',
+  saudi: 'tent dome spices caravan',
+  turkey: 'stall dome roastery spices',
+  southafrica: 'terrace tent roastery plantage',
+  australia: 'stall terrace build-handelshafen tower',
+  russia: 'cabin build-cafe build-logistikzentrum train',
+  norway: 'kiosk roastery build-verpackungsfabrik cabin',
+  sweden: 'bakery terrace build-roesterei roastery',
+  finland: 'cabin bakery roastery palace',
+  denmark: 'terrace bakery bar roastery',
+  iceland: 'kiosk roastery bar cabin',
+  poland: 'stall terrace roastery palace',
+  ukraine: 'stall palace roastery build-steinbruch',
+  spain: 'bakery terrace bar roastery',
+  portugal: 'bakery bar terrace exchange',
+  ireland: 'bar pub roastery palace',
+  switzerland: 'cabin roastery lab exchange',
+  austria: 'bar palace bakery roastery',
+  hungary: 'stall terrace pub palace',
+  morocco: 'spices dome roastery coop',
+  egypt: 'stall dome roastery exchange',
+  libya: 'tent dome build-logistikzentrum caravan',
+  afghanistan: 'stall dome roastery exchange',
+  pakistan: 'stall terrace roastery coop',
+  newzealand: 'stall terrace build-roesterei roastery',
+  chile: 'bar terrace roastery build-handelshafen'
+};
+function worldBuildingArt(def) {
+  const [country, suffix] = def.id.split('_');
+  const key = WORLD_ART[country]?.split(' ')[['c','a','b','d'].indexOf(suffix)];
+  return CCArt.picture('trade-' + key) || CCArt.picture(key, def.icon);
+}
+const WORLD_TRACK_ART = {
+  plantage:'plantage', wasser:'build-wasserquelle', duenger:'duengemittel',
+  arbeit:'trade-coop', trocknung:'build-sammelhuette', logistik:'lieferwagen'
+};
+
 function worldBuildingDef(countryId, buildingId) {
   return (WORLD_BUILDINGS[countryId] || []).find(b => b.id === buildingId) || null;
 }
@@ -434,7 +487,7 @@ function getCountryColor(iso, rankMap, foreignGovtIsoSet) {
   if (rank === 2) return '#a0a0a0'; // Silber: Baurecht I
   if (rank === 3) return '#cd7f32'; // Bronze: Baurecht II
   if (foreignGovtIsoSet && foreignGovtIsoSet.has(iso)) return '#5a1a1a'; // fremde Regierung
-  return '#2a2010'; // unbesetzt
+  return '#926844'; // unbesetzt
 }
 
 // ── Rang-Berechnung aus rohen Investitionen (clientseitig, für Karte & Diff) ──
@@ -503,41 +556,47 @@ let _worldAllianceCache = []; // alle world_alliances der Gruppe (für Länder-S
 async function _buildWeltkarte(member, el) {
   if (!canAccessWorldMap(member)) {
     el.innerHTML = `<div class="cc-world-lock">
-      <div class="cc-world-lock-icon">🌍🔒</div>
+      <div class="cc-world-lock-icon">${CCArt.picture("welthandelslizenz")}</div>
       <p><strong>Weltkarte gesperrt</strong></p>
-      <p class="cc-world-lock-hint">Schalte zuerst die <strong>🌍 Welthandels-Lizenz</strong> frei:
-      Forschung → Kombinations-Freischaltungen, <strong>200 CC</strong> — dafür müssen
-      <strong>alle Tier-1-Forschungen</strong> abgeschlossen sein. Dann öffnet sich die globale Expansion.</p>
+      <p class="cc-world-lock-hint">Schließe alle Forschungen der ersten Stufe ab. Unter <strong>Forschung → Kombinationen</strong>
+      kannst du dann die <strong>Welthandels-Lizenz</strong> kaufen.</p>
     </div>`;
     return;
   }
-  if (typeof L === 'undefined') {
-    el.innerHTML = `<p style="color:var(--muted);padding:16px">🌍 Karten-Bibliothek (Leaflet) nicht geladen.</p>`;
-    return;
-  }
 
+  const options = [...WORLD_COUNTRIES, ...PRODUCER_COUNTRIES]
+    .sort((a,b) => a.name.localeCompare(b.name, 'de'))
+    .map(c => `<option value="${c.iso}">${_esc2(c.name)}</option>`).join('');
   el.innerHTML = `
-    <p class="cc-world-intro">🌍 Investiere CoffeeCoins in G20-Länder und sichere dir <strong>Einfluss</strong>.
+    <div class="atlas-head">${CCArt.picture('scan')} <h2>Weltkarte</h2>
+      <select aria-label="Land auswählen" id="atlas-country">
+        <option value="">Alle Länder</option>${options}
+      </select>
+    </div>
+    <p class="cc-world-intro">Investiere CoffeeCoins in G20-Länder und sichere dir <strong>Einfluss</strong>.
       Wer kumulativ am meisten investiert, regiert das Land — CC sind permanent ausgegeben.</p>
-    <div id="cc-world-map"></div>
+    <div class="atlas-frame"><div id="cc-world-map"></div></div>
     <div class="cc-world-legend">
       <span><i style="background:#d4aa37"></i>Regierung</span>
       <span><i style="background:#a0a0a0"></i>Baurecht I</span>
       <span><i style="background:#cd7f32"></i>Baurecht II</span>
       <span><i style="background:#5a1a1a"></i>fremd regiert</span>
-      <span><i style="background:#2a2010"></i>frei</span>
-      <span><i style="background:#14301c;border:2px solid #3fae5a"></i>🫘 Anbauland</span>
+      <span><i style="background:#926844"></i>frei</span>
+      <span><i style="background:#365e44;border:2px solid #9adb93"></i>Anbauland</span>
     </div>
     <div id="cc-world-sheet" class="cc-world-sheet hidden"></div>
     <div id="cc-producer-panel"></div>
     <div id="cc-world-stats"></div>
     <div id="cc-world-devs"></div>`;
 
+  const host = el.querySelector('#cc-world-map');
+  const picker = el.querySelector('#atlas-country');
+  picker.disabled = true;
   // Investitionen der Gruppe laden (für Einfärbung) — robust, falls Backend noch nicht migriert
   let investments = [];
   try { investments = await DB.fetchAllWorldInvestments(); }
   catch (e) {
-    document.getElementById('cc-world-map').innerHTML =
+    host.innerHTML =
       `<p style="color:var(--muted);padding:16px">🌍 Weltkarte-Backend noch nicht aktiv. Bitte SQL-Migration in Supabase ausführen.</p>`;
     console.warn('fetchAllWorldInvestments:', e.message);
     return;
@@ -616,17 +675,53 @@ async function _buildWeltkarte(member, el) {
 
   const { rankMap, foreignGovt } = worldRanksForMember(investments, member.id);
 
+  if (!host.isConnected) return;
   if (_worldMap) { try { _worldMap.remove(); } catch (e) {} _worldMap = null; }
-  const map = L.map('cc-world-map', {
-    center: [25, 10], zoom: 1, minZoom: 1, maxZoom: 5, worldCopyJump: true,
-    attributionControl: false, scrollWheelZoom: true,
+  _worldGeoLayer = null;
+  let map;
+  const layers = new Map();
+  let selectedLayer;
+  picker.onchange = () => showCountry(picker.value, true);
+  if (typeof L === 'undefined') {
+    picker.disabled = false;
+    host.textContent = 'Karte nicht verfügbar. Oben kannst du weiterhin ein Land auswählen.';
+    return;
+  }
+  map = L.map(host, {
+    center: [25, 10], zoom: 1, minZoom: 0, maxZoom: 5, worldCopyJump: true,
+    attributionControl: true, scrollWheelZoom: true, zoomSnap: 0.25,
   });
   _worldMap = map;
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 6,
+    subdomains: 'abcd', maxZoom: 6, opacity: .38,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
   }).addTo(map);
 
   const geo = await fetch('assets/g20.geojson').then(r => r.json()).catch(() => null);
+  if (!host.isConnected || _worldMap !== map) return;
+  picker.disabled = false;
+  function showCountry(iso, zoom) {
+    if (selectedLayer) {
+      _worldGeoLayer.resetStyle(selectedLayer);
+      selectedLayer.closeTooltip();
+    }
+    selectedLayer = layers.get(iso);
+    picker.value = iso;
+    if (!iso) {
+      el.querySelector('#cc-world-sheet')?.classList.add('hidden');
+      if (_worldGeoLayer) map.fitBounds(_worldGeoLayer.getBounds(), {padding:[10,10]});
+      return;
+    }
+    if (selectedLayer) {
+      selectedLayer.setStyle({color:'#ffdd82',weight:3,fillOpacity:.96}).bringToFront();
+      if (zoom) map.fitBounds(selectedLayer.getBounds(), {padding:[28,28],maxZoom:5});
+      selectedLayer.openTooltip();
+    }
+    const producer = _producerByIso(iso);
+    const country = _worldByIso(iso);
+    if (producer) _openProducerSheet(producer, member);
+    else if (country) _openCountrySheet(country, member);
+  }
   if (geo) {
     _worldGeoLayer = L.geoJSON(geo, {
       style: (f) => {
@@ -634,23 +729,26 @@ async function _buildWeltkarte(member, el) {
         // 🫘 Anbauländer: grüner Rahmen markiert den Typ (Füllfarbe bleibt rang-abhängig).
         if (isProducerIso(iso)) return {
           fillColor: producerCountryColor(iso, producerRankMap, producerForeignGovt),
-          weight: 2, color: '#3fae5a', fillOpacity: 0.78,
+          weight: 1.7, color: '#9adb93', fillOpacity: 0.88,
         };
         return {
           fillColor: getCountryColor(iso, rankMap, foreignGovt),
-          weight: 1, color: 'rgba(0,0,0,0.6)', fillOpacity: 0.78,
+          weight: 1, color: '#efc080', fillOpacity: 0.86,
         };
       },
       onEachFeature: (f, layer) => {
         const iso = f.properties.iso;
-        const pc = _producerByIso(iso);
-        if (pc) { layer.on('click', () => { if (typeof _openProducerSheet === 'function') _openProducerSheet(pc, member); }); return; }
-        const c = _worldByIso(iso);
-        if (!c) return;
-        layer.on('click', () => _openCountrySheet(c, member));
+        const country = _producerByIso(iso) || _worldByIso(iso);
+        if (!country) return;
+        layers.set(iso, layer);
+        layer.bindTooltip(_esc2(country.name), {className:'atlas-label',direction:'center'});
+        layer.on('click', () => showCountry(iso, false));
       },
     }).addTo(map);
     try { map.fitBounds(_worldGeoLayer.getBounds(), { padding: [10, 10] }); } catch (e) {}
+  }
+  else {
+    host.textContent = 'Karte nicht verfügbar. Oben kannst du weiterhin ein Land auswählen.';
   }
   // Leaflet braucht ein invalidateSize, wenn der Container erst sichtbar wird
   setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 150);
@@ -659,6 +757,9 @@ async function _buildWeltkarte(member, el) {
 async function _openCountrySheet(country, member) {
   const sheet = document.getElementById('cc-world-sheet');
   if (!sheet) return;
+  const selector = document.getElementById('atlas-country');
+  if (selector) selector.value = country.iso;
+  sheet.dataset.country = country.iso;
   sheet.classList.remove('hidden');
   sheet.innerHTML = `<p style="color:var(--muted);padding:14px">Lade ${country.flag} ${country.name}…</p>`;
 
@@ -674,7 +775,7 @@ async function _openCountrySheet(country, member) {
     const occ = standings.find(s => s.rank === slot.rank);
     const bonus = slot.perCup > 0 ? `+${slot.perCup} CC/Tasse` : slot.perDay > 0 ? `+${slot.perDay} CC/Tag` : '—';
     const who  = occ ? `${_esc2(occ.member_name)} · ${_wfmt(occ.total_invested)} CC` : '(frei)';
-    const medal = ['🥇','🥈','🥉'][slot.rank - 1];
+    const medal = CCArt.achievement('top' + slot.rank);
     const mine = occ && occ.member_id === member.id ? ' cc-world-mine' : '';
     return `<div class="cc-world-slot${mine}">
       <span class="cc-world-slot-rank">${medal} ${slot.label}</span>
@@ -696,8 +797,8 @@ async function _openCountrySheet(country, member) {
   if (_myPassiveHere > 0) _passiveNoteLines.push(`Deine Anlage hier: <strong>${_wfmt(_myPassiveHere)} CC</strong> · Anteil <strong>${_passivePct} %</strong>${_passiveIncomeHere > 0 ? ` · <strong>+${_wfmt(_passiveYieldHere)} CC/Tag</strong>` : ''}.`);
   const _passiveWithdrawBlock = _myPassiveHere > 0
     ? `<div class="cc-world-invest">
-         <input type="number" id="cc-world-withdraw-amount" min="1" step="5" max="${Math.floor(_myPassiveHere)}" placeholder="CC auszahlen (max. ${_wfmt(_myPassiveHere)})">
-         <button class="cc-build-btn cc-world-withdraw-btn" data-world-withdraw="1">🏧 Auszahlen</button>
+         <input type="number" id="cc-world-withdraw-amount" aria-label="Auszahlung in CC" min="1" step="5" max="${Math.floor(_myPassiveHere)}" placeholder="CC auszahlen (max. ${_wfmt(_myPassiveHere)})">
+         <button class="cc-build-btn cc-world-withdraw-btn" data-world-withdraw="1">${ccIcon('bean')} Auszahlen</button>
        </div>
        <p class="cc-world-pctnote cc-world-passive-fee">Auszahlen: 20 % gehen als Entschädigung an die Erbauer des Landes (leeres Land: 0 %).</p>`
     : '';
@@ -716,14 +817,14 @@ async function _openCountrySheet(country, member) {
   const needForTop = myRank === 1 ? 0
     : Math.max(WORLD_MIN_INVEST, Math.floor(topInv / _denom - myInv) + 1);
   const _gardeNote = _topGardeLvl > 0
-    ? ` <span style="color:var(--muted);font-weight:400;font-size:.85em">(inkl. ${_topGardeLvl === 2 ? '☕☕ Garde Stufe 2 · +30 %' : '☕ Garde Stufe 1 · +15 %'} Verteidigungsbonus des Regenten)</span>`
+    ? ` <span style="color:var(--muted);font-weight:400;font-size:.85em">(inkl. ${_topGardeLvl === 2 ? 'Garde Stufe 2 · +30 %' : 'Garde Stufe 1 · +15 %'} Verteidigungsbonus des Regenten)</span>`
     : '';
   const statusLine = myRank
     ? `Dein Einfluss: <strong>Rang ${myRank}</strong> · ${_wfmt(myInv)} CC investiert`
     : `Du hast hier noch keinen Einfluss.`;
   const topLine = myRank === 1
-    ? `👑 Du regierst dieses Land.`
-    : `Für Rang 1 nötig: <strong>${needForTop} CC</strong> mehr als der Spitzenreiter.${_gardeNote}`;
+    ? `${ccIcon('crown')} Du regierst dieses Land.`
+    : `Für Rang 1 musst du mindestens <strong>${_wfmt(needForTop)} CC</strong> investieren.${_gardeNote}`;
   // 🌍 Anti-Gleichstand (JP 2026-07-20): Nicht-Regenten müssen den Spitzenreiter ÜBERBIETEN —
   // die Einzel-Investition muss reichen, um Rang 1 tatsächlich zu übernehmen (= needForTop, das
   // die Garde des Regenten bereits einrechnet). Leeres Land: der Erste zahlt ab 25. Der amtierende
@@ -741,16 +842,16 @@ async function _openCountrySheet(country, member) {
     const base = def.perCup > 0 ? `+${def.perCup}/Tasse` : `+${def.perDay}/Tag`;
     const lvlTxt = level === 0 ? 'frei' : level === 2 ? 'Lvl 2' : 'Lvl 1';
     let btn;
-    if (level === 0 && canBuild)       btn = `<button class="cc-build-btn cc-world-bbtn" data-world-build="${def.id}">Bauen · ${_worldCost(member, def.cost)} 🫘</button>`;
-    else if (level === 1 && canBuild)  btn = `<button class="cc-build-btn cc-world-bbtn" data-world-upgrade="${def.id}">Ausbau L2 · ${_worldCost(member, Math.round(def.cost * 0.5))} 🫘</button>`;
-    else if (level === 0 && !canBuild) btn = `<span class="cc-world-blocked">🔒 Top 3 nötig</span>`;
-    else                               btn = `<span class="cc-world-blocked">✓ ${lvlTxt}</span>`;
+    if (level === 0 && canBuild)       btn = `<button class="cc-build-btn cc-world-bbtn" data-world-build="${def.id}">Bauen · ${_worldCost(member, def.cost)} ${ccIcon('bean')}</button>`;
+    else if (level === 1 && canBuild)  btn = `<button class="cc-build-btn cc-world-bbtn" data-world-upgrade="${def.id}">Ausbau L2 · ${_worldCost(member, Math.round(def.cost * 0.5))} ${ccIcon('bean')}</button>`;
+    else if (level === 0 && !canBuild) btn = `<span class="cc-world-blocked">${ccIcon('lock')} Top 3 nötig</span>`;
+    else                               btn = `<span class="cc-world-blocked">${ccIcon('check')} ${lvlTxt}</span>`;
     // 🔗 Konsum→Anbau-Synergie: wenn dieses Gebäude einen globalen Anbau-Bonus trägt, sichtbar
     // ausweisen (unabhängig davon, ob der Spieler schon Plantagen hat).
     const syn = (typeof PRODUCER_SYNERGY !== 'undefined') ? PRODUCER_SYNERGY[def.id] : null;
-    const synNote = syn ? `<span class="cc-world-bld-syn" title="Globaler Bonus auf deine Anbauländer (aktiv mit Rang hier + gebautem Gebäude)">🔗 Anbau-Bonus: ${_esc2(syn.desc)}</span>` : '';
+    const synNote = syn ? `<span class="cc-world-bld-syn" title="Globaler Bonus auf deine Anbauländer (aktiv mit Rang hier + gebautem Gebäude)">${ccIcon('leaf')} Anbau-Bonus: ${_esc2(syn.desc)}</span>` : '';
     return `<div class="cc-world-bld${syn ? ' cc-world-bld-syn-row' : ''}">
-      <span class="cc-world-bld-name">${def.icon} ${_esc2(def.name)} <em>${lvlTxt}</em></span>
+      <span class="cc-world-bld-name">${worldBuildingArt(def)} ${_esc2(def.name)} <em>${lvlTxt}</em></span>
       <span class="cc-world-bld-eff">${base}</span>
       ${btn}
       ${synNote}
@@ -776,14 +877,14 @@ async function _openCountrySheet(country, member) {
   const gardeLevel = (myRow && myRow.garde_level) || 0;
   let gardeBlock;
   if (gardeLevel >= 2) {
-    gardeBlock = `<span class="cc-world-garde-on">☕☕ Garde Stufe 2 aktiv · +30% Einfluss</span>`;
+    gardeBlock = `<span class="cc-world-garde-on">${CCArt.picture('trade-schutz')} Garde Stufe 2 aktiv · +30% Einfluss</span>`;
   } else if (gardeLevel === 1) {
     gardeBlock = myRank === 1
-      ? `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span><br>
-         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">⬆️ Ausbau Stufe 2 · ${gardeCost2} 🫘</button>`
-      : `<span class="cc-world-garde-on">☕ Garde Stufe 1 aktiv · +15% Einfluss</span>`;
+      ? `<span class="cc-world-garde-on">${ccIcon('shield')} Garde Stufe 1 aktiv · +15% Einfluss</span><br>
+         <button class="cc-build-btn cc-world-bbtn" style="margin-top:4px" data-world-garde="1">${ccIcon('bars')} Ausbau Stufe 2 · ${gardeCost2} ${ccIcon('bean')}</button>`
+      : `<span class="cc-world-garde-on">${ccIcon('shield')} Garde Stufe 1 aktiv · +15% Einfluss</span>`;
   } else if (myRank === 1) {
-    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">☕ Garde stationieren · ${gardeCost} 🫘</button>`;
+    gardeBlock = `<button class="cc-build-btn cc-world-bbtn" data-world-garde="1">${ccIcon('shield')} Garde stationieren · ${gardeCost} ${ccIcon('bean')}</button>`;
   } else if (myRow) {
     gardeBlock = `<span class="cc-world-blocked">Nur der Regent (Rang 1) kann eine Garde stationieren/ausbauen.</span>`;
   } else {
@@ -808,9 +909,9 @@ async function _openCountrySheet(country, member) {
     const active = sabotages.find(s => s.country_id === country.id && s.target_id === governor.member_id);
     if (active) {
       const until = new Date(active.expires_at).toLocaleDateString('de-DE');
-      sabotageBlock = `<span class="cc-world-blocked">⚔️ ${_esc2(governor.member_name)} ist hier sabotiert (bis ${until})</span>`;
+      sabotageBlock = `<span class="cc-world-blocked">${ccIcon('sword')} ${_esc2(governor.member_name)} ist hier sabotiert (bis ${until})</span>`;
     } else {
-      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">⚔️ ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} 🫘</button>`;
+      sabotageBlock = `<button class="cc-build-btn cc-world-bbtn cc-sabotage-btn" data-world-sabotage="1">${ccIcon('sword')} ${_esc2(governor.member_name)} ${SABOTAGE_DAYS} Tage lahmlegen · ${SABOTAGE_COST} ${ccIcon('bean')}</button>`;
     }
   }
 
@@ -819,41 +920,49 @@ async function _openCountrySheet(country, member) {
   const allianceBlock = (typeof renderAllianceSection === 'function')
     ? renderAllianceSection(country, member, governor, _worldAllianceCache, myGovernedCountryId, _worldInvCache, _worldBldCache) : '';
 
+  if (!sheet.isConnected || sheet.dataset.country !== country.iso || sheet.classList.contains('hidden')) return;
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
-      <span>${country.flag} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
-      <button class="cc-world-close" data-world-close>✕</button>
+      <span>${CCArt.picture('welthandelslizenz')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
+      <button class="cc-world-close" data-world-close aria-label="Schließen">×</button>
     </div>
     <div class="cc-world-slots">${rows}</div>
     <p class="cc-world-status">${statusLine}<br>${topLine}</p>
     ${atGovLimit
       ? `<div class="cc-world-invest-locked">
-           🔒 Länder-Limit: <strong>${_myGovCount}/${_govLimit}</strong> Regierungen (Tier ${_govTier}).
+           ${ccIcon('lock')} Länder-Limit: <strong>${_myGovCount}/${_govLimit}</strong> Regierungen (Tier ${_govTier}).
            Schließe <strong>Tier ${Math.min(_govTier + 1, 5)}</strong> vollständig ab,
            um +3 weitere Länder regieren zu dürfen.
          </div>`
       : `<div class="cc-world-invest">
-           <input type="number" id="cc-world-amount" min="${_seizeMin}" step="5" placeholder="CC (min. ${_seizeMin})">
-           <button class="cc-build-btn" data-world-invest="1">🌍 Einfluss stärken</button>
+           <input type="number" id="cc-world-amount" aria-label="Einfluss in CC" min="${_seizeMin}" step="5" placeholder="CC (min. ${_seizeMin})">
+           <button class="cc-build-btn" data-world-invest="1">${ccIcon('world')} Einfluss stärken</button>
          </div>
-         ${myRank === 1 ? '' : `<p class="cc-world-pctnote">Zum Einsteigen musst du mit <strong>einer</strong> Investition den Spitzenreiter überbieten — mind. <strong>${_wfmt(needForTop)} CC</strong> (Garde des Regenten eingerechnet). Für rangneutralen Ertrag: 🏦 Stille Anlage unten.</p>`}`
+         ${myRank === 1 ? '' : `<p class="cc-world-pctnote">Zum Einsteigen musst du mit <strong>einer</strong> Investition den Spitzenreiter überbieten — mind. <strong>${_wfmt(needForTop)} CC</strong> (Garde des Regenten eingerechnet). Für rangneutralen Ertrag: ${ccIcon('hall')} Stille Anlage unten.</p>`}`
     }
-    <div class="cc-world-section-title">🏦 Stille Anlage <span>(Ertrag ohne Rang-Einfluss)</span></div>
+    <div class="cc-world-section-title">${ccIcon('hall')} Stille Anlage <span>(Ertrag ohne Rang-Einfluss)</span></div>
     <p class="cc-world-pctnote">${_passiveNoteLines.join('<br>')}</p>
     <div class="cc-world-invest">
-      <input type="number" id="cc-world-passive-amount" min="${WORLD_MIN_INVEST}" step="5" placeholder="CC (min. ${WORLD_MIN_INVEST})">
-      <button class="cc-build-btn" data-world-passive="1">🏦 Anlegen</button>
+      <input type="number" id="cc-world-passive-amount" aria-label="Stille Anlage in CC" min="${WORLD_MIN_INVEST}" step="5" placeholder="CC (min. ${WORLD_MIN_INVEST})">
+      <button class="cc-build-btn" data-world-passive="1">${ccIcon('hall')} Anlegen</button>
     </div>
     ${_passiveWithdrawBlock}
-    <div class="cc-world-section-title">🏗️ Gebäude <span>(gehören dem Land)</span></div>
+    <div class="cc-world-section-title">${ccIcon("hall")} Gebäude <span>(gehören dem Land)</span></div>
     <p class="cc-world-pctnote">${pctNote}</p>
     <div class="cc-world-blds">${bldRows}</div>
-    <div class="cc-world-section-title">☕ Garde</div>
+    <div class="cc-world-section-title">${ccIcon("shield")} Garde</div>
     <div class="cc-world-garde">${gardeBlock}</div>
-    ${sabotageBlock ? `<div class="cc-world-section-title">⚔️ Sabotage</div><div class="cc-world-sabotage">${sabotageBlock}</div>` : ''}
+    ${sabotageBlock ? `<div class="cc-world-section-title">${ccIcon('sword')} Sabotage</div><div class="cc-world-sabotage">${sabotageBlock}</div>` : ''}
     ${allianceBlock}`;
 
-  sheet.querySelector('[data-world-close]').onclick = () => sheet.classList.add('hidden');
+  sheet.querySelector('[data-world-close]').onclick = () => {
+    sheet.classList.add('hidden');
+    const picker = document.getElementById('atlas-country');
+    if (picker) {
+      picker.value = '';
+      picker.dispatchEvent(new Event('change'));
+    }
+  };
   const investBtn = sheet.querySelector('[data-world-invest]');
   if (investBtn) investBtn.onclick = () => _handleWorldInvest(country, member);
   const passiveBtn = sheet.querySelector('[data-world-passive]');
@@ -884,6 +993,9 @@ async function _openCountrySheet(country, member) {
 async function _openProducerSheet(country, member) {
   const sheet = document.getElementById('cc-world-sheet');
   if (!sheet) return;
+  const selector = document.getElementById('atlas-country');
+  if (selector) selector.value = country.iso;
+  sheet.dataset.country = country.iso;
   sheet.classList.remove('hidden');
   sheet.innerHTML = `<p style="color:var(--muted);padding:14px">Lade ${country.flag} ${country.name}…</p>`;
 
@@ -909,7 +1021,7 @@ async function _openProducerSheet(country, member) {
 
   const slotRows = [1, 2, 3].map(rank => {
     const occ = standings.find(s => s.rank === rank);
-    const medal = ['🥇','🥈','🥉'][rank - 1];
+    const medal = CCArt.achievement('top' + rank);
     const label = rank === 1 ? 'Regent' : rank === 2 ? 'Baurecht I' : 'Baurecht II';
     const who = occ ? `${_esc2(occ.member_name)} · ${_wfmt(occ.total_invested)} CC` : '(frei)';
     const mine = occ && occ.member_id === member.id ? ' cc-world-mine' : '';
@@ -924,12 +1036,12 @@ async function _openProducerSheet(country, member) {
     const lvl = levels[tr.id] || 0;
     const cost = producerUpgradeCost(member, tr.id, lvl);
     let btn;
-    if (!hasAccess)   btn = `<span class="cc-world-blocked">🔒 Konzession nötig</span>`;
-    else if (lvl >= 5) btn = `<span class="cc-world-blocked">✓ max L5</span>`;
-    else if (atLimit)  btn = `<span class="cc-world-blocked">🔒 Limit</span>`;
-    else               btn = `<button class="cc-build-btn cc-world-bbtn" data-prod-track="${tr.id}">${lvl === 0 ? 'Bauen' : 'Ausbau L' + (lvl + 1)} · ${cost} 🫘</button>`;
+    if (!hasAccess)   btn = `<span class="cc-world-blocked">${ccIcon('lock')} Konzession nötig</span>`;
+    else if (lvl >= 5) btn = `<span class="cc-world-blocked">${ccIcon('check')} max L5</span>`;
+    else if (atLimit)  btn = `<span class="cc-world-blocked">${ccIcon('lock')} Limit</span>`;
+    else               btn = `<button class="cc-build-btn cc-world-bbtn" data-prod-track="${tr.id}">${lvl === 0 ? 'Bauen' : 'Ausbau L' + (lvl + 1)} · ${cost} ${ccIcon('bean')}</button>`;
     return `<div class="cc-world-bld">
-      <span class="cc-world-bld-name">${tr.icon} ${tr.name} <em>L${lvl}</em></span>
+      <span class="cc-world-bld-name">${CCArt.picture(WORLD_TRACK_ART[tr.id],tr.icon)} ${tr.name} <em>L${lvl}</em></span>
       ${btn}
       <span class="cc-world-bld-eff">${tr.desc}</span>
     </div>`;
@@ -939,29 +1051,37 @@ async function _openProducerSheet(country, member) {
     ? `Dein Einfluss: <strong>Rang ${myRank}</strong> · ${_wfmt(myInv)} CC · Ernteanteil <strong>${Math.round(rankPct * 100)}%</strong>`
     : `Du hast hier noch keinen Einfluss — ziehe einen Bau-Strang hoch, um Einfluss zu sammeln (der Zahler wird Regent).`;
   const verderb = out.spoiled > 0
-    ? `<p class="cc-world-pctnote cc-world-passive-fee">⚠️ ${out.spoiled} ${PRODUCER_UNIT}/Tag verderben (Transport ${out.kapazitaet} < Produktion ${out.rawOutput}) — Logistik 🚛 ausbauen.</p>`
+    ? `<p class="cc-world-pctnote cc-world-passive-fee">${out.spoiled} ${PRODUCER_UNIT}/Tag verderben (Transport ${out.kapazitaet} < Produktion ${out.rawOutput}) — Logistik ${ccIcon('van')} ausbauen.</p>`
     : '';
 
+  if (!sheet.isConnected || sheet.dataset.country !== country.iso || sheet.classList.contains('hidden')) return;
   sheet.innerHTML = `
     <div class="cc-world-sheet-head">
-      <span>${country.flag} <strong>${_esc2(country.name)}</strong> · 🫘 ${_esc2(country.specialty)}</span>
-      <button class="cc-world-close" data-world-close>✕</button>
+      <span>${CCArt.picture('estate')} <strong>${_esc2(country.name)}</strong> · ${_esc2(country.specialty)}</span>
+      <button class="cc-world-close" data-world-close aria-label="Schließen">×</button>
     </div>
     <div class="cc-world-slots">${slotRows}</div>
     <p class="cc-world-status">${statusLine}</p>
-    ${!hasAccess ? `<div class="cc-world-invest-locked">🔒 Braucht die Forschung <strong>🫘 Erzeuger-Konzession</strong> (alle Tier-2-Forschungen + 400 CC), um hier Plantagen zu bauen.</div>` : ''}
-    ${atLimit ? `<div class="cc-world-invest-locked">🔒 Anbau-Limit erreicht: <strong>${held}/${limit}</strong> Anbauländer. Schließe ein höheres Tier ab (+2 je Tier).</div>` : ''}
-    <div class="cc-world-section-title">🏭 Land-Produktion <span>(pro Tag, in ${PRODUCER_UNIT})</span></div>
+    ${!hasAccess ? `<div class="cc-world-invest-locked">${ccIcon('lock')} Braucht die Forschung <strong>${CCArt.picture('erzeugerkonzession')} Erzeuger-Konzession</strong> (alle Tier-2-Forschungen + 400 CC), um hier Plantagen zu bauen.</div>` : ''}
+    ${atLimit ? `<div class="cc-world-invest-locked">${ccIcon('lock')} Anbau-Limit erreicht: <strong>${held}/${limit}</strong> Anbauländer. Schließe ein höheres Tier ab (+2 je Tier).</div>` : ''}
+    <div class="cc-world-section-title">${CCArt.picture('plantage')} Land-Produktion <span>(pro Tag, in ${PRODUCER_UNIT})</span></div>
     <p class="cc-world-pctnote">
-      Output: <strong>${out.delivered} ${PRODUCER_UNIT}</strong>/Tag (🌾 Öko ${out.oekoDeliv} · Standard ${out.stdDeliv}) · Öko-Quote ${Math.round(out.oekoShare * 100)}% · Transport ${out.kapazitaet} ${PRODUCER_UNIT}/Tag.<br>
-      ${myRank ? `Dein Anteil (${Math.round(rankPct * 100)}%): <strong>🌾 ${myDelivOeko} Öko · ${myDelivStd} Standard</strong> ${PRODUCER_UNIT}/Tag${myLohn > 0 ? ` · 💸 Löhne ${myLohn} CC/Tag` : ''}` : `Ohne Rang erhältst du keinen Ernteanteil.`}
+      Output: <strong>${out.delivered} ${PRODUCER_UNIT}</strong>/Tag (${ccIcon('leaf')} Öko ${out.oekoDeliv} · Standard ${out.stdDeliv}) · Öko-Quote ${Math.round(out.oekoShare * 100)}% · Transport ${out.kapazitaet} ${PRODUCER_UNIT}/Tag.<br>
+      ${myRank ? `Dein Anteil (${Math.round(rankPct * 100)}%): <strong>${ccIcon('leaf')} ${myDelivOeko} Öko · ${myDelivStd} Standard</strong> ${PRODUCER_UNIT}/Tag${myLohn > 0 ? ` · Löhne ${myLohn} CC/Tag` : ''}` : `Ohne Rang erhältst du keinen Ernteanteil.`}
     </p>
     ${verderb}
-    <div class="cc-world-section-title">🌱 Bau-Stränge <span>(Land-Ebene, L0–L5)</span></div>
+    <div class="cc-world-section-title">${ccIcon("leaf")} Bau-Stränge <span>(Land-Ebene, L0–L5)</span></div>
     <div class="cc-world-blds">${trackRows}</div>
     <p class="cc-world-pctnote">Investieren = Bau-Strang hochziehen: du zahlst CC, das Land-Level steigt für alle, und du sammelst Einfluss (Rang). Ernte-Einlösung folgt separat.</p>`;
 
-  sheet.querySelector('[data-world-close]').onclick = () => sheet.classList.add('hidden');
+  sheet.querySelector('[data-world-close]').onclick = () => {
+    sheet.classList.add('hidden');
+    const picker = document.getElementById('atlas-country');
+    if (picker) {
+      picker.value = '';
+      picker.dispatchEvent(new Event('change'));
+    }
+  };
   sheet.querySelectorAll('[data-prod-track]').forEach(b => b.onclick = () => {
     const tr = _producerTrack(b.dataset.prodTrack); if (tr) _handleUpgradeProducerTrack(country, member, tr);
   });
@@ -997,7 +1117,7 @@ async function _producerRefreshAndReopen(country, member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) {
+  if (el?.dataset.section === 'welt') {
     el.innerHTML = '';
     await _buildWeltkarte(currentUserData || member, el);
     await _openProducerSheet(country, currentUserData || member);
@@ -1088,12 +1208,12 @@ function _renderProducerWirtschaft(member, y) {
     totProd += prod; totVal += val; totLohn += pc.lohn;
     return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.72rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">
       <span>${pc.c.flag} ${_esc2(pc.c.name)} <span style="opacity:.6">R${pc.rank}</span></span>
-      <span style="text-align:right">🫘 ${_r1(prod)} → ~${_r1(val)} CC${pc.lohn > 0 ? ` − 💸 ${_r1(pc.lohn)}` : ''} = <strong style="color:${net >= 0 ? posC : negC}">${net >= 0 ? '+' : ''}${_r1(net)} CC</strong></span>
+      <span style="text-align:right">${ccIcon('bean')} ${_r1(prod)} → ~${_r1(val)} CC${pc.lohn > 0 ? ` − Lohn ${_r1(pc.lohn)}` : ''} = <strong style="color:${net >= 0 ? posC : negC}">${net >= 0 ? '+' : ''}${_r1(net)} CC</strong></span>
     </div>`;
   }).join('');
   const totNet = totVal - totLohn;
   return `
-    <div class="cc-world-section-title">💰 Plantagen-Wirtschaftlichkeit <span>(Marktwert bei Tagespreis 🌾${p.oeko}/${p.std})</span></div>
+    <div class="cc-world-section-title">${ccIcon('bars')} Plantagen-Wirtschaftlichkeit <span>(Marktwert bei Tagespreis ${ccIcon('leaf')}${p.oeko}/${p.std})</span></div>
     <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:8px 10px;margin-bottom:8px">
       <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.74rem;margin-bottom:5px">
         <span>Produktion <strong>+${_r1(totProd)} ${PRODUCER_UNIT}/Tag</strong></span>
@@ -1102,7 +1222,7 @@ function _renderProducerWirtschaft(member, y) {
         <span>Netto <strong style="color:${totNet >= 0 ? posC : negC}">${totNet >= 0 ? '+' : ''}${_r1(totNet)} CC/Tag</strong></span>
       </div>
       ${rows}
-      <p class="cc-world-pctnote" style="margin:5px 0 0">„Marktwert" = Wert der Tagesernte zum aktuellen Bohnen-Tagespreis. Realisiert wird er über 🫘➡️💰 Verkauf oder 🏪 Märkte-Versorgung (dort ggf. höher).</p>
+      <p class="cc-world-pctnote" style="margin:5px 0 0">„Marktwert" = Wert der Tagesernte zum aktuellen Bohnen-Tagespreis. Realisiert wird er über Verkauf oder Versorgung der Märkte (dort ggf. höher).</p>
     </div>`;
 }
 
@@ -1115,20 +1235,20 @@ function _renderProducerPanel(member) {
   const listing = y.perCountry.map(p => `${p.c.flag} ${p.c.name} (R${p.rank})`).join(', ') || '—';
   const canHarvest = totalPerDay > 0;
   return `
-    <div class="cc-world-section-title">🫘 Rohstoff-Lager <span>(Rohkaffee in ${PRODUCER_UNIT} = Coffee Tons)</span></div>
+    <div class="cc-world-section-title">${CCArt.picture('build-sammelhuette')} Rohstoff-Lager <span>(Rohkaffee in ${PRODUCER_UNIT} = Coffee Tons)</span></div>
     <div class="cc-producer-lager">
-      <span>🌾 Öko: <strong>${lager.oeko}</strong> ${PRODUCER_UNIT}</span>
-      <span>🫘 Standard: <strong>${lager.std}</strong> ${PRODUCER_UNIT}</span>
+      <span>${CCArt.picture('biogarten')} Öko: <strong>${lager.oeko}</strong> ${PRODUCER_UNIT}</span>
+      <span>${CCArt.picture('kaffeesamen')} Standard: <strong>${lager.std}</strong> ${PRODUCER_UNIT}</span>
     </div>
     <p class="cc-world-pctnote">
-      Tages-Ertrag: <strong>~${totalPerDay} ${PRODUCER_UNIT}</strong>/Tag (🌾 ${_r1(y.oekoPerDay)} · ${_r1(y.stdPerDay)})${y.lohnPerDay > 0 ? ` · 💸 Löhne ~${_r1(y.lohnPerDay)} CC/Tag` : ''}<br>
+      Tages-Ertrag: <strong>~${totalPerDay} ${PRODUCER_UNIT}</strong>/Tag (${ccIcon('leaf')} ${_r1(y.oekoPerDay)} · ${_r1(y.stdPerDay)})${y.lohnPerDay > 0 ? ` · Löhne ~${_r1(y.lohnPerDay)} CC/Tag` : ''}<br>
       Aus: ${listing}
     </p>
     ${_renderProducerWirtschaft(member, y)}
-    ${(y.perks && y.perks.active.length) ? `<p class="cc-world-pctnote">🔗 <strong>Aktive Konsum→Anbau-Synergien:</strong> ${y.perks.active.map(a => `${a.icon} ${_esc2(a.desc)}`).join(' · ')}</p>` : ''}
+    ${(y.perks && y.perks.active.length) ? `<p class="cc-world-pctnote">${ccIcon('leaf')} <strong>Aktive Konsum→Anbau-Synergien:</strong> ${y.perks.active.map(a => `${a.icon} ${_esc2(a.desc)}`).join(' · ')}</p>` : ''}
     ${canHarvest
-      ? `<p class="cc-world-pctnote">✅ Ernte läuft <strong>automatisch</strong>: Beim Öffnen der Weltkarte wandert der Ertrag <strong>aller</strong> deiner Anbauländer ins Lager (Löhne werden verrechnet) — kein Einsammeln, kein Länder-Klick nötig.</p>`
-      : `<p class="cc-world-pctnote">Baue Plantagen in Anbauländern (🥇 Rang nötig), um Rohkaffee zu ernten.</p>`}
+      ? `<p class="cc-world-pctnote">${ccIcon('check')} Ernte läuft <strong>automatisch</strong>: Beim Öffnen der Weltkarte wandert der Ertrag <strong>aller</strong> deiner Anbauländer ins Lager (Löhne werden verrechnet) — kein Einsammeln, kein Länder-Klick nötig.</p>`
+      : `<p class="cc-world-pctnote">Baue Plantagen in Anbauländern (Rang 1 nötig), um Rohkaffee zu ernten.</p>`}
     ${_renderSupplySection(member)}
     ${_renderSellSection(member)}`;
 }
@@ -1140,13 +1260,13 @@ function _renderSellSection(member) {
   const p = producerBeanPrices(member.id, producerPerks(member));
   const oekoGet = Math.round(lager.oeko * p.oeko);
   const stdGet  = Math.round(lager.std * p.std);
-  const trend = p.factor >= 1.15 ? '📈 Hoch' : p.factor <= 0.85 ? '📉 Tief' : '➖ Normal';
+  const trend = p.factor >= 1.15 ? 'Hoch' : p.factor <= 0.85 ? 'Tief' : 'Normal';
   return `
-    <div class="cc-world-section-title">🫘➡️💰 Bohnen-Verkauf <span>(Kaffeebörse · ${trend})</span></div>
-    <p class="cc-world-pctnote">Tagespreis: 🌾 Öko <strong>${p.oeko}</strong> · Standard <strong>${p.std}</strong> CC/${PRODUCER_UNIT} (Faktor ${p.factor}×).</p>
-    <div class="cc-boerse-actions">
-      ${lager.oeko > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="oeko">🌾 ${lager.oeko} Öko → +${oekoGet} CC</button>` : ''}
-      ${lager.std > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="std">🫘 ${lager.std} Std → +${stdGet} CC</button>` : ''}
+    <div class="cc-world-section-title">${CCArt.picture('trade-exchange')} Bohnen-Verkauf <span>(Kaffeebörse · ${trend})</span></div>
+    <p class="cc-world-pctnote">Tagespreis: ${ccIcon('leaf')} Öko <strong>${p.oeko}</strong> · Standard <strong>${p.std}</strong> CC/${PRODUCER_UNIT} (Faktor ${p.factor}×).</p>
+    <div class="cc-boerse-actions cc-bean-sales">
+      ${lager.oeko > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="oeko">${CCArt.picture('biogarten')} <span>${lager.oeko} Öko verkaufen</span><strong>+${oekoGet} CC</strong></button>` : ''}
+      ${lager.std > 0 ? `<button class="cc-build-btn cc-world-bbtn" data-prod-sell="std">${CCArt.picture('kaffeesamen')} <span>${lager.std} Standard verkaufen</span><strong>+${stdGet} CC</strong></button>` : ''}
     </div>`;
 }
 
@@ -1175,18 +1295,18 @@ function _renderSupplySection(member) {
   if (sup.basis <= 0) return '';
   let body;
   if (sup.already) {
-    body = `✅ Heute bereits versorgt — <strong>+${Math.round(sup.activePct)}%</strong> aktiv.`;
+    body = `${ccIcon('check')} Heute bereits versorgt — <strong>+${Math.round(sup.activePct)}%</strong> aktiv.`;
   } else if (sup.bonus >= 1) {
-    body = `Prognose: verbraucht 🌾 ${sup.oekoUse} · ${sup.stdUse} Standard → <strong>+${Math.round(sup.pct)}%</strong> ≈ <strong>+${sup.bonus} CC</strong> heute.`;
+    body = `Prognose: verbraucht ${ccIcon('leaf')} ${sup.oekoUse} · ${sup.stdUse} Standard → <strong>+${Math.round(sup.pct)}%</strong> ≈ <strong>+${sup.bonus} CC</strong> heute.`;
   } else if (sup.oekoUse + sup.stdUse < 1) {
     body = `Kein Rohkaffee im Lager — erst ernten, dann versorgen.`;
   } else {
     body = `Dein Konsum-Einkommen ist noch zu klein für einen spürbaren Bonus — erobere mehr Konsum-Länder, dann lohnt sich die Versorgung.`;
   }
   return `
-    <div class="cc-world-section-title">🏪 Märkte versorgen <span>(Bohnen → Konsum-Bonus, max 40 %)</span></div>
+    <div class="cc-world-section-title">${CCArt.picture('trade-stall')} Märkte versorgen <span>(Bohnen → Konsum-Bonus, max 40 %)</span></div>
     <p class="cc-world-pctnote">Bedarf heute: <strong>${sup.bedarf} ${PRODUCER_UNIT}</strong> (Öko zuerst) · Konsum-Tageseinkommen ~${_r1(sup.basis)} CC.<br>${body}</p>
-    ${(!sup.already && sup.bonus >= 1) ? `<button class="cc-build-btn" data-prod-supply="1">🏪 Märkte versorgen (+${sup.bonus} CC)</button>` : ''}`;
+    ${(!sup.already && sup.bonus >= 1) ? `<button class="cc-build-btn" data-prod-supply="1">${ccIcon('crate')} Märkte versorgen (+${sup.bonus} CC)</button>` : ''}`;
 }
 
 async function _handleClaimSupply(member) {
@@ -1261,7 +1381,7 @@ async function _producerRefreshAndReopenPanel(member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
+  if (el?.dataset.section === 'welt') { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
 }
 
 // Nach einer Aktion: Coins/Header aktualisieren, Karte neu einfärben, Panel erneut öffnen
@@ -1272,7 +1392,7 @@ async function _worldRefreshAndReopen(country, member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) {
+  if (el?.dataset.section === 'welt') {
     el.innerHTML = '';
     await _buildWeltkarte(currentUserData || member, el);
     if (country) await _openCountrySheet(country, currentUserData || member);
@@ -1651,7 +1771,7 @@ function worldStatLineHTML(u, investments, byCountry) {
   if (typeof worldStatsForMember !== 'function') return '';
   const s = worldStatsForMember(investments, byCountry, u.id);
   if (!s.ranks && !s.myBld.length) return '';
-  const bldIcons = s.myBld.map(b => (b.def ? b.def.icon : '')).join('');
+  const bldIcons = s.myBld.map(b => (b.def ? worldBuildingArt(b.def) : '')).join('');
   return `<div class="cc-stats-sub cc-stats-karte cc-stats-welt">`
     + `🌍 ${s.governments}🏛️ &nbsp;·&nbsp; ${s.ranks} Länder &nbsp;·&nbsp; 💰 ${_wfmt(s.invested)} inv.`
     + (s.myBld.length ? ` &nbsp;·&nbsp; 🏗️ ${s.myBld.length} ${bldIcons}` : '')
@@ -1669,7 +1789,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
     .filter(x => x.s.ranks || x.s.myBld.length || worldPassiveTotal(x.u) > 0 || (x.u.map_data?.worldDev?.fund?.principal || 0) > 0)
     .sort((a, b) => (b.s.governments - a.s.governments) || (b.s.invested - a.s.invested) || (b.s.perDay - a.s.perDay));
   if (!list.length) return `
-    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>📊 Welt-Statistik</summary>
+    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>${ccIcon("bars")} Welt-Statistik</summary>
       <p class="cc-world-empty">Noch keine Welt-Aktivität in der Gruppe. Investiere als Erster!</p></details>
     <details class="cc-world-acc" data-acc="gallery"${_worldAccOpen.gallery ? ' open' : ''}><summary>🏛️ Länder &amp; Gebäude</summary>
       <p class="cc-world-empty">Noch keine Gebäude weltweit.</p></details>`;
@@ -1714,7 +1834,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
     if (!blds.length && !govId) return '';
     const items = blds.map(b => {
       const d = worldBuildingDef(c.id, b.building_id);
-      return d ? `<span class="cc-wgal-b" title="${_esc2(d.name)}${b.level === 2 ? ' · Lvl 2' : ''} · erbaut: ${_esc2(nameOf(b.member_id))}">${d.icon}${b.level === 2 ? '²' : ''}</span>` : '';
+      return d ? `<span class="cc-wgal-b" title="${_esc2(d.name)}${b.level === 2 ? ' · Lvl 2' : ''} · erbaut: ${_esc2(nameOf(b.member_id))}">${worldBuildingArt(d)}${b.level === 2 ? '²' : ''}</span>` : '';
     }).join('');
     return `<div class="cc-wgal-row">
       <span class="cc-wgal-flag">${c.flag}</span>
@@ -1726,7 +1846,7 @@ function _renderWeltStatistik(investments, byCountry, member, taxStats, users) {
   const taxHint = hasTax ? '' : `<p class="cc-world-taxhint">🪙 Steuer-Statistik aktiv nach SQL-Migration <code>19d_world_tax_log</code>.</p>`;
 
   return `
-    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>📊 Welt-Statistik</summary>
+    <details class="cc-world-acc" data-acc="stats"${_worldAccOpen.stats ? ' open' : ''}><summary>${ccIcon("bars")} Welt-Statistik</summary>
       <div class="cc-wstat-list">${rows}</div>
       ${taxHint}
     </details>
@@ -1802,7 +1922,7 @@ function _renderWeltEntwicklungen(member, investments, byCountry) {
     if (!owned[dev.id]) {
       return `<div class="cc-wdev">
         <div class="cc-wdev-head"><span>${dev.icon} <strong>${_esc2(dev.name)}</strong></span>
-          <button class="cc-build-btn cc-world-bbtn" data-world-dev="${dev.id}">${dev.cost} 🫘</button></div>
+          <button class="cc-build-btn cc-world-bbtn" data-world-dev="${dev.id}">${dev.cost} ${ccIcon('bean')}</button></div>
         <p class="cc-wdev-desc">${_esc2(dev.desc)}</p>
       </div>`;
     }
@@ -1813,7 +1933,7 @@ function _renderWeltEntwicklungen(member, investments, byCountry) {
       body = `<ul class="cc-wdev-info">
         ${line('💸 Günstigstes Land (wenig Konkurrenz)', i.cheapestCountry && i.cheapestCountry.c, i.cheapestCountry ? `Spitze ${_wfmt(i.cheapestCountry.top)} CC` : null)}
         ${line('💎 Teuerstes Land', i.dearestCountry && i.dearestCountry.c, i.dearestCountry ? `Spitze ${_wfmt(i.dearestCountry.top)} CC` : null)}
-        ${line('🏗️ Bester freier Bauplatz', i.cb && i.cb.c, i.cb ? `${i.cb.d.icon} ${_esc2(i.cb.d.name)} · ${i.cb.d.cost} CC` : null)}
+        ${line('🏗️ Bester freier Bauplatz', i.cb && i.cb.c, i.cb ? `${worldBuildingArt(i.cb.d)} ${_esc2(i.cb.d.name)} · ${i.cb.d.cost} CC` : null)}
         ${line('⚔️ Leichteste Eroberung', i.cc && i.cc.c, i.cc ? `${i.cc.gap} CC zu Rang 1` : '— (du regierst überall)')}
       </ul>`;
     } else if (dev.id === 'investor') {
@@ -1872,7 +1992,7 @@ async function _worldRefreshTab(member) {
     if (um) { currentUserData = { ...currentUserData, ...um }; if (typeof _updateHeaderCoins === 'function') _updateHeaderCoins(um); }
   } catch (e) {}
   const el = document.getElementById('imp-content');
-  if (el) { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
+  if (el?.dataset.section === 'welt') { el.innerHTML = ''; await _buildWeltkarte(currentUserData || member, el); }
 }
 
 // ── Kaffeebörse: Panel + Aktionen (nutzt spend_coins / add_coins / save_map_data) ─

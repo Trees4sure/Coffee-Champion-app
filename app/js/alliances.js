@@ -62,7 +62,7 @@ function _allianceDaysLeft(a) {
 function renderAllianceSection(country, member, governor, alliances, myCountryId, investments, byCountry) {
   if (!governor || governor.member_id === member.id) return '';
   if (!myCountryId) {
-    return `<div class="cc-world-section-title">🤝 Bündnisse</div>
+    return `<div class="cc-world-section-title">${CCArt.picture('trade-handel')} Bündnisse</div>
       <p class="cc-world-pctnote">Werde zuerst selbst Regent eines Landes, um Bündnisse zu schließen.</p>`;
   }
   const minOffer = allianceMinOffer(country.id, investments, byCountry);
@@ -71,34 +71,34 @@ function renderAllianceSection(country, member, governor, alliances, myCountryId
     let action;
     if (!a) {
       action = (def.id === 'handel')
-        ? `<input type="number" class="cc-alliance-offer" data-alliance-offer-for="handel"
+        ? `<input type="number" class="cc-alliance-offer" aria-label="Angebot in CoffeeCoins" data-alliance-offer-for="handel"
              min="${minOffer}" step="5" placeholder="≥${minOffer} CC">
            <button class="cc-build-btn cc-world-bbtn" data-alliance-propose="${def.id}" data-alliance-min-offer="${minOffer}">Vorschlagen</button>`
         : `<button class="cc-build-btn cc-world-bbtn" data-alliance-propose="${def.id}">Vorschlagen</button>`;
     } else if (a.status === 'active') {
       const days = _allianceDaysLeft(a);
-      action = `<span class="cc-world-garde-on">✓ aktiv${days != null ? ` · noch ${days}d` : ''}</span>`;
+      action = `<span class="cc-world-garde-on">${ccIcon('check')} aktiv${days != null ? ` · noch ${days}d` : ''}</span>`;
     } else if (a.member_a === member.id) {
-      action = `<span class="cc-world-blocked">⏳ wartet auf Annahme${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}</span>`;
+      action = `<span class="cc-world-blocked">${ccIcon('clock')} wartet auf Annahme${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}</span>`;
     } else if (a.member_b === member.id) {
-      action = `<span class="cc-world-blocked">📨 Antrag${a.offer_cc > 0 ? `: ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}</span>
-                 <button class="cc-build-btn cc-world-bbtn" data-alliance-accept="${a.id}">✅</button>
-                 <button class="cc-build-btn cc-world-bbtn" data-alliance-decline="${a.id}">✕</button>`;
+      action = `<span class="cc-world-blocked">${ccIcon('letter')} Antrag${a.offer_cc > 0 ? `: ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}</span>
+                 <button class="cc-build-btn cc-world-bbtn" data-alliance-accept="${a.id}">Annehmen</button>
+                 <button class="cc-build-btn cc-world-bbtn" data-alliance-decline="${a.id}">Ablehnen</button>`;
     } else {
       // Regierung hat seit dem Antrag gewechselt (nur bei 'handel' möglich, das
       // länderbezogen weiterläuft) — der neue Regent kann hier nicht antworten,
       // nur der ursprüngliche member_b (respond_alliance prüft das serverseitig).
-      action = `<span class="cc-world-blocked">📨 Antrag offen (wartet auf ${_esc2(governor.member_name)})</span>`;
+      action = `<span class="cc-world-blocked">${ccIcon('letter')} Antrag offen (wartet auf ${_esc2(governor.member_name)})</span>`;
     }
     return `<div class="cc-alliance-row">
       <div class="cc-alliance-row-head">
-        <span class="cc-alliance-name">${def.icon} ${_esc2(def.name)}</span>
+        <span class="cc-alliance-name">${CCArt.picture('trade-' + def.id, def.icon)} ${_esc2(def.name)}</span>
         <span class="cc-alliance-actions">${action}</span>
       </div>
       <p class="cc-alliance-desc">${_esc2(def.desc)}</p>
     </div>`;
   }).join('');
-  return `<div class="cc-world-section-title">🤝 Bündnisse <span>mit ${_esc2(governor.member_name)}</span></div>
+  return `<div class="cc-world-section-title">${CCArt.picture('trade-handel')} Bündnisse <span>mit ${_esc2(governor.member_name)}</span></div>
     <div class="cc-alliance-list">${rows}</div>`;
 }
 
@@ -150,7 +150,7 @@ function renderAllianceOverview(alliances, member, users, myRankMap) {
   const mine = (alliances || [])
     .filter(a => (a.status === 'pending' || a.status === 'active') && _allianceIsMine(a, member.id, myRankMap));
   if (!mine.length) {
-    return `<details class="cc-world-acc" data-acc="alliances"${_worldAccOpen.alliances ? ' open' : ''}><summary>🤝 Meine Bündnisse</summary>
+    return `<details class="cc-world-acc" data-acc="alliances"${_worldAccOpen.alliances ? ' open' : ''}><summary>${CCArt.picture('trade-handel')} Meine Bündnisse</summary>
       <p class="cc-world-empty">Noch keine Bündnisse. Öffne im Länder-Sheet ein fremd regiertes Land, um eines vorzuschlagen.</p></details>`;
   }
   const rows = mine.map(a => {
@@ -159,22 +159,22 @@ function renderAllianceOverview(alliances, member, users, myRankMap) {
     const days = _allianceDaysLeft(a);
     let statusTxt, actions = '';
     if (a.status === 'active') {
-      statusTxt = `✓ aktiv${days != null ? ` · noch ${days}d` : ''}`;
+      statusTxt = `${ccIcon('check')} aktiv${days != null ? ` · noch ${days}d` : ''}`;
     } else if (a.member_a === member.id) {
-      statusTxt = `⏳ wartet auf Annahme${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}`;
+      statusTxt = `${ccIcon('clock')} wartet auf Annahme${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}`;
     } else if (a.member_b === member.id) {
-      statusTxt = `📨 Antrag offen${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}`;
-      actions = `<button class="cc-build-btn cc-world-bbtn" data-alliance-accept="${a.id}">✅</button>
-                 <button class="cc-build-btn cc-world-bbtn" data-alliance-decline="${a.id}">✕</button>`;
+      statusTxt = `${ccIcon('letter')} Antrag offen${a.offer_cc > 0 ? ` · ${_fmtCoins(a.offer_cc)} CC angeboten` : ''}`;
+      actions = `<button class="cc-build-btn cc-world-bbtn" data-alliance-accept="${a.id}">Annehmen</button>
+                 <button class="cc-build-btn cc-world-bbtn" data-alliance-decline="${a.id}">Ablehnen</button>`;
     } else {
-      statusTxt = '📨 Antrag offen (wartet auf Antwort)';
+      statusTxt = `${ccIcon('letter')} Antrag offen (wartet auf Antwort)`;
     }
     return `<div class="cc-alliance-row">
-      <span class="cc-alliance-name">${def.icon} ${_esc2(def.name)} · ${otherLabel}</span>
+      <span class="cc-alliance-name">${CCArt.picture('trade-' + def.id, def.icon)} ${_esc2(def.name)} · ${otherLabel}</span>
       <span class="cc-alliance-status">${statusTxt}</span>
       <span class="cc-alliance-actions">${actions}</span>
     </div>`;
   }).filter(Boolean).join('');
-  return `<details class="cc-world-acc" data-acc="alliances"${_worldAccOpen.alliances ? ' open' : ''}><summary>🤝 Meine Bündnisse</summary>
+  return `<details class="cc-world-acc" data-acc="alliances"${_worldAccOpen.alliances ? ' open' : ''}><summary>${CCArt.picture('trade-handel')} Meine Bündnisse</summary>
     <div class="cc-alliance-list">${rows}</div></details>`;
 }

@@ -17,6 +17,7 @@ const Quiz = (() => {
     return m;
   }
   function _show(html) {
+    _pauseAchQueue();
     const m = _modal();
     m.innerHTML = `<div class="quiz-backdrop"></div><div class="quiz-box">${html}</div>`;
     m.classList.remove('hidden');
@@ -26,6 +27,7 @@ const Quiz = (() => {
     if (m) { m.classList.add('hidden'); m.innerHTML = ''; }
     _clearTimers();
     state = null; answering = false;
+    _drainAchQueue();
   }
   function _clearTimers() {
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
@@ -44,11 +46,11 @@ const Quiz = (() => {
   function _showInvite() {
     _show(`
       <div class="quiz-card quiz-invite">
-        <div class="quiz-emoji">🧠☕</div>
+        <div class="quiz-emblem">${CCArt.picture('award-quiz')}</div>
         <h2>Kaffee-Quiz</h2>
         <p>Heute ist Quiz-Tag! 10 Fragen rund um Kaffee — pro Frage 15 Sekunden.
            Für jede richtige Antwort gibt's <b>4 CC</b> und <b>+1 Kaffee-IQ</b>.</p>
-        <p class="quiz-hint">Ein Versuch pro Runde · kein Zurück · kein Googeln 😏</p>
+        <p class="quiz-hint">Ein Versuch pro Runde · kein Zurück · kein Googeln</p>
         <button class="btn-primary quiz-cta" id="quiz-start-btn">Jetzt mitmachen und gewinnen</button>
         <button class="quiz-link-btn" id="quiz-later-btn">Später</button>
       </div>`);
@@ -73,11 +75,11 @@ const Quiz = (() => {
   }
 
   function _info(msg) {
-    _show(`<div class="quiz-card"><div class="quiz-emoji">🫤</div><p>${_esc(msg)}</p><button class="btn-primary quiz-cta" id="quiz-ok">OK</button></div>`);
+    _show(`<div class="quiz-card"><div class="quiz-emblem">${CCArt.picture('award-calendar')}</div><p>${_esc(msg)}</p><button class="btn-primary quiz-cta" id="quiz-ok">OK</button></div>`);
     document.getElementById('quiz-ok').onclick = _close;
   }
 
-  // ── Frage rendern + 10-Sek-Countdown ─────────────────────────────────────────
+  // ── Frage rendern + 15-Sek-Countdown ─────────────────────────────────────────
   function _renderQuestion() {
     _clearTimers();
     answering = false;
@@ -89,14 +91,15 @@ const Quiz = (() => {
         <div class="quiz-q-head">
           <span class="quiz-q-num">Frage ${state.idx + 1}/10</span>
           <span class="quiz-q-theme">${_esc(q.theme)}</span>
-          <span class="quiz-timer" id="quiz-timer">${TIMER_SEC}</span>
+          <span class="quiz-timer">${CCArt.picture('award-watch')} <span id="quiz-timer">${TIMER_SEC}</span></span>
         </div>
         <div class="quiz-timer-bar"><div class="quiz-timer-fill" id="quiz-timer-fill"></div></div>
         <div class="quiz-q-text">${_esc(q.question)}</div>
         <div class="quiz-opts" id="quiz-opts">
-          ${opts.map((o, i) => `<button class="quiz-opt" data-choice="${i + 1}">${_esc(o)}</button>`).join('')}
+          ${opts.map((o, i) => `<button class="quiz-opt" data-choice="${i + 1}">
+            <span class="quiz-letter">${'ABCD'[i]}</span><span>${_esc(o)}</span></button>`).join('')}
         </div>
-        <div class="quiz-feedback hidden" id="quiz-feedback"></div>
+        <div class="quiz-feedback hidden" id="quiz-feedback" aria-live="polite"></div>
       </div>`);
     document.querySelectorAll('#quiz-opts .quiz-opt').forEach(b =>
       b.onclick = () => _choose(parseInt(b.dataset.choice, 10)));
@@ -144,18 +147,25 @@ const Quiz = (() => {
     const correct = res.correct;  // 1..4
     document.querySelectorAll('#quiz-opts .quiz-opt').forEach(b => {
       const c = parseInt(b.dataset.choice, 10);
-      if (c === correct) b.classList.add('correct');
-      else if (c === choice) b.classList.add('wrong');
+      if (c !== correct && c !== choice) return;
+      const right = c === correct;
+      b.classList.add(right ? 'correct' : 'wrong');
+      b.querySelector('.quiz-letter').innerHTML = ccIcon(right ? 'check' : 'cross');
+      b.setAttribute('aria-label', (right ? 'Richtige Antwort: ' : 'Deine falsche Antwort: ') + b.textContent.trim());
     });
     const fb = document.getElementById('quiz-feedback');
     if (fb) {
-      const head = res.is_correct ? '✅ Richtig!' : (choice === null ? '⏱️ Zeit abgelaufen' : '❌ Leider falsch');
+      const head = res.is_correct ? ccIcon('check') + ' Richtig!'
+        : choice === null ? ccIcon('clock') + ' Zeit abgelaufen' : ccIcon('cross') + ' Leider falsch';
+      const answer = document.querySelector('#quiz-opts .correct')?.lastElementChild?.textContent;
       fb.classList.remove('hidden');
       fb.innerHTML = `
         <div class="quiz-fb-head ${res.is_correct ? 'ok' : 'no'}">${head}</div>
+        ${!res.is_correct && answer ? `<div class="quiz-sol-ans">${ccIcon('check')} ${_esc(answer)}</div>` : ''}
         <div class="quiz-fb-expl">${_esc(res.explanation || '')}</div>
         <button class="btn-primary quiz-cta" id="quiz-next-btn">${state.idx >= 9 ? 'Auswerten' : 'Weiter'}</button>`;
       document.getElementById('quiz-next-btn').onclick = _next;
+      fb.scrollIntoView({block: 'nearest'});
     }
     autoNext = setTimeout(_next, FEEDBACK_MS);
   }
@@ -171,7 +181,7 @@ const Quiz = (() => {
   // ── Abschluss + Gutschrift ───────────────────────────────────────────────────
   async function _finish() {
     _clearTimers();
-    _show(`<div class="quiz-card"><div class="quiz-emoji">⏳</div><p>Wird ausgewertet…</p></div>`);
+    _show(`<div class="quiz-card"><div class="quiz-emblem">${CCArt.picture('award-watch')}</div><p>Wird ausgewertet…</p></div>`);
     let res;
     try { res = await DB.quizFinalize(state.attemptId); } catch (e) { res = { error: e.message }; }
     try { sessionStorage.removeItem('cc_quiz_attempt'); } catch (e) {}
@@ -189,7 +199,7 @@ const Quiz = (() => {
     }
     _show(`
       <div class="quiz-card quiz-result">
-        <div class="quiz-emoji">🧠</div>
+        <div class="quiz-emblem">${CCArt.picture('award-trophy')}</div>
         <h2>${res.score}/10 richtig</h2>
         <p class="quiz-reward">+${_fmtCoins(res.cc)} CC · +${res.ciq} Kaffee-IQ</p>
         <p class="quiz-hint">Gesamt-Kaffee-IQ: <b>${res.total_ciq}</b></p>
@@ -200,7 +210,7 @@ const Quiz = (() => {
       try { if (typeof refreshData === 'function') await refreshData(); } catch (e) {}
       const hc = document.getElementById('header-coins');
       if (hc && typeof currentUserData !== 'undefined' && currentUserData?.coins !== undefined) {
-        hc.innerHTML = `<span style="font-size:11px">🫘</span>${Math.floor(currentUserData.coins)}`;
+        hc.innerHTML = `${ccIcon('bean')}${Math.floor(currentUserData.coins)}`;
       }
     };
   }
@@ -239,7 +249,7 @@ const Quiz = (() => {
     const hist = q.history || {};
     const keys = Object.keys(hist).sort().reverse().slice(0, 8);
     sec.innerHTML = `
-      <div class="section-title">🧠 Kaffee-IQ</div>
+      <div class="section-title">${CCArt.picture('award-quiz')} Kaffee-IQ</div>
       <div class="quiz-ciq-big">${ciq}<span> CIQ</span></div>
       ${keys.length
         ? `<div class="quiz-hist">${keys.map(k =>
@@ -257,9 +267,9 @@ const Quiz = (() => {
     const sec = document.createElement('div');
     sec.className = 'quiz-season-section';
     sec.innerHTML = `
-      <div class="section-title" style="margin-top:20px">🧠 Quiz dieser Runde</div>
+      <div class="section-title" style="margin-top:20px">${CCArt.picture('award-quiz')} Quiz dieser Runde</div>
       <div id="quiz-reveal" class="quiz-reveal"><p class="quiz-hint">Lädt…</p></div>
-      <div class="section-title" style="margin-top:18px">🏅 Kaffee-IQ Bestenliste</div>
+      <div class="section-title" style="margin-top:18px">${CCArt.picture('award-trophy')} Kaffee-IQ Bestenliste</div>
       ${_ciqBoard(ranked)}`;
     cont.appendChild(sec);
 
@@ -268,7 +278,7 @@ const Quiz = (() => {
     const box = document.getElementById('quiz-reveal');
     if (!box) return;
     if (!rev || rev.error) { box.innerHTML = `<p class="empty-hint">Quiz-Auswertung nicht verfügbar.</p>`; return; }
-    if (rev.not_started) { box.innerHTML = `<p class="quiz-hint">Das erste Kaffee-Quiz startet am 1. Juli 2026. 📅</p>`; return; }
+    if (rev.not_started) { box.innerHTML = `<p class="quiz-hint">Das erste Kaffee-Quiz startet am 1. Juli 2026.</p>`; return; }
     if (!rev.revealed) {
       box.innerHTML = `<p class="quiz-hint">Auswertung erscheint, sobald alle teilgenommen haben (${rev.done || 0}/${rev.total || 0}) — oder der Quiz-Tag laut Server-Uhr vorbei ist.</p>`;
       return;
@@ -279,7 +289,9 @@ const Quiz = (() => {
   function _ciqBoard(ranked) {
     if (!ranked.length) return `<p class="empty-hint">Noch keine Kaffee-IQ-Punkte in dieser Gruppe.</p>`;
     return `<table class="quiz-ciq-board"><tbody>${ranked.map((r, i) =>
-      `<tr><td class="qz-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.'}</td>
+      `<tr><td class="qz-rank">${i < 3
+        ? `<span role="img" aria-label="Platz ${i + 1}">${CCArt.achievement('top' + (i + 1))}</span>`
+        : (i + 1) + '.'}</td>
            <td class="qz-name">${_esc(r.name)}</td><td class="qz-score">${r.ciq} CIQ</td></tr>`).join('')}</tbody></table>`;
   }
 
@@ -299,11 +311,11 @@ const Quiz = (() => {
     const sol = qs.map((q, i) => {
       const optText = [q.opt_a, q.opt_b, q.opt_c, q.opt_d][q.correct - 1];
       return `<div class="quiz-sol"><div class="quiz-sol-q"><b>${i + 1}.</b> ${_esc(q.question)}</div>
-              <div class="quiz-sol-ans">✅ ${_esc(optText)}</div>
+              <div class="quiz-sol-ans">${ccIcon('check')} ${_esc(optText)}</div>
               <div class="quiz-sol-expl">${_esc(q.explanation)}</div></div>`;
     }).join('');
     return `
-      <div class="quiz-reveal-note">${rev.reason === 'all_done' ? 'Alle haben teilgenommen 🎉' : 'Quiz-Tag vorbei — Auswertung freigeschaltet.'}</div>
+      <div class="quiz-reveal-note">${rev.reason === 'all_done' ? ccIcon('check') + ' Alle haben teilgenommen' : 'Quiz-Tag vorbei — Auswertung freigeschaltet.'}</div>
       <div class="quiz-matrix-wrap">
         <table class="quiz-matrix"><thead><tr><th>Name</th><th>Pkt</th>${head}</tr></thead>
         <tbody>${rows || `<tr><td colspan="${idOrder.length + 2}">Keine Teilnahmen.</td></tr>`}</tbody></table>

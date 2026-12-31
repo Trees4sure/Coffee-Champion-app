@@ -18,7 +18,7 @@ function _coinBadge(amount, size = 'sm') {
   const s = sizes[size] || sizes.sm;
   const i = iconSizes[size] || iconSizes.sm;
   return `<span class="cc-coin cc-coin-${size}" style="width:${s};height:${s}" aria-hidden="true">
-    <span style="font-size:${i}">🫘</span>
+    <span style="font-size:${i}">${ccIcon('bean')}</span>
   </span>`;
 }
 
@@ -74,7 +74,7 @@ function applyTheme(themeId) {
 }
 
 // ── Imperium Haupt-View ───────────────────────────────────────────────────────
-async function renderImperium() {
+async function renderImperium(focusResearch = false) {
   const view = document.getElementById('view-imperium');
   if (!view) return;
   if (!currentUserData || !appData) {
@@ -112,14 +112,14 @@ async function renderImperium() {
         // vor die Statistik. Für alle anderen bleibt die Forschung vorn.
         const allDone = typeof isAllResearchComplete === 'function' && isAllResearchComplete(research);
         const t = (key, label) => `<button class="imp-tab" data-tab="${key}">${label}</button>`;
-        const baum    = t('baum', '🌳 Forschung');
-        const karte   = t('karte', '🗺️ Karte');
-        const welt    = t('welt', '🌍 Weltkarte');
-        const krieger = t('krieger', '⚔️ Krieger');
-        const mobil   = (research.kaffeemobil && research.barista_kurs && research.fahrender_haendler) ? t('mobil', '🚐 Kaffeemobil') : '';
-        const cafe    = research.erstes_cafe ? t('cafe', '☕ Café') : '';
-        const wall    = (typeof spaceBranchComplete === 'function' && spaceBranchComplete(research)) ? t('weltall', '🚀 Weltall') : '';
-        const rest    = t('stats', '📊 Statistik') + t('kasse', '🏛️ Kasse') + t('cosmetics', '🎨 Cosmetics');
+        const baum    = t('baum', ccIcon('leaf') + ' Forschung');
+        const karte   = t('karte', ccIcon('map') + ' Karte');
+        const welt    = t('welt', ccIcon('world') + ' Weltkarte');
+        const krieger = t('krieger', ccIcon('sword') + ' Krieger');
+        const mobil   = (research.kaffeemobil && research.barista_kurs && research.fahrender_haendler) ? t('mobil', ccIcon('van') + ' Kaffeemobil') : '';
+        const cafe    = research.erstes_cafe ? t('cafe', ccIcon('cup') + ' Café') : '';
+        const wall    = (typeof spaceBranchComplete === 'function' && spaceBranchComplete(research)) ? t('weltall', ccIcon('rocket') + ' Weltall') : '';
+        const rest    = t('stats', ccIcon('bars') + ' Statistik') + t('kasse', ccIcon('hall') + ' Kasse') + t('cosmetics', ccIcon('brush') + ' Cosmetics');
         const html = allDone
           ? wall + cafe + mobil + welt + karte + krieger + baum + rest
           : baum + karte + welt + krieger + mobil + cafe + wall + rest;
@@ -140,6 +140,12 @@ async function renderImperium() {
     _renderImperiumTab(btn.dataset.tab, freshMember);
   });
 
+  if (focusResearch) {
+    const button = view.querySelector('[data-tab="baum"]');
+    button.click();
+    button.scrollIntoView({block:'nearest', inline:'nearest'});
+    return;
+  }
   // Start-Tab = der erste Tab der Reihenfolge oben (alles erforscht → 🚀 Weltall)
   _renderImperiumTab((() => {
     const r = member.research || {};
@@ -155,8 +161,14 @@ async function renderImperium() {
 async function _renderImperiumTab(tab, member) {
   const el = document.getElementById('imp-content');
   if (!el) return;
-  if (tab === 'baum')      el.innerHTML = _buildForschungsbaum(member.research || {});
-  if (tab === 'kasse')     el.innerHTML = await _buildKasse(member);
+  el.dataset.section = tab;
+  el.onclick = null;
+  if (tab === 'baum') CCResearchView.mount(el, member.research || {});
+  if (tab === 'kasse') {
+    const html = await _buildKasse(member);
+    if (!el.isConnected || el.dataset.section !== tab) return;
+    el.innerHTML = html;
+  }
   if (tab === 'karte')     { el.innerHTML = ''; _buildKarte(member, el); return; }
   if (tab === 'welt')      { el.innerHTML = ''; _buildWeltkarte(member, el); return; }
   if (tab === 'stats')     el.innerHTML = _buildImperiumStats();
@@ -193,11 +205,11 @@ function _impCostHtml(cost) {
   const d = Math.max(1, Math.round(c * mult));
   return `<s style="opacity:.55">${c.toLocaleString('de-DE')}</s> ${d.toLocaleString('de-DE')} CC <span title="CIQ Forscherdrang −15 %">🔬</span>`;
 }
-function _buildForschungsbaum(research) {
+function _buildForschungsbaum(research, mode = 'all') {
   if (typeof RESEARCH_PATHS === 'undefined') return '<p style="color:var(--muted);padding:16px">Lade Forschungsdaten…</p>';
 
   let html = '';
-  for (let tier = 1; tier <= 5; tier++) {
+  for (let tier = 1; mode === 'all' && tier <= 5; tier++) {
     const ti = TIER_NAMES[tier];
     const allTierItems = [];
     for (const [key, path] of Object.entries(RESEARCH_PATHS)) {
@@ -225,21 +237,23 @@ function _buildForschungsbaum(research) {
       const prereqOk = missing.length === 0;
       const missingNames = missing.map(r => {
         const ri = getAllResearchItems().find(i => i.id === r) || (RESEARCH_COMBOS || []).find(c => c.id === r);
-        return ri ? `${ri.icon} ${ri.name}` : r;
+        return ri ? ri.name : r;
       }).join(', ');
       html += `<div class="cc-ri ${owned ? 'cc-ri-owned' : !prereqOk ? 'cc-ri-locked' : ''}" title="${_esc2(item.name)} — ${_esc2(bonus)}">
-        <span class="cc-ri-path">${item.pathIcon}</span>
-        <div class="cc-ri-icon">${item.icon}</div>
+        <span class="cc-ri-path">T${tier}</span>
+        <div class="cc-ri-icon">${CCArt.picture(item.id, item.icon)}</div>
         <p class="cc-ri-name">${_esc2(item.name)}</p>
         <p class="cc-ri-cost">${owned ? '✓' : _impCostHtml(item.cost)}</p>
         <p class="cc-ri-bonus">${_esc2(bonus)}</p>
         ${owned ? ''
           : prereqOk ? `<button class="cc-buy-btn" data-buy="${item.id}">Kaufen</button>`
-          : `<p class="cc-ri-locked-lbl">🔒 Voraussetzung fehlt</p><p class="cc-ri-need">Braucht: ${_esc2(missingNames)}</p>`}
+          : `<p class="cc-ri-locked-lbl">${ccIcon('lock')} Voraussetzung fehlt</p><p class="cc-ri-need">Braucht: ${_esc2(missingNames)}</p>`}
       </div>`;
     }
     html += `</div></div>`;
   }
+
+  if (mode === 'all') return html;
 
   // Kombinations-Freischaltungen
   html += `<div class="cc-combos-section">
@@ -255,21 +269,20 @@ function _buildForschungsbaum(research) {
           const ri = RESEARCH_COMBOS.find(c => c.id === r) || getAllResearchItems().find(i => i.id === r);
           const ricon = ri?.icon || '?';
           const rown  = !!research[r];
-          return `<span class="cc-combo-chip ${rown ? 'cc-combo-chip-ok' : ''}">${ricon} ${ri?.name || r}</span>`;
+          return `<span class="cc-combo-chip ${rown ? 'cc-combo-chip-ok' : ''}">${CCArt.picture(r, ricon)} ${ri?.name || r}</span>`;
         }).join('<span class="cc-combo-plus">+</span>')}
         <span class="cc-combo-arrow">→</span>
-        <span class="cc-combo-result">${combo.icon} ${_esc2(combo.name)}</span>
+        <span class="cc-combo-result">${CCArt.picture(combo.id, combo.icon)} ${_esc2(combo.name)}</span>
         ${combo.cost === 0 ? '<span class="cc-combo-free">gratis!</span>' : `<span class="cc-combo-cost">${_impCostHtml(combo.cost)}</span>`}
       </div>
       <p class="cc-combo-desc">${_esc2(combo.desc)}</p>
       ${owned ? '<p class="cc-combo-owned-lbl">✓ Freigeschaltet</p>' :
         canBuy ? `<button class="cc-buy-btn cc-combo-buy-btn" data-buy="${combo.id}">${combo.cost === 0 ? 'Freischalten' : 'Kaufen'}</button>` :
-        '<p class="cc-combo-locked">🔒 Voraussetzungen fehlen</p>'}
+        `<p class="cc-combo-locked">${ccIcon("lock")} Voraussetzungen fehlen</p>`}
     </div>`;
   }
   html += `</div>`;
 
-  html += _buildWeltraumZweig(research);
   return html;
 }
 
@@ -289,17 +302,17 @@ function _buildWeltraumZweig(research) {
       for (const path of Object.values(RESEARCH_PATHS)) for (const it of path.items) { total++; if (research[it.id]) have++; }
       for (const c of RESEARCH_COMBOS) { total++; if (research[c.id]) have++; }
       return `<div class="cc-space-section cc-space-locked">
-        <div class="section-title" style="margin:16px 0 10px">🌌 Weltraum-Programm</div>
-        <p class="cc-space-teaser">🔒 Verschlossen, solange das Kaffee-Imperium auf der Erde nicht vollendet ist.
+        <div class="section-title" style="margin:16px 0 10px">${ccIcon("rocket")} Weltraum-Programm</div>
+        <p class="cc-space-teaser">${ccIcon("lock")} Verschlossen, solange das Kaffee-Imperium auf der Erde nicht vollendet ist.
           <strong>${have}/${total}</strong> Forschungen abgeschlossen.</p>
       </div>`;
     }
 
     const done = (typeof spaceBranchComplete === 'function') && spaceBranchComplete(research);
     let html = `<div class="cc-space-section">
-      <div class="section-title" style="margin:16px 0 10px">🌌 Weltraum-Programm</div>
+      <div class="section-title" style="margin:16px 0 10px">${ccIcon("rocket")} Weltraum-Programm</div>
       <p class="cc-space-teaser">${done
-        ? '🚀 Der Raumhafen steht — der Tab <strong>🚀 Weltall</strong> ist offen.'
+        ? `Der Raumhafen steht. Öffne <strong>${ccIcon("rocket")} Weltall</strong>, um loszufliegen.`
         : 'Das Imperium ist vollendet. Bau den Raumhafen und schick den Kaffee ins All.'}</p>`;
 
     for (const it of SPACE_RESEARCH) {
@@ -345,14 +358,14 @@ function _kasseLevelBanner(treasury) {
   if (typeof treasuryLevelInfo !== 'function') return '';
   const info = treasuryLevelInfo(treasury);
   const nextTxt = info.next
-    ? `Nächste Stufe: ${info.next.icon} ${_esc2(info.next.name)} bei ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen`
-    : '🏆 Höchste Stufe erreicht!';
+    ? `Nächste Stufe: ${CCArt.picture('award-tier' + info.next.level)} ${_esc2(info.next.name)} bei ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen`
+    : ccIcon('trophy') + ' Höchste Stufe erreicht!';
   const bar = info.next
     ? `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${info.pct}%"></div></div>
        <p class="cc-progress-pct">${_fmtCoins(info.total)} / ${info.next.threshold.toLocaleString('de-DE')} GC Gesamt-Einzahlungen (${info.pct}%)</p>`
     : '';
   return `<div class="cc-kasse-level">
-    <div class="cc-kasse-level-head"><span class="cc-kasse-level-badge">${info.icon} Stufe ${info.level}/5 · ${_esc2(info.name)}</span></div>
+    <div class="cc-kasse-level-head"><span class="cc-kasse-level-badge">${CCArt.picture('award-tier' + info.level)} Stufe ${info.level}/5 · ${_esc2(info.name)}</span></div>
     <p class="cc-kasse-level-mech">${_esc2(info.mechanic)}</p>
     <p class="cc-kasse-level-next">${nextTxt}</p>
     ${bar}
@@ -366,7 +379,7 @@ function _kassePerksBanner(perks) {
   if (perks.steps    > 0) parts.push(`<strong>+${perks.steps} Karten-Schritte/Tag</strong>`);
   if (perks.treasure > 0) parts.push(`<strong>+${Math.round(perks.treasure * 100)}% Schatzausbeute</strong>`);
   if (!parts.length) return '';
-  return `<div class="cc-kasse-perks">🎁 Aktive Gruppen-Boni für ALLE: ${parts.join(' · ')}</div>`;
+  return `<div class="cc-kasse-perks">${ccIcon('star')} Aktive Gruppen-Boni für alle · ${parts.join(' · ')}</div>`;
 }
 
 // Fortschrittsanzeige der wöchentlichen Gruppen-Challenge
@@ -382,13 +395,13 @@ function _kasseWeeklyChallenge() {
   const pct  = Math.min(100, Math.round((progress / goal) * 100));
   return `<div class="cc-goal ${done ? 'cc-goal-done' : ''}" style="margin-bottom:16px">
     <div class="cc-goal-head">
-      <span class="cc-goal-icon">${WEEKLY_CHALLENGE.icon}</span>
+      <span class="cc-goal-icon">${CCArt.picture('award-calendar')}</span>
       <span class="cc-goal-name">Wochen-Challenge</span>
       <span class="cc-goal-cost">+${WEEKLY_CHALLENGE.reward} CC für alle</span>
     </div>
     <p class="cc-goal-desc">${_esc2(WEEKLY_CHALLENGE.label)}</p>
     ${done
-      ? '<p class="cc-goal-done-lbl">✓ Diese Woche geschafft!</p>'
+      ? `<p class="cc-goal-done-lbl">${ccIcon('check')} Diese Woche geschafft!</p>`
       : `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${pct}%"></div></div>
          <p class="cc-progress-pct">${progress} / ${goal} Tassen (${pct}%)</p>`}
   </div>`;
@@ -409,19 +422,19 @@ async function _buildKasse(member) {
   let html = `
     <div class="cc-kasse-header">
       <div class="cc-kasse-balance">
-        ${_coinBadge(treasury.balance, 'md')}
+        ${CCArt.picture('award-chest')}
         <span class="cc-kasse-bal-val">${_fmtCoins(treasury.balance)}</span>
         <span style="font-size:.8rem;color:var(--muted)"> GC Gruppenstand</span>
       </div>
       <p class="cc-kasse-mycontrib">Dein Beitrag: <strong>${_fmtCoins(myContrib)} GC</strong></p>
-      ${topUser ? `<p class="cc-kasse-mycontrib">🎗️ Größter Wohltäter: <strong>${_esc2(topUser.name)}</strong></p>` : ''}
+      ${topUser ? `<p class="cc-kasse-mycontrib">${ccIcon('medal')} Größter Wohltäter: <strong>${_esc2(topUser.name)}</strong></p>` : ''}
     </div>
     ${_kasseLevelBanner(treasury)}
     ${_kassePerksBanner(perks)}
     ${_kasseWeeklyChallenge()}
     <div class="cc-kasse-contribute">
-      <input type="number" id="kasse-input" min="1" max="9999" placeholder="CC einzahlen…" style="width:120px">
-      <button class="btn-primary" data-contribute="kasse" style="padding:8px 16px;font-size:.82rem">🏛️ Einzahlen</button>
+      <input type="number" id="kasse-input" aria-label="Beitrag in CC" inputmode="numeric" min="1" max="9999" placeholder="CC einzahlen…" style="width:120px">
+      <button class="btn-primary" data-contribute="kasse" style="padding:8px 16px;font-size:.82rem">${ccIcon('hall')} Einzahlen</button>
     </div>
     <div class="section-title" style="margin:16px 0 8px">Gruppen-Ziele</div>`;
 
@@ -432,15 +445,15 @@ async function _buildKasse(member) {
     const pct         = Math.min(100, Math.round((treasury.balance / goal.cost) * 100));
     html += `<div class="cc-goal ${unlocked ? 'cc-goal-done' : ''} ${levelLocked ? 'cc-goal-locked' : ''}">
       <div class="cc-goal-head">
-        <span class="cc-goal-icon">${goal.icon}</span>
+        <span class="cc-goal-icon">${CCArt.goal(goal.id) || ccIcon('trophy')}</span>
         <span class="cc-goal-name">${_esc2(goal.name)}</span>
         <span class="cc-goal-cost">${goal.cost.toLocaleString('de-DE')} GC</span>
       </div>
       <p class="cc-goal-desc">${_esc2(goal.desc)}</p>
       ${unlocked
-        ? '<p class="cc-goal-done-lbl">✓ Erreicht!</p>'
+        ? `<p class="cc-goal-done-lbl">${ccIcon('check')} Erreicht!</p>`
         : levelLocked
-          ? `<p class="cc-goal-locked-lbl">🔒 Ab Kassen-Stufe ${goal.level} freischaltbar</p>`
+          ? `<p class="cc-goal-locked-lbl">${ccIcon('lock')} Ab Kassen-Stufe ${goal.level} freischaltbar</p>`
           : `<div class="cc-progress-bar"><div class="cc-progress-fill" style="width:${pct}%"></div></div>
              <p class="cc-progress-pct">${pct}% (${_fmtCoins(treasury.balance)} / ${goal.cost.toLocaleString('de-DE')} GC)</p>`}
     </div>`;
@@ -564,7 +577,7 @@ function _buildForschungsHeatmap(users) {
         : `<span class="cc-hm-tier" style="color:#FAC775;border-color:#FAC77540">✦</span>`;
       return `<tr class="cc-hm-row">
         <td class="cc-hm-td-item"><div style="display:flex;align-items:center;gap:5px;white-space:nowrap">
-          <span class="cc-hm-icon">${item.icon}</span>
+          <span class="cc-hm-icon">${CCArt.picture(item.id, item.icon)}</span>
           <span class="cc-hm-name">${_esc2(item.name)}</span>
           ${tierBadge}
         </div></td>
@@ -1171,8 +1184,8 @@ function _karteUpdateHUD(state) {
       ? '⏳ Alle Schritte verbraucht — morgen wieder 5 verfügbar!'
       : `Klick auf ein <span style="color:var(--gold)">leuchtendes</span> Feld &nbsp;(${stepsLeft} Schritte übrig)`;
   }
-  if (posEl)   posEl.textContent   = `📍 ${pos.x}, ${pos.y}`;
-  if (statsEl) statsEl.textContent = `🗺️ ${explCount} Felder · 🏆 ${trCount} Schätze`;
+  if (posEl)   posEl.innerHTML   = `${ccIcon("pin")} ${_esc2(String(pos.x))}, ${_esc2(String(pos.y))}`;
+  if (statsEl) statsEl.innerHTML = `${ccIcon("map")} ${explCount} Felder · ${ccIcon("trophy")} ${trCount} Schätze`;
   if (buyBtn)  buyBtn.style.display = !karteExtraStepsBought(state.mapData) ? 'block' : 'none';
 }
 
@@ -1267,7 +1280,7 @@ function _buildKarte(member, el) {
         ? '<div class="cc-karte-upg-status">' + (superseded ? '⬆️ Ersetzt' : '✅ Aktiv') + '</div>'
         : '<button class="cc-karte-upg-buy" data-upg="' + u.key + '" data-cost="' + u.cost + '">' + u.cost + ' 🫘</button>';
       return '<div class="cc-karte-upg-card' + (owned ? (superseded ? ' superseded' : ' owned') : '') + '">'
-        + '<div class="cc-karte-upg-icon">' + u.emoji + '</div>'
+        + '<div class="cc-karte-upg-icon">' + CCArt.picture(u.key, u.emoji) + '</div>'
         + '<div class="cc-karte-upg-name">' + u.name + '</div>'
         + '<div class="cc-karte-upg-desc">' + u.desc + '</div>'
         + actionHtml + '</div>';
@@ -1282,8 +1295,8 @@ function _buildKarte(member, el) {
   el.innerHTML = `
     <div class="cc-karte-wrap">
       <div class="cc-karte-topbar">
-        <span id="karte-pos">📍 ${pos0.x}, ${pos0.y}</span>
-        <span id="karte-stats">🗺️ ${expl0} Felder &nbsp;&middot;&nbsp; 🏆 ${tr0} Schätze</span>
+        <span id="karte-pos">${ccIcon("pin")} ${pos0.x}, ${pos0.y}</span>
+        <span id="karte-stats">${ccIcon("map")} ${expl0} Felder &nbsp;&middot;&nbsp; ${ccIcon("trophy")} ${tr0} Schätze</span>
       </div>
       <canvas id="cc-karte-canvas" class="cc-karte-canvas" width="320" height="280"></canvas>
       <div class="cc-karte-step-row">
@@ -1296,10 +1309,10 @@ function _buildKarte(member, el) {
         <span id="karte-step-num">${stepsUsed0}/${stepsMax0}</span>
       </div>
       <button class="cc-karte-buy-steps" id="cc-karte-buy-steps" style="display:${buyBtnDisplay}">
-        +5 Schritte kaufen &nbsp;&middot;&nbsp; 10 🫘 CC
+        +5 Schritte kaufen &nbsp;&middot;&nbsp; 10 ${ccIcon("bean")} CC
       </button>
       <p class="cc-karte-hint${hintClass}" id="karte-hint">${hintText}</p>
-      <p class="cc-karte-hint" style="opacity:.6;font-size:10px;margin-top:-2px">🏗️ Tipp auf ein erkundetes Feld, um dort zu bauen &nbsp;·&nbsp; ziehen = Karte verschieben</p>
+      <p class="cc-karte-hint" style="opacity:.6;font-size:10px;margin-top:-2px">Tippe zum Bauen auf ein erkundetes Feld. Ziehe, um die Karte zu verschieben.</p>
       <div class="cc-karte-upgrades" id="karte-upgrades">${upgradeHtml}</div>
     </div>
     <div id="cc-karte-popup" class="cc-karte-popup hidden"></div>
@@ -1850,12 +1863,12 @@ function _showKarteBuildMenu(options, cx, cy, member, state, seed) {
     const size = (w > 1 || h > 1) ? ` · ${w}×${h}` : '';
     const ownedNote = ownedType > 0 ? ` · du hast ${ownedType}×` : '';
     return `<div class="cc-build-opt">
-      <span class="cc-build-emoji">${def.emoji}</span>
+      <span class="cc-build-emoji">${CCArt.picture("build-" + def.key, def.emoji)}</span>
       <div class="cc-build-info">
         <strong>${_esc2(def.name)}${size}</strong>
         <span class="cc-build-eff">${_buildingEffectLabel(def)} · fertig in ${def.days} Tag${def.days > 1 ? 'en' : ''}${ownedNote}</span>
       </div>
-      <button class="cc-build-btn" data-build="${def.key}" data-ax="${ax}" data-ay="${ay}" ${afford ? '' : 'disabled'}>${afford ? 'Bauen' : 'zu wenig'} · ${cost} 🫘</button>
+      <button class="cc-build-btn" data-build="${def.key}" data-ax="${ax}" data-ay="${ay}" ${afford ? '' : 'disabled'}>${afford ? 'Bauen' : 'zu wenig'} · ${cost} ${ccIcon("bean")}</button>
     </div>`;
   }).join('');
   popup.innerHTML = `
@@ -1899,9 +1912,9 @@ function _showKarteBuildingInfo(b) {
   _krArmPopup(popup);
   popup.innerHTML = `
     <div class="cc-karte-popup-inner">
-      <div class="cc-karte-popup-hdr">${def.emoji} ${_esc2(def.name)}</div>
+      <div class="cc-karte-popup-hdr">${_esc2(def.name)}</div>
       <div class="cc-karte-popup-body">
-        <span class="cc-karte-popup-emoji">${def.emoji}</span>
+        <span class="cc-karte-popup-emoji">${CCArt.picture("build-" + def.key, def.emoji)}</span>
         <div class="cc-karte-popup-text">
           <strong>${_esc2(def.name)}</strong>
           <em>${_esc2(status)}</em>
@@ -2014,11 +2027,11 @@ function _buildKrieger(member, el) {
 
   el.innerHTML = `
     <div class="krieger-subtabs" id="krieger-subtabs">
-      <button class="krieger-subtab" data-ksub="dungeon">⚔️ Dungeon</button>
-      <button class="krieger-subtab" data-ksub="shop">🛒 Ausrüstung</button>
-      <button class="krieger-subtab" data-ksub="potions">🧪 Tränke</button>
-      <button class="krieger-subtab" data-ksub="talents">🌟 Talente</button>
-      <button class="krieger-subtab" data-ksub="progress">📊 Fortschritt</button>
+      <button class="krieger-subtab" data-ksub="dungeon">${ccIcon("sword")} Dungeon</button>
+      <button class="krieger-subtab" data-ksub="shop">${ccIcon("shield")} Ausrüstung</button>
+      <button class="krieger-subtab" data-ksub="potions">${ccIcon("potion")} Tränke</button>
+      <button class="krieger-subtab" data-ksub="talents">${ccIcon("star")} Talente</button>
+      <button class="krieger-subtab" data-ksub="progress">${ccIcon("bars")} Fortschritt</button>
     </div>
     <div id="krieger-body"></div>
   `;
@@ -2078,16 +2091,16 @@ function _kriegerRenderPotions(member, state, body) {
         + (bulk > 0 ? sellBtn(bulk, `Alle ${bulk} · +${sellUnit * bulk} 🫘`) : '')
       : '';
     return `<div class="krieger-item-card${have > 0 ? ' owned' : ''}">
-      <div style="font-size:20px">${p.icon}</div>
+      <div class="gear-art">${CCArt.picture(p.key, p.icon)}</div>
       <div style="font-size:11px;font-weight:700">${_esc2(p.name)}${have > 0 ? ` <span style="color:#FAC775">×${have}</span>` : ''}</div>
       <div style="font-size:11px;color:var(--muted);margin:3px 0">${_esc2(p.desc)}</div>
-      <div style="margin-top:5px"><button class="cc-build-btn krieger-potion-buy" data-potion="${p.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} 🫘</button></div>
+      <div style="margin-top:5px"><button class="cc-build-btn krieger-potion-buy" data-potion="${p.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} ${ccIcon("bean")}</button></div>
       ${sellHtml}
     </div>`;
   }).join('');
 
   body.innerHTML = `
-    <p style="font-size:12px;color:var(--muted);text-align:center;margin:2px 0 10px">Max. 1 Trank pro Kampf — vor dem „Kämpfen" auswählbar. Auch als seltener Dungeon-Fund.<br>
+    <p style="font-size:12px;color:var(--muted);text-align:center;margin:2px 0 10px">Vor dem Kampf wählbar · Cold Brew und ein Stärkungstrank. Auch als seltener Dungeon-Fund.<br>
       Überschuss lässt sich für ${Math.round((typeof KRIEGER_POTION_SELL_PCT === 'number' ? KRIEGER_POTION_SELL_PCT : 0.5) * 100)} % des Grundpreises verkaufen — der Sammelknopf behält ${KRIEGER_POTION_KEEP} Stück zurück.</p>
     <div class="krieger-shop-grid">${cards}</div>
   `;
@@ -2152,7 +2165,7 @@ function _kriegerRenderPotions(member, state, body) {
 }
 
 // ── Sub-Tab: Talente ─────────────────────────────────────────────────────────
-// Talentpunkte werden aus dem Level abgeleitet (1 je 10 Stufen, nicht gespeichert);
+// Talentpunkte werden aus dem Level abgeleitet (1 je 5 Stufen, nicht gespeichert);
 // Talente werden linear freigeschaltet (kriegerNextTalent = erstes noch nicht besessenes).
 // Die Effekte selbst wirken serverseitig in dungeon_fight — hier nur Vergabe/Anzeige.
 function _kriegerRenderTalents(member, state, body) {
@@ -2170,16 +2183,16 @@ function _kriegerRenderTalents(member, state, body) {
     if (owned) {
       action = `<span class="ciq-state ciq-on">✓ freigeschaltet</span>`;
     } else if (canAssign) {
-      action = `<button class="cc-build-btn krieger-talent-btn" data-talent="${t.key}">Freischalten · 1 🌟</button>`;
+      action = `<button class="cc-build-btn krieger-talent-btn" data-talent="${t.key}">Freischalten · 1 ${ccIcon('star')}</button>`;
     } else if (level < t.level) {
-      action = `<span class="ciq-state ciq-lock">🔒 ab Stufe ${t.level}</span>`;
+      action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${t.level}</span>`;
     } else if (isNext) {
       action = `<span class="ciq-state ciq-lock">Kein Talentpunkt frei</span>`;
     } else {
-      action = `<span class="ciq-state ciq-lock">🔒 vorheriges Talent zuerst</span>`;
+      action = `<span class="ciq-state ciq-lock">${ccIcon('lock')} vorheriges Talent zuerst</span>`;
     }
     return `<div class="krieger-item-card${owned ? ' owned' : ''}${!owned && level < t.level ? ' locked' : ''}">
-      <div style="font-size:20px">${t.icon}</div>
+      <div class="gear-art">${CCArt.picture(t.key, t.icon)}</div>
       <div style="font-size:11px;font-weight:700">${_esc2(t.name)}</div>
       <div class="krieger-item-stats">Stufe ${t.level}</div>
       <div style="font-size:11px;color:var(--muted);margin:3px 0">${_esc2(t.desc)}</div>
@@ -2189,8 +2202,8 @@ function _kriegerRenderTalents(member, state, body) {
 
   body.innerHTML = `
     <div style="text-align:center;margin-bottom:12px">
-      <div style="font-size:12px;color:var(--muted)">1 Talentpunkt je 10 Krieger-Stufen</div>
-      <div style="font-size:15px;font-weight:700;color:#FAC775">🌟 Verfügbare Talentpunkte: ${points}</div>
+      <div style="font-size:12px;color:var(--muted)">1 Talentpunkt je 5 Krieger-Stufen</div>
+      <div style="font-size:15px;font-weight:700;color:#FAC775">${ccIcon('star')} Verfügbare Talentpunkte: ${points}</div>
     </div>
     <div class="krieger-shop-grid">${cards}</div>
   `;
@@ -2246,8 +2259,8 @@ function _kriegerUpdateHud(state) {
   if (hud) {
     const pos = kriegerPos(state.dd);
     hud.innerHTML = `
-      <span>📍 ${pos.x}, ${pos.y} &nbsp;·&nbsp; Stufe ${prog.level}</span>
-      <span>👣 ${kriegerStepsUsed(state.dd)}/${kriegerStepsAllowed(prog.level, state.dd)}</span>`;
+      <span>${ccIcon("pin")} ${pos.x}, ${pos.y} &nbsp;·&nbsp; Stufe ${prog.level}</span>
+      <span>${CCArt.picture("feet")} ${kriegerStepsUsed(state.dd)}/${kriegerStepsAllowed(prog.level, state.dd)}</span>`;
   }
   const bar = document.querySelector('.krieger-xp-bar');
   if (bar) bar.style.width = prog.pct + '%';
@@ -2264,18 +2277,20 @@ function _kriegerRenderDungeon(member, state, seed, COLS, ROWS, MARGIN, body) {
     ? kriegerExtraStepCost(prog.level) : KRIEGER_EXTRA_STEP_COST;
   body.innerHTML = `
     <div class="krieger-hud">
-      <span>📍 ${kriegerPos(state.dd).x}, ${kriegerPos(state.dd).y} &nbsp;·&nbsp; Stufe ${prog.level}</span>
-      <span>👣 ${kriegerStepsUsed(state.dd)}/${kriegerStepsAllowed(prog.level, state.dd)}</span>
+      <span>${ccIcon("pin")} ${kriegerPos(state.dd).x}, ${kriegerPos(state.dd).y} &nbsp;·&nbsp; Stufe ${prog.level}</span>
+      <span>${CCArt.picture("feet")} ${kriegerStepsUsed(state.dd)}/${kriegerStepsAllowed(prog.level, state.dd)}</span>
     </div>
     <div class="krieger-xp-wrap"><div class="krieger-xp-bar" style="width:${prog.pct}%"></div></div>
-    <canvas id="krieger-canvas" class="cc-karte-canvas" width="320" height="280" style="margin-top:8px"></canvas>
+    <canvas aria-label="Dungeon – Gold für erkundete Felder, Türkis für mögliche Schritte" id="krieger-canvas" class="cc-karte-canvas" width="640" height="560" data-scale="2" style="margin-top:8px"></canvas>
+    <div class="dungeon-legend"><span>Erkundet</span><span>Erreichbar</span><span>Fels</span></div>
+    <div class="kr-legend"><span>∩ Tor offen</span><span>${ccIcon('check')} Erobert / Siegel erhalten</span></div>
     <button class="cc-karte-buy-steps" id="krieger-buy-steps" style="display:${exLeft > 0 ? '' : 'none'}">
-      +${KRIEGER_EXTRA_STEPS} Schritte kaufen &nbsp;&middot;&nbsp; ${_exStepCost} 🫘 CC &nbsp;<span style="opacity:.65">(noch ${exLeft}×)</span>
+      +${KRIEGER_EXTRA_STEPS} Schritte kaufen &nbsp;&middot;&nbsp; ${_exStepCost} ${ccIcon("bean")} CC &nbsp;<span style="opacity:.65">(noch ${exLeft}×)</span>
     </button>
     <button class="cc-karte-buy-steps" id="krieger-buy-heal" style="display:${_hpNow0 < _hpMax0 ? '' : 'none'}">
-      🛌 Volle Erholung (❤️ ${_hpNow0}/${_hpMax0}) &nbsp;&middot;&nbsp; ${KRIEGER_FULL_HEAL_COST} 🫘 CC
+      ${ccIcon("heart")} Volle Erholung (${_hpNow0}/${_hpMax0}) &nbsp;&middot;&nbsp; ${KRIEGER_FULL_HEAL_COST} ${ccIcon("bean")} CC
     </button>
-    <p class="cc-karte-hint" style="opacity:.6;font-size:10px;margin-top:4px">⚔️ Tipp auf ein Gegner-/Boss-Feld zum Kämpfen &nbsp;·&nbsp; ziehen = Karte verschieben</p>
+    <p class="cc-karte-hint" style="opacity:.6;font-size:10px;margin-top:4px">Tippe zum Kämpfen auf ein Gegnerfeld. Ziehe, um die Karte zu verschieben.</p>
     <div id="krieger-popup" class="cc-karte-popup hidden"></div>
   `;
   const canvas = document.getElementById('krieger-canvas');
@@ -2335,8 +2350,8 @@ function _kriegerRenderDungeon(member, state, seed, COLS, ROWS, MARGIN, body) {
 
   function _tileFromEvent(e) {
     const rect   = canvas.getBoundingClientRect();
-    const scaleX = canvas.width  / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = canvas.width / canvas.dataset.scale / rect.width;
+    const scaleY = canvas.height / canvas.dataset.scale / rect.height;
     const cx = (e.clientX - rect.left) * scaleX;
     const cy = (e.clientY - rect.top)  * scaleY;
     return { tx: state.vpX + Math.floor(cx / KRIEGER_TILE), ty: state.vpY + Math.floor(cy / KRIEGER_TILE) };
@@ -2353,7 +2368,7 @@ function _kriegerRenderDungeon(member, state, seed, COLS, ROWS, MARGIN, body) {
     if (!_moved && Math.abs(dxPx) < _DRAG_THRESH && Math.abs(dyPx) < _DRAG_THRESH) return;
     _moved = true;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+    const scaleX = canvas.width / canvas.dataset.scale / rect.width, scaleY = canvas.height / canvas.dataset.scale / rect.height;
     const dxT = Math.round(dxPx * scaleX / KRIEGER_TILE);
     const dyT = Math.round(dyPx * scaleY / KRIEGER_TILE);
     const nvX = Math.max(0, Math.min(KRIEGER_WORLD - COLS, _startVpX - dxT));
@@ -2618,7 +2633,7 @@ function _kriegerOwnStats(dd) {
   return { atk, def, crit, hp: Math.round((80 + level * 4) * tb.hpMult), setCulture };
 }
 
-function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, key) {
+function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, key, target = null) {
   const enemyDef = kriegerEnemyDef(tier);
   if (!enemyDef) return;
   // Deterministisch aus den Feld-Koordinaten (2026-07-13b): gleiches Feld → immer
@@ -2671,29 +2686,29 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
   popup.innerHTML = `
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:360px;width:100%">
-        <div class="cc-karte-popup-hdr">${tier === 'boss' ? '🐉 BOSSKAMPF' : '⚔️ Gegner entdeckt'}</div>
+        <div class="cc-karte-popup-hdr">${ccIcon("sword")} ${tier === 'boss' ? 'Bosskampf' : 'Gegner entdeckt'}</div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="text-align:center;font-size:2em">${_esc2(flavorEmoji)}</div>
-          <div style="text-align:center;font-weight:700">${_esc2(flavorName)} (${_esc2(enemyDef.name)})<span style="font-weight:400;opacity:.7;font-size:.85em">${eLevel > 0 ? ' · Stufe ' + eLevel : ''}${fLabel}</span></div>
+          ${_krFightArt(tier, flavorIdx, _esc2(flavorEmoji), target)}
+          <div class="fight-name"><strong>${_esc2(flavorName)}</strong> ${flavorName === enemyDef.name ? '' : _esc2(enemyDef.name)}<span style="font-weight:400;opacity:.7;font-size:.85em">${eLevel > 0 ? ' · Stufe ' + eLevel : ''}${fLabel}</span></div>
           <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.85">
-            <span>Gegner: ❤️${eHp} ⚔️${eAtk} 🛡️${eDef}</span>
-            <span>Du: ⚔️${own.atk} 🛡️${own.def} 🎯${own.crit}%</span>
+            <span>Gegner · ${eHp} HP · ${ccIcon("sword")} ${eAtk} ${ccIcon("shield")} ${eDef}</span>
+            <span>Du · ${ccIcon("sword")} ${own.atk} ${ccIcon("shield")} ${own.def} ${ccIcon("aim")} ${own.crit}%</span>
           </div>
           <div class="krieger-hp-bar-wrap" style="height:7px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.1)"><div class="krieger-hp-bar player" style="width:${hpPct}%;height:100%;background:${hpNow <= hpMax * 0.34 ? '#e07a5f' : '#6bbf59'}"></div></div>
-          <div style="text-align:center;font-size:11px;opacity:.85">❤️ ${hpNow}/${hpMax} HP${canFight && hpNow <= hpMax * 0.34 ? ' — wenig! Heilung per Cold Brew oder morgen.' : ''}</div>
-          ${ability ? `<div style="font-size:11px;color:#e59b6b;text-align:center">${_esc2(ability.icon)} Fähigkeit: ${_esc2(ability.name)} — ${_esc2(ability.desc)}</div>` : ''}
-          ${setBonus ? `<div style="font-size:11px;color:#FAC775;text-align:center">✨ Set-Bonus aktiv: ${_esc2(setBonus.name)} — ${_esc2(setBonus.desc)}</div>` : ''}
+          <div style="text-align:center;font-size:11px;opacity:.85">${ccIcon("heart")} ${hpNow}/${hpMax} HP${canFight && hpNow <= hpMax * 0.34 ? ' — wenig! Heilung per Cold Brew oder morgen.' : ''}</div>
+          ${ability ? `<div style="font-size:11px;color:#e59b6b;text-align:center">${ccIcon("bolt")} ${_esc2(ability.name)} — ${_esc2(ability.desc)}</div>` : ''}
+          ${setBonus ? `<div style="font-size:11px;color:#FAC775;text-align:center">${ccIcon('star')} Set-Bonus aktiv · ${_esc2(setBonus.name)} — ${_esc2(setBonus.desc)}</div>` : ''}
           ${ownedPotions.length ? `
-          <div style="font-size:11px;opacity:.7;text-align:center;margin-top:2px">🧪 Tränke (optional): 🧊 Cold Brew + 1 Buff gleichzeitig möglich</div>
+          <div style="font-size:11px;opacity:.7;text-align:center;margin-top:2px">Optional · Cold Brew und ein Stärkungstrank</div>
           <div id="krieger-potion-picker" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">
-            ${ownedPotions.map(p => `<button class="cc-build-btn krieger-potion-pick" data-potion="${p.key}" style="flex:0 0 auto;font-size:11px;padding:4px 8px;opacity:.7">${p.icon} ${_esc2(p.name)} ×${p.have}</button>`).join('')}
+            ${ownedPotions.map(p => `<button class="cc-build-btn krieger-potion-pick" data-potion="${p.key}" style="flex:0 0 auto;font-size:11px;padding:4px 8px;opacity:.7">${CCArt.picture(p.key, p.icon)} ${_esc2(p.name)} ×${p.have}</button>`).join('')}
           </div>` : ''}
           ${tier !== 'boss' ? '<div style="font-size:11px;opacity:.6;text-align:center">Niederlage = kein CC-Verlust, aber HP sinken (heilen morgen/per Trank).</div>' : ''}
         </div>
         <div style="display:flex;gap:8px;margin-top:10px" id="krieger-fight-actions">
           ${canFight
-            ? `<button class="cc-build-btn" id="krieger-fight-go" style="flex:1">⚔️ Kämpfen</button>`
-            : `<div style="flex:1;text-align:center;font-size:12px;color:#e88;align-self:center">😵 Keine Kraft mehr — Cold Brew oder morgen wieder.</div>`}
+            ? `<button class="cc-build-btn" id="krieger-fight-go" style="flex:1">${ccIcon('sword')} Kämpfen</button>`
+            : `<div style="flex:1;text-align:center;font-size:12px;color:#e88;align-self:center">${ccIcon("heart")} Keine Kraft mehr — Cold Brew oder morgen wieder.</div>`}
           <button class="cc-karte-popup-close" id="krieger-fight-cancel" style="flex:1">${canFight ? 'Abbrechen' : 'Schließen'}</button>
         </div>
       </div>
@@ -2712,7 +2727,7 @@ function _showKriegerFightPrompt(member, state, tier, seed, COLS, ROWS, MARGIN, 
     };
   });
   const goBtn = document.getElementById('krieger-fight-go');
-  if (goBtn) goBtn.onclick = () => _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, selectedBuff, selectedHeal, eLevel);
+  if (goBtn) goBtn.onclick = () => _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, selectedBuff, selectedHeal, eLevel, target);
 }
 
 // ── Dungeon-Session-Chat (2026-07-16) ────────────────────────────────────────
@@ -2846,7 +2861,7 @@ function _showKriegerToolPrompt(tx, ty, member, state, seed, COLS, ROWS, MARGIN)
     const n = kriegerBlastTiles(state.dd, tx, ty, t, seed).length;
     const cnt = kriegerToolCount(state.dd, t.key);
     return `<button class="cc-build-btn krieger-tool-use" data-tool="${t.key}" style="width:100%;margin-bottom:6px">
-      ${t.icon} ${_esc2(t.name)} (×${cnt}) &nbsp;·&nbsp; legt ${n} Feld${n === 1 ? '' : 'er'} frei
+      ${CCArt.picture(t.key, t.icon)} ${_esc2(t.name)} (×${cnt}) &nbsp;·&nbsp; legt ${n} Feld${n === 1 ? '' : 'er'} frei
     </button>`;
   }).join('');
 
@@ -2887,14 +2902,19 @@ function _showKriegerToolPrompt(tx, ty, member, state, seed, COLS, ROWS, MARGIN)
 }
 
 // ══ 🔱 Spezialisten & 🏰 Burgen — UI (2026-07-21) ═════════════════════════════
-// Kontext des laufenden Sonderkampfs. _runKriegerFight bekommt bereits 12 Parameter —
-// statt weitere anzuhängen, hinterlegt der Aufrufer hier, WORUM es geht; die Sieg-
-// Buchhaltung unten liest es aus und räumt es danach wieder ab.
-let _krSpecialCtx = null;
+// Das Ziel gehört zum Dialog. Nach Abbruch darf kein anderer Kampf dieses Ziel erben.
+function _krFightArt(tier, flavor, fallback, target) {
+  const place = target?.citKey || target?.castleKey;
+  const site = place && [...KRIEGER_CASTLES, ...KRIEGER_CITADELS].find(c => c.key === place);
+  const wall = target?.kind === 'cit_wall';
+  const face = wall ? CCArt.picture(place) : CCArt.portrait(tier, flavor, fallback);
+  const label = site ? `<div class="kr-location">${wall ? '' : CCArt.picture(place)}${_esc2(site.name)}</div>` : '';
+  return `${label}<div class="fight-portrait">${face}</div>`;
+}
 
 // Gate-Absage als Popup (nie als verlorener Kampf — der Spieler soll immer genau sehen,
 // was ihm fehlt, bevor irgendetwas passiert).
-function _krShowGateBlock(title, reason) {
+function _krShowGateBlock(title, reason, artKey) {
   const popup = document.getElementById('krieger-popup');
   if (!popup) { showToast(reason, 'info'); return; }
   popup.classList.remove('hidden');
@@ -2903,8 +2923,9 @@ function _krShowGateBlock(title, reason) {
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:340px;width:100%">
         <div class="cc-karte-popup-hdr">${_esc2(title)}</div>
+        ${artKey ? `<div class="fight-portrait">${CCArt.picture(artKey)}</div>` : ''}
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="font-size:13px;line-height:1.5;white-space:pre-line">${_esc2(reason)}</div>
+          <div style="font-size:13px;line-height:1.5;white-space:pre-line">${_esc2(reason).replaceAll('🔒', ccIcon('lock')).replaceAll('🔱', ccIcon('medal')).replaceAll('🧱', ccIcon('shield')).replaceAll('👑', ccIcon('crown'))}</div>
           <button class="cc-build-btn" id="kr-gate-close">Verstanden</button>
         </div>
       </div>
@@ -2916,13 +2937,13 @@ function _krShowGateBlock(title, reason) {
 function _showKriegerSpecialist(member, state, site, seed, COLS, ROWS, MARGIN) {
   const sp = site.def;
   if (kriegerHasSeal(state.dd, sp.gateCulture)) {
-    _krShowGateBlock(`🔱 ${sp.name}`, `Diesen Gegner hast du bereits besiegt — sein ${KRIEGER_CULTURE_NAMES[sp.gateCulture]}-Siegel liegt in deiner Tasche.`);
+    _krShowGateBlock(sp.name, `Diesen Gegner hast du bereits besiegt — sein ${KRIEGER_CULTURE_NAMES[sp.gateCulture]}-Siegel liegt in deiner Tasche.`, sp.tier);
     return;
   }
   const gate = kriegerSpecialistGate(state.dd, sp);
-  if (!gate.ok) { _krShowGateBlock(`${sp.icon} ${sp.name}`, gate.reason); return; }
-  _krSpecialCtx = { kind: 'specialist', culture: sp.gateCulture, name: sp.name, icon: sp.icon };
-  _showKriegerFightPrompt(member, state, sp.tier, seed, COLS, ROWS, MARGIN, site.key);
+  if (!gate.ok) { _krShowGateBlock(sp.name, gate.reason, sp.tier); return; }
+  const target = { kind: 'specialist', culture: sp.gateCulture, name: sp.name, icon: sp.icon };
+  _showKriegerFightPrompt(member, state, sp.tier, seed, COLS, ROWS, MARGIN, site.key, target);
 }
 
 // ── 🔥 Zitadelle des Aschegürtels (2026-07-30) ────────────────────────────────
@@ -2946,29 +2967,29 @@ function _showKriegerCitadel(member, state, site, seed, COLS, ROWS, MARGIN) {
 
   // Schon erobert — respawnt nie (wie die Burgen).
   if (st.lord) {
-    _krShowGateBlock(`${cit.icon} ${cit.name}`,
-      `🚩 Erobert. Der Aschegürtel erinnert sich an dich.\n\n${nr} · `
-      + `${kriegerCitadelsTaken(state.dd)}/${KRIEGER_CITADELS.length} Zitadellen gefallen.`);
+    _krShowGateBlock(cit.name,
+      `Erobert. Der Aschegürtel erinnert sich an dich.\n\n${nr} · `
+      + `${kriegerCitadelsTaken(state.dd)}/${KRIEGER_CITADELS.length} Zitadellen gefallen.`, cit.key);
     return;
   }
 
   // Phase 1: die Bastion steht noch.
   if (!st.wall) {
     const gate = kriegerCitadelGate(state.dd, cit);
-    if (!gate.ok) { _krShowGateBlock(`${cit.icon} ${cit.name}`, gate.reason + `\n\n${nr}`); return; }
+    if (!gate.ok) { _krShowGateBlock(cit.name, gate.reason + `\n\n${nr}`, cit.key); return; }
     const wd = KRIEGER_CITADEL_STATS[g.wall] || {};
-    _krSpecialCtx = { kind: 'cit_wall', citKey: cit.key, name: cit.name, icon: cit.icon,
+    const target = { kind: 'cit_wall', citKey: cit.key, name: cit.name, icon: cit.icon,
                       siteIdx: idx };
-    _showKriegerFightPrompt(member, state, g.wall, seed, COLS, ROWS, MARGIN, site.key);
+    _showKriegerFightPrompt(member, state, g.wall, seed, COLS, ROWS, MARGIN, site.key, target);
     return;
   }
 
   // Phase 2: die Mauer ist gefallen, der Herr wartet.
   const lg = kriegerCitadelLordGate(state.dd, cit);
-  if (!lg.ok) { _krShowGateBlock(`${cit.icon} ${cit.name}`, lg.reason + `\n\n${nr}`); return; }
-  _krSpecialCtx = { kind: 'cit_lord', citKey: cit.key, name: cit.name, icon: cit.icon,
+  if (!lg.ok) { _krShowGateBlock(cit.name, lg.reason + `\n\n${nr}`, cit.key); return; }
+  const target = { kind: 'cit_lord', citKey: cit.key, name: cit.name, icon: cit.icon,
                     siteIdx: idx };
-  _showKriegerFightPrompt(member, state, g.lord, seed, COLS, ROWS, MARGIN, site.key);
+  _showKriegerFightPrompt(member, state, g.lord, seed, COLS, ROWS, MARGIN, site.key, target);
 }
 
 // ── Hex-Burghof ──────────────────────────────────────────────────────────────
@@ -2992,10 +3013,11 @@ function _krRenderBurghof(canvas, state, site, seed) {
   const W = canvas.width, H = canvas.height;
   const cx = W / 2, cy = H / 2;
   ctx.clearRect(0, 0, W, H);
-  // Hintergrund: Burghof-Pflaster
-  ctx.fillStyle = '#2b241c';
+  // Linke Hälfte des Kartenatlas. Der goldene Rand bleibt auch im Burghof sichtbar.
+  const art = CCScene.load(canvas, ['guards','sites','atlas'], () => _krRenderBurghof(canvas, state, site, seed));
+  ctx.fillStyle = '#174342';
   ctx.fillRect(0, 0, W, H);
-
+  if (art.atlas) ctx.drawImage(art.atlas, 0, 0, art.atlas.naturalWidth/2 - 1, art.atlas.naturalHeight, 0, 0, W, H);
   const st = kriegerCastleState(state.dd, site.def.key);
   const layout = kriegerGarrisonLayout(site.idx, seed);
   const byKey = new Map(layout.map(g => [g.key, g]));
@@ -3009,28 +3031,29 @@ function _krRenderBurghof(canvas, state, site, seed) {
     const down = !!st.hex[key];
 
     _krHexPath(ctx, x, y, KR_HEX_SIZE - 2);
-    if (isCenter)      ctx.fillStyle = cleared ? '#5a3f16' : '#372e24';
-    else if (g && !down) ctx.fillStyle = '#4a3526';
-    else                 ctx.fillStyle = '#332c24';
+    if (isCenter)      ctx.fillStyle = cleared ? '#84522e' : '#4a3926';
+    else if (g && !down) ctx.fillStyle = '#704832';
+    else                 ctx.fillStyle = '#57948d35';
     ctx.fill();
-    ctx.strokeStyle = isCenter && cleared ? '#FAC775' : 'rgba(255,244,214,.22)';
+    ctx.strokeStyle = isCenter && cleared ? '#ffda82' : g && !down ? '#e5b369' : '#e1c38365';
     ctx.lineWidth = isCenter && cleared ? 2 : 1;
     ctx.stroke();
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (isCenter) {
-      // Burgherr: erst sichtbar/angreifbar, wenn die Garnison gefallen ist
-      ctx.globalAlpha = cleared ? 1 : 0.35;
-      ctx.font = '24px sans-serif';
-      ctx.fillText(st.lord ? '🚩' : (cleared ? '👑' : '🔒'), x, y);
-      ctx.globalAlpha = 1;
-    } else if (g) {
-      ctx.globalAlpha = down ? 0.22 : 1;
-      ctx.font = '22px sans-serif';
-      ctx.fillText(down ? '💀' : g.def.icon, x, y);
-      ctx.globalAlpha = 1;
+    if (!isCenter && !g) continue;
+    const locked = isCenter && !cleared;
+    const won = isCenter ? st.lord : down;
+    const sprite = isCenter ? (locked || won ? site.def.key : 'burg_herr') : g.def.tier;
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha = won ? .38 : locked ? .92 : 1;
+    if (!CCArt.drawSprite(ctx, art, sprite, x, y, 64)) {
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillStyle = '#ffe4aa';
+      ctx.fillText(isCenter ? 'Hof' : g.def.name.slice(0, 2), x, y+5);
     }
+    ctx.restore();
+    if (won) CCArt.badge(ctx, x, y, 26, 'taken');
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -3056,14 +3079,14 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
   if (!popup) return;
   const castle = site.def;
   const st = kriegerCastleState(state.dd, castle.key);
-  const cname = KRIEGER_CULTURE_NAMES[castle.culture] || '';
+  const cname = (KRIEGER_CULTURE_NAMES[castle.culture] || '').replace(/^\S+\s+/, '');
 
   // Phase 1 — Mauer steht noch: Gate prüfen, sonst Sturm anbieten.
   if (!st.wall) {
     const gate = kriegerCastleGate(state.dd, castle);
-    if (!gate.ok) { _krShowGateBlock(`${castle.icon} ${castle.name}`, gate.reason); return; }
-    _krSpecialCtx = { kind: 'wall', castleKey: castle.key, castleIdx: site.idx, name: castle.name };
-    _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_WALL.tier, seed, COLS, ROWS, MARGIN, site.key);
+    if (!gate.ok) { _krShowGateBlock(castle.name, gate.reason, castle.key); return; }
+    const target = { kind: 'wall', castleKey: castle.key, castleIdx: site.idx, name: castle.name };
+    _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_WALL.tier, seed, COLS, ROWS, MARGIN, site.key, target);
     return;
   }
 
@@ -3076,16 +3099,16 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
   popup.innerHTML = `
     <div class="krieger-fight-overlay">
       <div class="cc-karte-popup-inner" style="max-width:380px;width:100%">
-        <div class="cc-karte-popup-hdr">${castle.icon} ${_esc2(castle.name)}${cname ? ' · ' + _esc2(cname) : ''}</div>
+        <div class="kr-location">${CCArt.picture(castle.key)} ${_esc2(castle.name)}${cname ? ' · ' + _esc2(cname) : ''}</div>
         <div class="cc-karte-popup-body" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="font-size:12px;opacity:.85;text-align:center">
-            ${taken ? '🚩 Erobert — diese Burg gehört dir.'
+            ${taken ? ccIcon('check') + ' Erobert · Diese Burg gehört dir.'
                     : (remaining > 0
-                        ? `⬡ Burghof: noch <b>${remaining}</b> von ${layout.length} Verteidigern`
-                        : '👑 Die Garnison ist gefallen — der Burgherr erwartet dich in der Mitte.')}
+                        ? `Burghof · noch <b>${remaining}</b> von ${layout.length} Verteidigern`
+                        : ccIcon('crown') + ' Der Burgherr erwartet dich in der Mitte.')}
           </div>
           <canvas id="kr-burghof" width="330" height="290" style="width:100%;border-radius:8px"></canvas>
-          <div style="font-size:11px;opacity:.65;text-align:center">Tipp auf eine Wabe zum Kämpfen</div>
+          <div style="font-size:11px;opacity:.65;text-align:center">${taken ? 'Alle Waben gesichert' : remaining ? 'Tippe auf ein Porträt. Haken markieren geräumte Waben.' : 'Tippe auf den Burgherrn.'}</div>
           <button class="cc-build-btn" id="kr-burg-close">Schließen</button>
         </div>
       </div>
@@ -3105,33 +3128,36 @@ function _showKriegerCastle(member, state, site, seed, COLS, ROWS, MARGIN) {
           showToast('🔒 Erst die Garnison — der Burgherr zeigt sich nicht vorher.', 'info'); return;
         }
         const lg = kriegerLordGate(state.dd, castle);
-        if (!lg.ok) { _krShowGateBlock(`👑 Burgherr der ${castle.name}`, lg.reason); return; }
-        _krSpecialCtx = { kind: 'lord', castleKey: castle.key, castleIdx: site.idx, name: castle.name, siteKey: site.key };
-        _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_LORD.tier, seed, COLS, ROWS, MARGIN, site.key);
+        if (!lg.ok) { _krShowGateBlock(`Burgherr der ${castle.name}`, lg.reason, 'burg_herr'); return; }
+        const target = { kind: 'lord', castleKey: castle.key, castleIdx: site.idx, name: castle.name, siteKey: site.key };
+        _showKriegerFightPrompt(member, state, KRIEGER_CASTLE_LORD.tier, seed, COLS, ROWS, MARGIN, site.key, target);
         return;
       }
       const g = kriegerGarrisonLayout(site.idx, seed).find(x => x.key === key);
       if (!g) return;                                  // leere Wabe
       if (cst.hex[key]) { showToast('💀 Diese Wabe ist bereits geräumt.', 'info'); return; }
-      _krSpecialCtx = { kind: 'garrison', castleKey: castle.key, castleIdx: site.idx, hexKey: key, name: g.def.name, siteKey: site.key };
-      _showKriegerFightPrompt(member, state, g.def.tier, seed, COLS, ROWS, MARGIN, site.key);
+      const target = { kind: 'garrison', castleKey: castle.key, castleIdx: site.idx, hexKey: key, name: g.def.name, siteKey: site.key };
+      _showKriegerFightPrompt(member, state, g.def.tier, seed, COLS, ROWS, MARGIN, site.key, target);
     });
   }
   document.getElementById('kr-burg-close')?.addEventListener('click', () => popup.classList.add('hidden'));
 }
 
-async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, potionKey, potionKey2, eLevel) {
+async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, key, flavorIdx, potionKey, potionKey2, eLevel, _sc) {
   const popup = document.getElementById('krieger-popup');
   const btn = document.getElementById('krieger-fight-go');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Kämpft …'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = ccIcon('clock') + ' Kämpft …'; }
 
   // Goldene-Bohne-Fortschritt VOR dem Kampf festhalten (für Kapitel-Freischaltungs-Erkennung)
   const _prevGolden = (typeof kriegerGoldenBeanProgress === 'function') ? kriegerGoldenBeanProgress(state.dd) : { done: 0, complete: false };
   const _preLevel = state.dd?.level || 1;  // Level vor dem Kampf (für die Session-Zusammenfassung)
 
+  const retry = () => {
+    if (btn) { btn.disabled = false; btn.innerHTML = ccIcon('sword') + ' Erneut kämpfen'; }
+  };
   let result;
   try { result = await kriegerFight(member.id, tier, flavorIdx, potionKey || null, potionKey2 || null, eLevel == null ? 0 : eLevel); }
-  catch (e) { showToast(e.message || 'Kampf fehlgeschlagen', 'error'); if (btn) btn.disabled = false; return; }
+  catch (e) { showToast(e.message || 'Kampf fehlgeschlagen', 'error'); retry(); return; }
   if (result?.error) {
     const msg = {
       boss_on_cooldown: 'Der Drache braucht noch Ruhe — erst in einer Woche wieder.',
@@ -3142,7 +3168,7 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
       buff_stack:       'Nur Cold Brew + 1 Buff möglich — nicht zwei Buffs.',
     }[result.error] || 'Kampf fehlgeschlagen.';
     showToast(msg, 'info');
-    if (btn) btn.disabled = false;
+    retry();
     return;
   }
 
@@ -3150,7 +3176,9 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   const inner = popup.querySelector('.cc-karte-popup-inner');
   if (!inner) return;
   inner.innerHTML = `
-    <div class="cc-karte-popup-hdr">${tier === 'boss' ? '🐉 BOSSKAMPF' : '⚔️ Kampf'}</div>
+    <div class="cc-karte-popup-hdr">${ccIcon("sword")} ${tier === 'boss' ? 'Bosskampf' : 'Kampf'}</div>
+    ${_krFightArt(tier, flavorIdx, '', _sc)}
+    <div class="fight-name">${_esc2(enemyDef.name)}</div>
     <div class="krieger-hp-bar-wrap"><div class="krieger-hp-bar enemy" id="krieger-ehp" style="width:100%"></div></div>
     <div class="krieger-hp-bar-wrap"><div class="krieger-hp-bar player" id="krieger-php" style="width:100%"></div></div>
     <div id="krieger-log" style="max-height:160px;overflow-y:auto;margin-top:8px"></div>
@@ -3171,12 +3199,12 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
 
   // Log-Zeilen für Spieler-Fähigkeiten/Kultur-Effekte (side:'ability', who:'player')
   const PLAYER_SKILL_LABELS = {
-    ristretto:          { icon: '⚡', name: 'Ristretto-Vorschlag' },
-    ristretto_doppio:   { icon: '⚡', name: 'Ristretto Doppio (Trank)' },
-    doppelter_espresso: { icon: '☕', name: 'Doppelter Espresso' },
-    kaffeepause:        { icon: '☕', name: 'Kaffeepause' },
-    steppensalve:       { icon: '🏹', name: 'Eröffnungssalve' },
-    wuestenraub:        { icon: '🩸', name: 'Krit-Lebensraub' },
+    ristretto:          { name: 'Ristretto-Vorschlag' },
+    ristretto_doppio:   { name: 'Ristretto Doppio (Trank)' },
+    doppelter_espresso: { name: 'Doppelter Espresso' },
+    kaffeepause:        { name: 'Kaffeepause' },
+    steppensalve:       { name: 'Eröffnungssalve' },
+    wuestenraub:        { name: 'Krit-Lebensraub' },
   };
   const log = result.log || [];
   for (const entry of log) {
@@ -3188,7 +3216,8 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
       const line = document.createElement('div');
       line.className = 'krieger-log-line ability';
       line.style.cssText = 'font-size:11px;font-style:italic;' + (entry.who === 'enemy' ? 'color:#e59b6b' : 'color:#FAC775');
-      line.textContent = meta ? `${meta.icon} ${entry.who === 'enemy' ? 'Gegner' : 'Du'}: ${meta.name}!` : '✨ Fähigkeit ausgelöst';
+      line.innerHTML = ccIcon('bolt');
+      line.append(meta ? ` ${entry.who === 'enemy' ? 'Gegner' : 'Du'}: ${meta.name}!` : ' Fähigkeit ausgelöst');
       logEl.appendChild(line);
       logEl.scrollTop = logEl.scrollHeight;
       continue;
@@ -3196,9 +3225,8 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
     await new Promise(r => setTimeout(r, 400));
     const line = document.createElement('div');
     line.className = `krieger-log-line ${entry.side}`;
-    line.textContent = entry.side === 'player'
-      ? `Du triffst für ${entry.dmg} ⚔️`
-      : `Der Gegner kontert für ${entry.dmg} 🛡️`;
+    line.innerHTML = ccIcon(entry.side === 'player' ? 'sword' : 'shield');
+    line.append(entry.side === 'player' ? ` Du triffst für ${entry.dmg}` : ` Der Gegner kontert für ${entry.dmg}`);
     logEl.appendChild(line);
     logEl.scrollTop = logEl.scrollHeight;
     if (entry.side === 'player' && ehpBar) ehpBar.style.width = Math.max(0, entry.hp_left / enemyHpMax * 100) + '%';
@@ -3206,19 +3234,20 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   }
 
   const resultEl = document.getElementById('krieger-result');
-  const levelUpHtml = result.leveled_up ? `<div class="krieger-levelup">🎉 Stufenaufstieg auf ${result.new_level}!</div>` : '';
-  const setHtml = result.set_bonus ? `<div style="font-size:11px;color:#FAC775">✨ ${_esc2(KRIEGER_SET_BONUSES[result.set_bonus]?.name || result.set_bonus)}-Bonus angewendet</div>` : '';
+  const levelUpHtml = result.leveled_up ? `<div class="krieger-levelup">${ccIcon("star")} Stufenaufstieg auf ${result.new_level}!</div>` : '';
+  const setHtml = result.set_bonus ? `<div style="font-size:11px;color:#FAC775">${ccIcon("star")} ${_esc2(KRIEGER_SET_BONUSES[result.set_bonus]?.name || result.set_bonus)}-Bonus angewendet</div>` : '';
   const potHtml = result.potion_used && typeof kriegerPotionByKey === 'function' && kriegerPotionByKey(result.potion_used)
-    ? `<div style="font-size:11px;color:#9fd">${kriegerPotionByKey(result.potion_used).icon} ${_esc2(kriegerPotionByKey(result.potion_used).name)} eingesetzt</div>` : '';
+    ? `<div style="font-size:11px;color:#9fd">${CCArt.picture(result.potion_used)} ${_esc2(kriegerPotionByKey(result.potion_used).name)} eingesetzt</div>` : '';
   const savedHtml = (result.potions_saved > 0)
-    ? `<div style="font-size:11px;color:#9fd">🫖 Zweite Kanne: ${result.potions_saved} Trank${result.potions_saved > 1 ? 'e' : ''} nicht verbraucht!</div>` : '';
+    ? `<div style="font-size:11px;color:#9fd">${ccIcon("cup")} Zweite Kanne: ${result.potions_saved} Trank${result.potions_saved > 1 ? 'e' : ''} nicht verbraucht!</div>` : '';
   const nachHtml = result.nachschlag
-    ? `<div style="font-size:11px;color:#FAC775">🔁 Nachschlag! Doppelte Beute (CC + EP)</div>` : '';
+    ? `<div style="font-size:11px;color:#FAC775">${ccIcon("bolt")} Nachschlag! Doppelte Beute (CC + EP)</div>` : '';
   const hpHtml = (result.hp != null && result.hp_max != null)
-    ? `<div style="font-size:12px;opacity:.85;margin-top:2px">❤️ ${result.hp}/${result.hp_max} HP übrig${result.hp <= 0 ? ' — bis morgen erschöpft (oder Cold Brew)' : ''}</div>` : '';
+    ? `<div style="font-size:12px;opacity:.85;margin-top:2px">${ccIcon("heart")} ${result.hp}/${result.hp_max} HP übrig${result.hp <= 0 ? ' — bis morgen erschöpft (oder Cold Brew)' : ''}</div>` : '';
   resultEl.innerHTML = `
-    <div class="${result.won ? 'krieger-result-win' : 'krieger-result-lose'}">${result.won ? '🏆 Sieg!' : '💀 Niederlage'}</div>
-    <div style="margin-top:4px">+${result.cc_awarded} 🫘 CC &nbsp;·&nbsp; +${result.ep_awarded} EP</div>
+    <div class="${result.won ? 'krieger-result-win' : 'krieger-result-lose'}">${result.won ? ccIcon('trophy') + ' Sieg!' : ccIcon('shield') + ' Niederlage'}</div>
+    ${result.won && ['lord','cit_lord'].includes(_sc?.kind) ? `<div class="kr-taken">${ccIcon('check')} ${_esc2(_sc.name)} erobert</div>` : ''}
+    <div style="margin-top:4px">+${result.cc_awarded} ${ccIcon("bean")} CC &nbsp;·&nbsp; +${result.ep_awarded} EP</div>
     ${hpHtml}${potHtml}${savedHtml}${nachHtml}${levelUpHtml}${setHtml}
     <button class="cc-karte-popup-close" id="krieger-fight-close" style="margin-top:10px">Schließen</button>
   `;
@@ -3346,9 +3375,6 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
   // ── 🔱/🏰 Sonderkampf-Buchhaltung (2026-07-21) ────────────────────────────────
   // Spezialisten/Burgen stehen NICHT in dd.encounters (ihre Felder sind fest aus dem
   // Welt-Seed), deshalb greift die defeatedAt/permaDead-Logik oben für sie nicht — der
-  // Fortschritt wird hier gebucht. Der Kontext kommt vom Aufrufer über _krSpecialCtx.
-  const _sc = _krSpecialCtx;
-  _krSpecialCtx = null;                      // in jedem Fall abräumen, auch bei Niederlage
   if (_sc && result.won) {
     try {
       if (_sc.kind === 'specialist') {
@@ -3415,24 +3441,18 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
     try { await DB.saveDungeonData(member.id, state.dd); } catch (e) { /* non-critical */ }
   }
 
-  // Nach einem Burg-Kampf zurück in den Burghof (Hex neu zeichnen), damit der Fortschritt
-  // sofort sichtbar ist — außer die Burg ist jetzt erobert, dann bleibt der Sieg stehen.
-  // 🔥 Nach dem Bastion-Sieg zurück ins Zitadellen-Panel: dann steht dort sofort der
-  // Zitadellenherr statt der gefallenen Mauer. Ohne das landet man auf der Karte und muss
-  // das Feld erneut antippen, ohne zu wissen, dass sich etwas geändert hat.
-  if (_sc && result.won && _sc.kind === 'cit_wall' && _sc.citKey) {
-    try {
-      const _cs = (typeof kriegerSpecialSites === 'function')
-        ? kriegerSpecialSites(seed).find(s => s.kind === 'citadel' && s.def.key === _sc.citKey) : null;
-      if (_cs) setTimeout(() => _showKriegerCitadel(member, state, _cs, seed, COLS, ROWS, MARGIN), 900);
-    } catch (e) { /* non-critical */ }
-  }
-  if (_sc && result.won && (_sc.kind === 'wall' || _sc.kind === 'garrison') && _sc.castleKey) {
-    try {
-      const _site = (typeof kriegerSpecialSites === 'function')
-        ? kriegerSpecialSites(seed).find(s => s.kind === 'castle' && s.def.key === _sc.castleKey) : null;
-      if (_site) setTimeout(() => _showKriegerCastle(member, state, _site, seed, COLS, ROWS, MARGIN), 900);
-    } catch (e) { /* non-critical */ }
+  // Den Sieg lesbar stehen lassen. Nur der zugehörige Ergebnisdialog darf weiterführen.
+  if (result.won && resultEl.isConnected && ['wall','garrison','cit_wall'].includes(_sc?.kind)) {
+    const citadel = _sc.kind === 'cit_wall';
+    const site = kriegerSpecialSites(seed).find(s => s.kind === (citadel ? 'citadel' : 'castle')
+      && s.def.key === (citadel ? _sc.citKey : _sc.castleKey));
+    if (site) {
+      const next = document.createElement('button');
+      next.className = 'cc-build-btn kr-continue';
+      next.innerHTML = CCArt.picture(site.def.key) + (citadel ? 'Zum Zitadellenherrn' : 'Zum Burghof');
+      next.onclick = () => (citadel ? _showKriegerCitadel : _showKriegerCastle)(member, state, site, seed, COLS, ROWS, MARGIN);
+      resultEl.insertBefore(next, resultEl.querySelector('#krieger-fight-close'));
+    }
   }
 
   currentUserData = { ...(currentUserData || {}), coins: state.memberCoins, dungeon_data: state.dd };
@@ -3499,34 +3519,43 @@ async function _runKriegerFight(member, state, tier, seed, COLS, ROWS, MARGIN, k
 }
 
 // ── Sub-Tab: Ausrüstung (Shop) ───────────────────────────────────────────────
+function _krCulture(culture) {
+  return _esc2((KRIEGER_CULTURE_NAMES[culture] || 'Kaffeesatz').replace(/^\S+\s+/, ''));
+}
+
+function _krGearLabel(item) {
+  return `<small class="kr-rank">${_krCulture(item.culture)} · Rang ${item.tier}</small>`;
+}
+
 function _kriegerRenderShop(member, state, body) {
   const dd = state.dd;
   const owned = dd.owned || {};
   const equipped = dd.equipped || {};
   const level = dd.level || 1;
 
-  const slotIcons = { weapon: '⚔️', armor: '🛡️', talisman: '🧿', feet: '👢', scan: '🔮', siege: '🧱' };
   const slotNames = { weapon: 'Waffe', armor: 'Rüstung', talisman: 'Talisman', feet: 'Stiefel', scan: 'Sicht', siege: 'Belagerung' };
   const companionDef = (typeof kriegerActiveCompanion === 'function') ? kriegerActiveCompanion(dd) : null;
   const mountDef = (typeof kriegerActiveMount === 'function') ? kriegerActiveMount(dd) : null;
   const loadoutHtml = ['weapon', 'armor', 'talisman', 'feet', 'scan', 'siege'].map(slot => {
     const key = equipped[slot];
     const item = key ? kriegerItemByKey(key) : null;
-    return `<div class="krieger-slot${item ? ' filled' : ''}">
-      <span class="krieger-slot-icon">${item ? item.icon : slotIcons[slot]}</span>
+    return `<button type="button" data-choose="${slot}" aria-expanded="false" aria-controls="kr-choice"
+      aria-label="${slotNames[slot]} wählen · ${item ? _esc2(item.name) : 'leer'}" class="krieger-slot${item ? ' filled' : ''}">
+      <span class="krieger-slot-icon">${CCArt.equipment(item, slot)}</span>
       <span>${item ? _esc2(item.name) : slotNames[slot] + ' leer'}</span>
-    </div>`;
+      ${item ? _krGearLabel(item) : ''}
+    </button>`;
   }).join('') + `<div class="krieger-slot${mountDef ? ' filled' : ''}">
-      <span class="krieger-slot-icon">${mountDef ? mountDef.icon : '🐎'}</span>
+      <span class="krieger-slot-icon">${CCArt.picture(mountDef?.key || 'pferd_mount', mountDef?.icon)}</span>
       <span>${mountDef ? _esc2(mountDef.name) : 'Reittier leer'}</span>
     </div><div class="krieger-slot${companionDef ? ' filled' : ''}">
-      <span class="krieger-slot-icon">${companionDef ? companionDef.icon : '🐴'}</span>
+      <span class="krieger-slot-icon">${CCArt.picture(companionDef?.key || 'falke_mittelalter', companionDef?.icon)}</span>
       <span>${companionDef ? _esc2(companionDef.name) : 'Begleiter leer'}</span>
     </div>`;
 
   const setCulture = kriegerActiveSetCulture(equipped);
   const setHint = setCulture
-    ? `<div style="font-size:12px;color:#FAC775;text-align:center;margin-bottom:10px">✨ Set aktiv: ${_esc2(KRIEGER_SET_BONUSES[setCulture].name)} — ${_esc2(KRIEGER_SET_BONUSES[setCulture].desc)}</div>`
+    ? `<div style="font-size:12px;color:#FAC775;text-align:center;margin-bottom:10px">${ccIcon('star')} Set aktiv · ${_esc2(KRIEGER_SET_BONUSES[setCulture].name)} — ${_esc2(KRIEGER_SET_BONUSES[setCulture].desc)}</div>`
     : '';
 
   // 🎁 Ausrüstungsfund-Gutschein (siehe krieger.js/db.js): beeinflusst Preis-Anzeige +
@@ -3551,20 +3580,20 @@ function _kriegerRenderShop(member, state, body) {
           ? `<span class="ciq-state ciq-on">✓ ausgerüstet</span>`
           : `<button class="cc-build-btn krieger-equip-btn" data-equip="${item.key}" data-slot="${item.slot}">Ausrüsten</button>`;
       } else if (locked) {
-        action = `<span class="ciq-state ciq-lock">🔒 ab Stufe ${item.minLevel}</span>`;
+        action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${item.minLevel}</span>`;
       } else {
         const priceTxt = effCost < item.cost ? `${hasVoucher ? '🎁' : '⚖️'} <s>${item.cost}</s> ${effCost}` : `${item.cost}`;
-        action = `<button class="cc-build-btn krieger-buy-btn" data-buy-item="${item.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} 🫘</button>`;
+        action = `<button class="cc-build-btn krieger-buy-btn" data-buy-item="${item.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} ${ccIcon("bean")}</button>`;
       }
       const statTxt = [
         item.atk ? `ATK+${item.atk}` : null,
         item.def ? `DEF${item.def > 0 ? '+' : ''}${item.def}` : null,
         item.crit ? `CRIT+${item.crit}%` : null,
-        item.steps ? `👣+${item.steps} Schritte/Tag` : null,
+        item.steps ? `+${item.steps} Schritte/Tag` : null,
       ].filter(Boolean).join(' · ');
-      const mechTxt = item.mechDesc ? `<div style="font-size:10px;color:#e59b6b;margin-top:2px">⚙️ ${_esc2(item.mechDesc)}</div>` : '';
+      const mechTxt = item.mechDesc ? `<div style="font-size:10px;color:#e59b6b;margin-top:2px">${ccIcon('settings')} ${_esc2(item.mechDesc)}</div>` : '';
       return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-        <div style="font-size:20px">${item.icon}</div>
+        <div class="gear-art">${CCArt.equipment(item)}</div>${_krGearLabel(item)}
         <div style="font-size:11px;font-weight:700">${_esc2(item.name)}</div>
         <div class="krieger-item-stats">${statTxt}</div>
         ${mechTxt}
@@ -3576,10 +3605,10 @@ function _kriegerRenderShop(member, state, body) {
     // Source of Truth) — fehlender Eintrag → Zeile entfällt (Crash-Sicherheit).
     const setDef = (typeof KRIEGER_SET_BONUSES !== 'undefined') ? KRIEGER_SET_BONUSES?.[culture] : null;
     const setCaption = setDef
-      ? `<div class="krieger-set-caption">✨ Set „${_esc2(setDef.name)}" (Waffe + Rüstung + Talisman): ${_esc2(setDef.desc)}</div>`
+      ? `<div class="krieger-set-caption">${ccIcon('star')} Set „${_esc2(setDef.name)}" (Waffe + Rüstung + Talisman): ${_esc2(setDef.desc)}</div>`
       : '';
     return `<div class="krieger-shop-section">
-      <div class="section-title" style="font-size:13px">${KRIEGER_CULTURE_NAMES[culture]}</div>
+      <div class="section-title" style="font-size:13px">${CCArt.picture('burg_' + culture, ccIcon('shield'))} ${_krCulture(culture)}</div>
       ${setCaption}
       <div class="krieger-shop-grid">${cards}</div>
     </div>`;
@@ -3588,22 +3617,22 @@ function _kriegerRenderShop(member, state, body) {
   // 🔨 Schmied: beschädigte (Haltbarkeit < 100 %) Rüstungen im Besitz reparieren.
   const damagedArmors = KRIEGER_ITEMS.filter(i => i.slot === 'armor' && owned[i.key] && kriegerArmorDur(dd, i.key) < 100);
   const schmiedHtml = `<div class="krieger-shop-section">
-    <div class="section-title" style="font-size:13px">🔨 Schmied</div>
+    <div class="section-title" style="font-size:13px">${ccIcon("shield")} Schmied</div>
     ${damagedArmors.length ? damagedArmors.map(item => {
       const dur = kriegerArmorDur(dd, item.key);
       const cost = kriegerRepairCost(dd, item.key);
       const can = state.memberCoins >= cost;
       return `<div class="krieger-item-card owned">
-        <div style="font-size:11px;font-weight:700">${item.icon} ${_esc2(item.name)}</div>
+        <div style="font-size:11px;font-weight:700">${CCArt.equipment(item)} ${_esc2(item.name)}</div>
         <div class="krieger-item-stats">Haltbarkeit ${dur}% · DEF wirkt zu ${dur}%</div>
-        <div style="margin-top:5px"><button class="cc-build-btn krieger-repair-btn" data-repair="${item.key}"${can ? '' : ' disabled'}>Reparieren · ${cost} 🫘</button></div>
+        <div style="margin-top:5px"><button class="cc-build-btn krieger-repair-btn" data-repair="${item.key}"${can ? '' : ' disabled'}>Reparieren · ${cost} ${ccIcon("bean")}</button></div>
       </div>`;
-    }).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;padding:4px">Alle Rüstungen intakt. 👍</div>'}
+    }).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;padding:4px">Alle Rüstungen intakt.</div>'}
   </div>`;
 
   // 🐎 Reittiere (Etappe 5): Slot dd.mount — mehr Schritte + kleiner Kampf-Boost, 1 aktiv.
   const mountHtml = `<div class="krieger-shop-section">
-    <div class="section-title" style="font-size:13px">🐎 Reittiere <span style="font-weight:400;font-size:11px;color:var(--muted)">· 1 aktiv, Schritte + Kampf-Boost</span></div>
+    <div class="section-title" style="font-size:13px">${CCArt.picture("pferd_mount")} Reittiere <span style="font-weight:400;font-size:11px;color:var(--muted)">· 1 aktiv, Schritte + Kampf-Boost</span></div>
     <div class="krieger-shop-grid">
       ${(typeof KRIEGER_MOUNTS !== 'undefined' ? KRIEGER_MOUNTS : []).map(m => {
         const isOwned  = !!owned[m.key];
@@ -3613,10 +3642,10 @@ function _kriegerRenderShop(member, state, body) {
         let action;
         if (isActive)      action = `<span class="ciq-state ciq-on">✓ aktiv</span> <button class="cc-build-btn krieger-mount-unequip" style="font-size:11px;padding:3px 8px">Absitzen</button>`;
         else if (isOwned)  action = `<button class="cc-build-btn krieger-mount-equip" data-mount="${m.key}">Aufsitzen</button>`;
-        else if (locked)   action = `<span class="ciq-state ciq-lock">🔒 ab Stufe ${m.minLevel}</span>`;
-        else               action = `<button class="cc-build-btn krieger-mount-buy" data-mount="${m.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${m.cost} 🫘</button>`;
+        else if (locked)   action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${m.minLevel}</span>`;
+        else               action = `<button class="cc-build-btn krieger-mount-buy" data-mount="${m.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${m.cost} ${ccIcon("bean")}</button>`;
         return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-          <div style="font-size:20px">${m.icon}</div>
+          <div class="gear-art">${CCArt.picture(m.key, m.icon)}</div>
           <div style="font-size:11px;font-weight:700">${_esc2(m.name)}</div>
           <div style="font-size:10px;color:var(--muted);margin:2px 0">${_esc2(m.desc)}</div>
           <div style="margin-top:5px">${action}</div>
@@ -3627,7 +3656,7 @@ function _kriegerRenderShop(member, state, body) {
 
   // 🐴 Begleiter (Etappe 3): 4. Slot, kein Teil des Set-Bonus, nur 1 aktiv (dd.companion).
   const companionHtml = `<div class="krieger-shop-section">
-    <div class="section-title" style="font-size:13px">🐴 Begleiter <span style="font-weight:400;font-size:11px;color:var(--muted)">· 1 aktiv, nicht Teil des Sets</span></div>
+    <div class="section-title" style="font-size:13px">${CCArt.picture("falke_mittelalter")} Begleiter <span style="font-weight:400;font-size:11px;color:var(--muted)">· 1 aktiv, nicht Teil des Sets</span></div>
     <div class="krieger-shop-grid">
       ${(typeof KRIEGER_COMPANIONS !== 'undefined' ? KRIEGER_COMPANIONS : []).map(c => {
         const isOwned  = !!owned[c.key];
@@ -3637,10 +3666,10 @@ function _kriegerRenderShop(member, state, body) {
         let action;
         if (isActive)      action = `<span class="ciq-state ciq-on">✓ aktiv</span> <button class="cc-build-btn krieger-comp-unequip" style="font-size:11px;padding:3px 8px">Ablegen</button>`;
         else if (isOwned)  action = `<button class="cc-build-btn krieger-comp-equip" data-comp="${c.key}">Ausrüsten</button>`;
-        else if (locked)   action = `<span class="ciq-state ciq-lock">🔒 ab Stufe ${c.minLevel}</span>`;
-        else               action = `<button class="cc-build-btn krieger-comp-buy" data-comp="${c.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${c.cost} 🫘</button>`;
+        else if (locked)   action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${c.minLevel}</span>`;
+        else               action = `<button class="cc-build-btn krieger-comp-buy" data-comp="${c.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${c.cost} ${ccIcon("bean")}</button>`;
         return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-          <div style="font-size:20px">${c.icon}</div>
+          <div class="gear-art">${CCArt.picture(c.key, c.icon)}</div>
           <div style="font-size:11px;font-weight:700">${_esc2(c.name)}</div>
           <div style="font-size:10px;color:var(--muted);margin:2px 0">${_esc2(c.desc)}</div>
           <div style="margin-top:5px">${action}</div>
@@ -3653,7 +3682,7 @@ function _kriegerRenderShop(member, state, body) {
   // krieger-buy-btn / krieger-equip-btn-Handler unten (Scan-Items sind normale KRIEGER_ITEMS).
   const scanItems = KRIEGER_ITEMS.filter(i => i.slot === 'scan');
   const scanHtml = `<div class="krieger-shop-section">
-    <div class="section-title" style="font-size:13px">🔮 Kaffeesatz-Lesen <span style="font-weight:400;font-size:11px;color:var(--muted)">· Sicht, 1 aktiv</span></div>
+    <div class="section-title" style="font-size:13px">${CCArt.picture("orakel_scan")} Kaffeesatz-Lesen <span style="font-weight:400;font-size:11px;color:var(--muted)">· Sicht, 1 aktiv</span></div>
     <div class="krieger-shop-grid">
       ${scanItems.map(item => {
         const isOwned    = !!owned[item.key];
@@ -3664,10 +3693,10 @@ function _kriegerRenderShop(member, state, body) {
         if (isOwned)      action = isEquipped
           ? `<span class="ciq-state ciq-on">✓ aktiv</span>`
           : `<button class="cc-build-btn krieger-equip-btn" data-equip="${item.key}" data-slot="scan">Ausrüsten</button>`;
-        else if (locked)  action = `<span class="ciq-state ciq-lock">🔒 ab Stufe ${item.minLevel}</span>`;
-        else              action = `<button class="cc-build-btn krieger-buy-btn" data-buy-item="${item.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${item.cost} 🫘</button>`;
+        else if (locked)  action = `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${item.minLevel}</span>`;
+        else              action = `<button class="cc-build-btn krieger-buy-btn" data-buy-item="${item.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${item.cost} ${ccIcon("bean")}</button>`;
         return `<div class="krieger-item-card${isOwned ? ' owned' : ''}${locked ? ' locked' : ''}">
-          <div style="font-size:20px">${item.icon}</div>
+          <div class="gear-art">${CCArt.equipment(item)}</div>${_krGearLabel(item)}
           <div style="font-size:11px;font-weight:700">${_esc2(item.name)}</div>
           <div style="font-size:10px;color:var(--muted);margin:2px 0">${_esc2(item.scanDesc || '')}</div>
           <div style="margin-top:5px">${action}</div>
@@ -3681,14 +3710,14 @@ function _kriegerRenderShop(member, state, body) {
   // besessener Stiefel-/Sicht-Slot in einem Zug. Erspart das manuelle Umstecken.
   const completeSets = (typeof kriegerOwnedCompleteSets === 'function') ? kriegerOwnedCompleteSets(dd) : [];
   const autoEquipHtml = completeSets.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:2px 0 10px">
-    <span style="font-size:12px;color:var(--muted)">⚡ Schnell-Ausrüsten:</span>
-    ${completeSets.map(c => `<button class="cc-build-btn krieger-autoequip-btn" data-set="${c}" style="font-size:11px;padding:4px 9px"${setCulture === c ? ' disabled' : ''}>${KRIEGER_CULTURE_NAMES[c]}${setCulture === c ? ' ✓' : ''}</button>`).join('')}
+    <span style="font-size:12px;color:var(--muted)">${ccIcon('bolt')} Schnell-Ausrüsten</span>
+    ${completeSets.map(c => `<button class="cc-build-btn krieger-autoequip-btn" data-set="${c}" style="font-size:11px;padding:4px 9px"${setCulture === c ? ' disabled' : ''}>${CCArt.equipment(kriegerBestOwnedInSlot(dd,'weapon',c))} ${_krCulture(c)}${setCulture === c ? ' ✓' : ''}</button>`).join('')}
   </div>` : '';
 
   // 🔩💣 Werkzeug (2026-07-21): Verbrauchsgüter zum Aufsprengen von Felswänden.
   // Bestand in dungeon_data.tools, Einsatz per Tap auf eine angrenzende Wand.
   const werkzeugHtml = `<div class="krieger-shop-section">
-    <div class="section-title" style="font-size:13px">🔩 Werkzeug <span style="font-weight:400;font-size:11px;color:var(--muted)">· Felswände aufbrechen, Verbrauchsgut</span></div>
+    <div class="section-title" style="font-size:13px">${CCArt.picture("bohrer")} Werkzeug <span style="font-weight:400;font-size:11px;color:var(--muted)">· Felswände aufbrechen, Verbrauchsgut</span></div>
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:2px 0 8px">Nur ~20 % der Höhle ist von Haus aus erreichbar — mit Werkzeug sprengst du dir neue Gebiete auf. Tipp dazu im Dungeon auf eine angrenzende Felswand.</p>
     <div class="krieger-shop-grid">
       ${(typeof KRIEGER_TOOLS !== 'undefined' ? KRIEGER_TOOLS : []).map(t => {
@@ -3699,10 +3728,10 @@ function _kriegerRenderShop(member, state, body) {
         // Level-Gate wie bei Gear/Reittieren/Begleitern (gleiches .ciq-lock-Muster).
         const locked = (t.minLevel || 0) > level;
         const action = locked
-          ? `<span class="ciq-state ciq-lock">🔒 ab Stufe ${t.minLevel}</span>`
-          : `<button class="cc-build-btn krieger-tool-buy" data-tool="${t.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} 🫘</button>`;
+          ? `<span class="ciq-state ciq-lock">${ccIcon("lock")} ab Stufe ${t.minLevel}</span>`
+          : `<button class="cc-build-btn krieger-tool-buy" data-tool="${t.key}"${canBuy ? '' : ' disabled'}>Kaufen · ${priceTxt} ${ccIcon("bean")}</button>`;
         return `<div class="krieger-item-card${have > 0 ? ' owned' : ''}${locked ? ' locked' : ''}">
-          <div style="font-size:20px">${t.icon}</div>
+          <div class="gear-art">${CCArt.picture(t.key, t.icon)}</div>
           <div style="font-size:11px;font-weight:700">${_esc2(t.name)}${have > 0 ? ` <span style="color:#FAC775">×${have}</span>` : ''}</div>
           <div style="font-size:11px;color:var(--muted);margin:3px 0">${_esc2(t.desc)}</div>
           <div style="margin-top:5px">${action}</div>
@@ -3713,7 +3742,52 @@ function _kriegerRenderShop(member, state, body) {
 
   // Reihenfolge (JP 2026-07-21): Werkzeug steht GANZ UNTEN, nicht mehr an zweiter Stelle —
   // es ist Erschließungs-Gerät fürs mittlere Spiel, nicht das Erste, was man kaufen soll.
-  body.innerHTML = `<div class="krieger-loadout">${loadoutHtml}</div>${autoEquipHtml}${setHint}${schmiedHtml}${scanHtml}${mountHtml}${companionHtml}${sections}${werkzeugHtml}`;
+  const stats = _kriegerOwnStats(dd);
+  body.innerHTML = `<section class="warrior">
+    <div class="warrior-head"><span class="path-kicker">Stufe ${level}</span><h2>Kaffee-Krieger</h2></div>
+    <div class="krieger-loadout">${loadoutHtml}</div>
+    <div class="kr-choice-hint">Tippe auf einen Ausrüstungsplatz zum Wechseln.</div>
+    <div class="warrior-stats">
+      <span>${ccIcon('sword')} Angriff <b>${stats.atk}</b></span>
+      <span>${ccIcon('shield')} Abwehr <b>${stats.def}</b></span>
+      <span>${ccIcon('aim')} Krit. <b>${stats.crit} %</b></span>
+    </div>
+  </section><section id="kr-choice" hidden></section>${autoEquipHtml}${setHint}${schmiedHtml}${scanHtml}${mountHtml}${companionHtml}${sections}${werkzeugHtml}`;
+
+  // Auswahl nutzt dieselbe Aktion wie die Shopkarte. Weder Käufe noch Kopien im Spielstand.
+  const choice = body.querySelector('#kr-choice');
+  const slots = body.querySelectorAll('[data-choose]');
+  slots.forEach(button => button.onclick = () => {
+    const slot = button.dataset.choose;
+    const close = button.getAttribute('aria-expanded') === 'true';
+    slots.forEach(b => b.setAttribute('aria-expanded', String(!close && b === button)));
+    choice.hidden = close;
+    if (close) { button.focus(); return; }
+    const options = kriegerItemsBySlot(slot).filter(i => owned[i.key]).sort((a,b) => b.tier - a.tier);
+    choice.innerHTML = `<div class="kr-choice-head"><strong>${slotNames[slot]} wählen</strong>
+      <button type="button" class="cc-build-btn">Zurück</button></div>
+      ${options.map(i => `<button type="button" class="kr-option" data-option="${i.key}" ${equipped[slot] === i.key ? 'disabled' : ''}>
+        ${CCArt.equipment(i)}<span>${_esc2(i.name)}${_krGearLabel(i)}
+        <small>${_esc2(i.scanDesc || [i.atk && 'ATK '+i.atk, i.def && 'DEF '+i.def, i.crit && 'Krit. '+i.crit+'%', i.steps && 'Schritte '+i.steps].filter(Boolean).join(' · '))}</small></span>
+        <span class="kr-active">${equipped[slot] === i.key ? ccIcon('check')+' Aktiv' : 'Anlegen'}</span></button>`).join('') || '<p>Du besitzt hier noch nichts. Im Shop findest du die passenden Gegenstände.</p>'}`;
+    const back = choice.querySelector('.kr-choice-head button');
+    back.onclick = () => button.click();
+    choice.querySelectorAll('[data-option]').forEach(option => option.onclick = async () => {
+      const action = body.querySelector(`.krieger-equip-btn[data-equip="${option.dataset.option}"]`);
+      if (!action || action.disabled || choice.hasAttribute('aria-busy')) return;
+      choice.setAttribute('aria-busy','true');
+      option.disabled = true;
+      try {
+        await action.onclick();
+      } finally {
+        choice.removeAttribute('aria-busy');
+        if (option.isConnected) option.disabled = false;
+        else body.querySelector(`[data-choose="${slot}"]`)?.focus();
+      }
+    });
+    back.focus({preventScroll:true});
+    choice.scrollIntoView({block:'start'});
+  });
 
   // Werkzeug-Kauf: gleiches Muster wie der Trank-Kauf (spend_coins + save_dungeon_data),
   // aber ohne eigene DB-Funktion — der Bestand liegt rein in dungeon_data.
@@ -4023,12 +4097,15 @@ function _kriegerRenderShop(member, state, body) {
 // ── Sub-Tab: Fortschritt ─────────────────────────────────────────────────────
 function _kriegerRenderProgress(member, state, body) {
   const dd = state.dd;
+  const detail = (label, item) => item
+    ? `<div class="cc-passiv-detail-row kr-equipped"><span>${label}</span><span>${CCArt.picture(item.key)} ${_esc2(item.name)}</span></div>`
+    : '';
   const prog = kriegerProgress(dd);
   const equipped = dd.equipped || {};
   const setCulture = kriegerActiveSetCulture(equipped);
   const ownedItems = KRIEGER_ITEMS.filter(i => (dd.owned || {})[i.key]);
   const itemsHtml = ownedItems.length
-    ? ownedItems.map(i => `<div class="cc-passiv-detail-row"><span>${i.icon} ${_esc2(i.name)}</span><span>${equipped[i.slot] === i.key ? '✓ ausgerüstet' : ''}</span></div>`).join('')
+    ? ownedItems.map(i => `<div class="kr-inventory">${CCArt.equipment(i)}<span>${_esc2(i.name)}${_krGearLabel(i)}</span><span>${equipped[i.slot] === i.key ? ccIcon('check')+' Aktiv' : ''}</span></div>`).join('')
     : '<p class="empty-hint">Noch keine Ausrüstung.</p>';
 
   // 🫘 Die Goldene Kaffeebohne — progressive 5-Kapitel-Questline
@@ -4036,31 +4113,31 @@ function _kriegerRenderProgress(member, state, body) {
   const gbChapters = (typeof KRIEGER_GOLDEN_BEAN !== 'undefined' ? KRIEGER_GOLDEN_BEAN : []).map((ch, i) => {
     const unlocked = i < gb.done;
     return unlocked
-      ? `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:12px">📜 Kapitel ${ch.chapter}: ${_esc2(ch.title)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${_esc2(ch.text)}</div></div>`
-      : `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);opacity:.5"><div style="font-weight:700;font-size:12px">🔒 Kapitel ${ch.chapter} — noch verborgen</div></div>`;
+      ? `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:12px">${ccIcon('map')} Kapitel ${ch.chapter}: ${_esc2(ch.title)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${_esc2(ch.text)}</div></div>`
+      : `<div style="padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);opacity:.5"><div style="font-weight:700;font-size:12px">${ccIcon('lock')} Kapitel ${ch.chapter} — noch verborgen</div></div>`;
   }).join('');
 
   body.innerHTML = `
     <div class="krieger-xp-wrap" style="height:8px;border-radius:4px;overflow:hidden"><div class="krieger-xp-bar" style="width:${prog.pct}%"></div></div>
     <p style="text-align:center;margin:6px 0 14px">Stufe <strong>${prog.level}</strong>${prog.need ? ` &nbsp;·&nbsp; ${prog.xp}/${prog.need} EP (${prog.pct}%)` : ' (Maximalstufe erreicht)'}</p>
-    <div class="cc-passiv-detail">
-      <div class="cc-passiv-detail-row"><span>⚔️ Kampfwerte (inkl. Level)</span><span>ATK ${_kriegerOwnStats(dd).atk} · DEF ${_kriegerOwnStats(dd).def} · CRIT ${_kriegerOwnStats(dd).crit}%</span></div>
-      <div class="cc-passiv-detail-row"><span>📈 Level-Bonus</span><span>+${kriegerLevelAtkBonus(prog.level)} ATK · +${kriegerLevelDefBonus(prog.level)} DEF · +${prog.level * 4} HP</span></div>
-      <div class="cc-passiv-detail-row"><span>❤️ HP</span><span>${(typeof kriegerHp === 'function' ? kriegerHp(dd) : '—')}/${(typeof kriegerHpMax === 'function' ? kriegerHpMax(dd) : '—')}</span></div>
-      <div class="cc-passiv-detail-row"><span>🏆 Siege</span><span>${dd.wins || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>💀 Niederlagen</span><span>${dd.losses || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>🐉 Boss-Kills</span><span>${dd.bossKills || 0}</span></div>
-      <div class="cc-passiv-detail-row"><span>🧪 Tränke verbraucht</span><span>${dd.potionsUsed || 0}${dd.potionsSpent ? ` · ${_fmtCoins(dd.potionsSpent)} CC ausgegeben` : ''}</span></div>
-      ${setCulture ? `<div class="cc-passiv-detail-row"><span>✨ Aktives Set</span><span>${_esc2(KRIEGER_SET_BONUSES[setCulture].name)}</span></div>` : ''}
-      ${(typeof kriegerActiveMount === 'function' && kriegerActiveMount(dd)) ? `<div class="cc-passiv-detail-row"><span>🐎 Reittier</span><span>${kriegerActiveMount(dd).icon} ${_esc2(kriegerActiveMount(dd).name)}</span></div>` : ''}
-      ${(typeof kriegerActiveCompanion === 'function' && kriegerActiveCompanion(dd)) ? `<div class="cc-passiv-detail-row"><span>🐴 Begleiter</span><span>${kriegerActiveCompanion(dd).icon} ${_esc2(kriegerActiveCompanion(dd).name)}</span></div>` : ''}
-      ${(typeof kriegerActiveScan === 'function' && kriegerActiveScan(dd)) ? `<div class="cc-passiv-detail-row"><span>🔮 Sicht</span><span>${kriegerActiveScan(dd).icon} ${_esc2(kriegerActiveScan(dd).name)}</span></div>` : ''}
-    </div>
-    <div class="section-title" style="font-size:13px;margin-top:14px">🫘 Die Goldene Kaffeebohne (${gb.done}/${gb.total})</div>
+    <details class="kr-stats" open><summary>Werte und Begleiter</summary>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('sword')} Kampfwerte (inkl. Level)</span><span>ATK ${_kriegerOwnStats(dd).atk} · DEF ${_kriegerOwnStats(dd).def} · CRIT ${_kriegerOwnStats(dd).crit}%</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('bars')} Level-Bonus</span><span>+${kriegerLevelAtkBonus(prog.level)} ATK · +${kriegerLevelDefBonus(prog.level)} DEF · +${prog.level * 4} HP</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('heart')} HP</span><span>${(typeof kriegerHp === 'function' ? kriegerHp(dd) : '—')}/${(typeof kriegerHpMax === 'function' ? kriegerHpMax(dd) : '—')}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('trophy')} Siege</span><span>${dd.wins || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('shield')} Niederlagen</span><span>${dd.losses || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('crown')} Boss-Kills</span><span>${dd.bossKills || 0}</span></div>
+      <div class="cc-passiv-detail-row"><span>${ccIcon('potion')} Tränke verbraucht</span><span>${dd.potionsUsed || 0}${dd.potionsSpent ? ` · ${_fmtCoins(dd.potionsSpent)} CC ausgegeben` : ''}</span></div>
+      ${setCulture ? `<div class="cc-passiv-detail-row"><span>${ccIcon('star')} Aktives Set</span><span>${_esc2(KRIEGER_SET_BONUSES[setCulture].name)}</span></div>` : ''}
+      ${detail('Reittier', kriegerActiveMount(dd))}
+      ${detail('Begleiter', kriegerActiveCompanion(dd))}
+      ${detail('Sicht', kriegerActiveScan(dd))}
+    </details>
+    <div class="section-title" style="font-size:13px;margin-top:14px">${ccIcon('bean')} Die Goldene Kaffeebohne (${gb.done}/${gb.total})</div>
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:0 0 6px">Meilensteine: je 1 Sieg gegen Tier 1–4 &amp; den Espresso-Drachen 3× besiegen.</p>
     ${gbChapters}
-    ${gb.complete ? '<p style="text-align:center;color:#FAC775;font-weight:700;margin-top:6px">✨ Die Legende ist vollständig!</p>' : ''}
-    <div class="section-title" style="font-size:13px;margin-top:14px">🎒 Ausrüstung (${ownedItems.length}/${KRIEGER_ITEMS.length})</div>
+    ${gb.complete ? `<p style="text-align:center;color:#FAC775;font-weight:700;margin-top:6px">${ccIcon('check')} Die Legende ist vollständig!</p>` : ''}
+    <div class="section-title" style="font-size:13px;margin-top:14px">${CCArt.picture('pack')} Ausrüstung (${ownedItems.length}/${KRIEGER_ITEMS.length})</div>
     ${itemsHtml}
   `;
 }

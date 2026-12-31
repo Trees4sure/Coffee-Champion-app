@@ -1472,6 +1472,12 @@ function kriegerSpecialSites(worldSeed) {
   return sites;
 }
 // Steht auf diesem Feld ein Spezialist oder eine Burg? (null = normales Feld)
+function kriegerSiteStatus(dd, site) {
+  if (site.kind === 'specialist') return kriegerHasSeal(dd, site.def.gateCulture) ? 'taken' : '';
+  const st = site.kind === 'castle' ? kriegerCastleState(dd, site.def.key) : kriegerCitadelState(dd, site.def.key);
+  return st.lord ? 'taken' : st.wall ? 'open' : '';
+}
+
 function kriegerSiteAt(tx, ty, worldSeed) {
   kriegerSpecialSites(worldSeed);
   return _kriegerSiteCache?.map.get(`${tx},${ty}`) || null;
@@ -1731,36 +1737,6 @@ async function kriegerFight(memberId, enemyTier, flavorIdx, potionKey, potionKey
 // Felswände sind IMMER sichtbar (kein Fog — sie sind feste Geometrie, kein verstecktes
 // Wissen), nur der Boden-INHALT (Encounter/Fund) bleibt bis zum Betreten verborgen.
 //
-// „Kaffee-Höhle"-Optik (2026-07-04, PLAN_krieger_kartenoptik.md) — reine Rendering-
-// Überarbeitung, KEINE Logik-Änderung (Schritte/Labyrinth/Fog-Zustand unverändert):
-//   • Boden: EINE nahtlose Batch-Fläche (#a3805a) statt 2-Ton-Schachbrett mit Zellrahmen,
-//     darüber deterministische weiche Schattierungs-Blobs (#8f6d48) + Rausch-Pattern
-//   • Wände: organische Blobs via roundRect (arcTo-Fallback), Eckenradius nur an freien
-//     Ecken — zusammenhängende Wandblöcke verschmelzen zu einem Felsbrocken (#241d16)
-//   • Deko: Bohnen-Krümel (~10% Bodenfelder), Risse (~15% Wand-Außenkanten), Dampf nur
-//     im Boss-Umkreis — alles deterministisch aus _tileRng, UNTER den Gameplay-Icons
-//   • Fog (#5a5a5a + Schraffur) und Außenwelt (#0a0807) bewusst UNVERÄNDERT (Kontrast!)
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-// Kachelbares Rausch-Pattern (4×4 Tiles = 80px), EINMAL pro Welt-Seed vorgerechnet und
-// als CanvasPattern gecacht — pro Frame nur noch ein günstiges Pattern-Fill.
-let _kriegerNoiseCache = { seed: null, pattern: null };
-function _kriegerNoise(worldSeed) {
-  if (_kriegerNoiseCache.seed === worldSeed && _kriegerNoiseCache.pattern) return _kriegerNoiseCache.pattern;
-  const S = KRIEGER_TILE * 4;
-  const off = document.createElement('canvas');
-  off.width = S; off.height = S;
-  const octx = off.getContext('2d');
-  const rng = _kRng((worldSeed ^ 0x4E6F6973) >>> 0); // eigener Strom ("Nois")
-  for (let i = 0; i < 420; i++) {
-    const x = Math.floor(rng() * S), y = Math.floor(rng() * S), s = rng() < 0.7 ? 1 : 2;
-    octx.fillStyle = rng() < 0.5 ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.6)';
-    octx.fillRect(x, y, s, s);
-  }
-  _kriegerNoiseCache = { seed: worldSeed, pattern: octx.createPattern(off, 'repeat') };
-  return _kriegerNoiseCache.pattern;
-}
-
 // Abgerundetes Rechteck mit individuellen Eckenradien [tl, tr, br, bl] als Subpfad.
 // Nutzt natives ctx.roundRect wenn vorhanden, sonst arcTo-Fallback (ältere Browser).
 function _kriegerBlobPath(ctx, x, y, w, h, r) {
@@ -1801,7 +1777,10 @@ function _kriegerSteamStop() {
 
 function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
   const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height, T = KRIEGER_TILE;
+  const scale = Number(canvas.dataset.scale) || 1;
+  const W = canvas.width / scale, H = canvas.height / scale, T = KRIEGER_TILE;
+  ctx.save();
+  ctx.scale(scale, scale);
   const COLS = Math.floor(W / T), ROWS = Math.floor(H / T);
 
   const pos       = kriegerPos(dd);
@@ -1827,37 +1806,15 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
 
   // ── Pass 0: Viewport-Tiles kategorisieren (nur COLS×ROWS, wie bisher) ──────────
   const floorTiles = [], fogTiles = [], wallTiles = [];
-  const R = T * 0.38; // Eckenradius freier Wand-Ecken (~38% Tile, Plan §1)
   for (let vy = 0; vy < ROWS; vy++) {
     for (let vx = 0; vx < COLS; vx++) {
       const wx = originX + vx, wy = originY + vy;
       if (wx < 0 || wx >= KRIEGER_WORLD || wy < 0 || wy >= KRIEGER_WORLD) continue;
       const px = vx * T, py = vy * T;
       if (isWallLike(wx, wy)) {
-        // Eckenradius pro Ecke: nur runden, wenn die Ecke „frei" liegt (vereinfachtes
-        // Blob-Tileset). Beide anliegenden Seiten Wand → 0 (verschmilzt mit Nachbar).
-        const wL = isWallLike(wx - 1, wy), wR = isWallLike(wx + 1, wy);
-        const wU = isWallLike(wx, wy - 1), wD = isWallLike(wx, wy + 1);
-        const radii = [
-          (wL && wU) ? 0 : R,  // tl
-          (wR && wU) ? 0 : R,  // tr
-          (wR && wD) ? 0 : R,  // br
-          (wL && wD) ? 0 : R,  // bl
-        ];
-        // Unterlage für die Eckausschnitte: dunkler Bodenton neben erkundetem Boden
-        // (liest sich als Schattenfuge), sonst Fog-Grau, sonst Außen-Schwarz.
-        let under = '#0a0807';
-        let nearFloor = false, nearWalkable = false;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = wx + dx, ny = wy + dy;
-          if (nx < 0 || nx >= KRIEGER_WORLD || ny < 0 || ny >= KRIEGER_WORLD) continue;
-          if (isWallLike(nx, ny)) continue;
-          nearWalkable = true;
-          if (explored[`${nx},${ny}`]) { nearFloor = true; break; }
-        }
-        if (nearFloor) under = '#8f6d48';
-        else if (nearWalkable) under = '#5a5a5a';
-        wallTiles.push({ wx, wy, px, py, radii, under, outer: nearWalkable || nearFloor });
+        const outer = !isWallLike(wx-1,wy) || !isWallLike(wx+1,wy)
+          || !isWallLike(wx,wy-1) || !isWallLike(wx,wy+1);
+        wallTiles.push({wx, wy, px, py, outer});
       } else if (explored[`${wx},${wy}`]) {
         floorTiles.push({ wx, wy, px, py });
       } else {
@@ -1866,127 +1823,65 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
     }
   }
 
-  const noise = _kriegerNoise(worldSeed);
-  const NS = T * 4; // Pattern-Kachelgröße — Welt-Ausrichtung, damit beim Scrollen nichts "schwimmt"
-  const noiseOffX = ((originX * T) % NS + NS) % NS;
-  const noiseOffY = ((originY * T) % NS + NS) % NS;
+  // Fackeln und Gestein sind an Weltkoordinaten gebunden, auch beim Verschieben.
+  const art = CCScene.load(canvas, ['atlas','characters','gear','enemies','guards','sites'],
+    () => kriegerRender(canvas, dd, worldSeed, vpX, vpY));
+  for (const t of wallTiles) {
+    const {px,py,wx,wy} = t;
+    ctx.fillStyle = '#24232a';
+    ctx.fillRect(px, py, T, T);
+    if (art.atlas) {
+      // Rechte Hälfte des Atlas enthält 9 × 12 Felskacheln.
+      const unit = art.atlas.naturalWidth / 18;
+      ctx.drawImage(art.atlas, (9 + wx % 9) * unit, (wy % 12) * unit, unit, unit, px, py, T, T);
+      ctx.fillStyle = '#080b134d';
+      ctx.fillRect(px, py, T, T);
+    }
+  }
 
-  // ── Pass 1: Boden als EINE nahtlose Batch-Fläche (keine Zellrahmen mehr) ────────
-  if (floorTiles.length) {
+  function slab(t, known) {
+    const {px,py,wx,wy} = t;
+    const reachable = !known && Math.abs(wx - pos.x) <= 1 && Math.abs(wy - pos.y) <= 1
+      && kriegerCanStep(wx, wy, dd, worldSeed);
+    ctx.fillStyle = '#171112';
+    ctx.fillRect(px,py,T,T);
+    const shade = ctx.createLinearGradient(px,py,px+5,py+T);
+    shade.addColorStop(0, known ? '#c39057' : reachable ? '#549889' : '#6c6160');
+    shade.addColorStop(.24, known ? '#997043' : reachable ? '#235450' : '#423b39');
+    shade.addColorStop(1, known ? '#583a25' : reachable ? '#193935' : '#211e21');
+    ctx.fillStyle = shade;
     ctx.beginPath();
-    for (const t of floorTiles) ctx.rect(t.px, t.py, T, T);
-    ctx.fillStyle = '#a3805a'; // heller Basiston (§4.1-Anker, unverändert hell)
+    _kriegerBlobPath(ctx, px+.6,py+.6,T-1.2,T-1.2,[2,2,2,2]);
     ctx.fill();
-
-    // Weiche Schattierungs-Blobs im dunkleren 2-Ton (#8f6d48) + Rausch-Pattern —
-    // beides auf die Bodenfläche geclippt (kein Ausbluten in Fog/Wand).
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = '#8f6d48';
-    for (const t of floorTiles) {
-      const rng = _tileRng(t.wx, t.wy, 1212, worldSeed); // eigenes Deko-Salt
-      if (rng() < 0.65) {
-        const cx = t.px + T * (0.25 + rng() * 0.5);
-        const cy = t.py + T * (0.25 + rng() * 0.5);
-        const rr = T * (0.45 + rng() * 0.4);
-        ctx.globalAlpha = 0.16 + rng() * 0.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-        ctx.fill();
+    ctx.strokeStyle = reachable ? '#98ffe6' : known ? '#e5b16b' : '#766051';
+    ctx.lineWidth = reachable ? 1.4 : .55;
+    ctx.stroke();
+    if (known && !encounters[wx+','+wy] && !gimmickTiles[wx+','+wy]) {
+      ctx.fillStyle = '#ffe4ab';
+      for (const dir of [-1, 1]) {
+        const x = px + T/2 + dir*2.7, y = py + T/2 - dir*1.6;
+        ctx.beginPath(); ctx.ellipse(x,y-1.5,1.55,2.4,.15*dir,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x,y+2.7,1.15,0,Math.PI*2); ctx.fill();
       }
     }
-    ctx.globalAlpha = 0.12;
-    if (noise) {
-      ctx.translate(-noiseOffX, -noiseOffY);
-      ctx.fillStyle = noise;
-      ctx.fillRect(0, 0, W + NS, H + NS);
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1.0;
-
-    // Deko: Kaffeebohnen-Krümel auf ~10% der Bodenfelder — halbtransparent, deutlich
-    // dezenter als jedes Gameplay-Icon, wird VOR den Icons gezeichnet (liegt darunter).
-    for (const t of floorTiles) {
-      const rng = _tileRng(t.wx, t.wy, 2121, worldSeed);
-      if (rng() >= 0.10) continue;
-      const bx = t.px + T * (0.3 + rng() * 0.4);
-      const by = t.py + T * (0.3 + rng() * 0.4);
-      const rot = rng() * Math.PI;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(rot);
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = '#4a301c';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 2.8, 1.9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(163,128,90,.7)'; // Bohnen-Kerbe
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(-2.2, 0);
-      ctx.lineTo(2.2, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1.0;
   }
-
-  // ── Pass 2: Fog — UNVERÄNDERT (#5a5a5a + Diagonal-Schraffur, Plan §4.1) ─────────
-  for (const t of fogTiles) {
-    ctx.fillStyle = '#5a5a5a';
-    ctx.fillRect(t.px, t.py, T, T);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(t.px, t.py, T, T);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = -T; i <= T; i += 5) {
-      ctx.moveTo(t.px + i, t.py);
-      ctx.lineTo(t.px + i + T, t.py + T);
-    }
-    ctx.stroke();
-    ctx.restore();
+  for (const t of floorTiles) slab(t, true);
+  for (const t of fogTiles) slab(t, false);
+  function light(x,y,r,alpha) {
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, 'rgba(255,195,90,'+alpha+')');
+    g.addColorStop(1,'rgba(255,119,30,0)');
+    ctx.fillStyle = g; ctx.fillRect(x-r,y-r,2*r,2*r);
   }
-
-  // ── Pass 3: Wände als organische Blobs (ein Fels statt Einzelquadrate) ──────────
-  if (wallTiles.length) {
-    for (const t of wallTiles) { ctx.fillStyle = t.under; ctx.fillRect(t.px, t.py, T, T); }
-    ctx.beginPath();
-    for (const t of wallTiles) _kriegerBlobPath(ctx, t.px, t.py, T, T, t.radii);
-    ctx.fillStyle = '#241d16'; // Wandfarbe UNVERÄNDERT (§4.1-Kontrast-Anker)
-    ctx.fill();
-    if (noise) {
-      ctx.save();
-      ctx.clip();
-      ctx.globalAlpha = 0.10;
-      ctx.translate(-noiseOffX, -noiseOffY);
-      ctx.fillStyle = noise;
-      ctx.fillRect(0, 0, W + NS, H + NS);
-      ctx.restore();
-      ctx.globalAlpha = 1.0;
-    }
-    for (const t of wallTiles) {
-      // Speckles wie bisher (leicht eingerückt, damit sie in gerundeten Ecken bleiben)
-      ctx.fillStyle = 'rgba(0,0,0,.3)';
-      ctx.fillRect(t.px + 4, t.py + 5, 3, 3);
-      ctx.fillRect(t.px + T - 8, t.py + T - 9, 4, 4);
-      // Deko: Risse an ~15% der Wand-Außenkanten (deterministisch, Salt 3131)
-      if (!t.outer) continue;
-      const rng = _tileRng(t.wx, t.wy, 3131, worldSeed);
-      if (rng() >= 0.15) continue;
-      const x0 = t.px + 4 + rng() * (T - 12);
-      const y0 = t.py + 4 + rng() * (T - 12);
-      ctx.strokeStyle = 'rgba(0,0,0,.45)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x0 + 2 + rng() * 4, y0 + 3 + rng() * 3);
-      ctx.lineTo(x0 + 1 + rng() * 3, y0 + 7 + rng() * 3);
-      ctx.stroke();
+  for (const {px,py,wx,wy,outer} of wallTiles) {
+    if (!outer || _tileRng(wx,wy,3131,worldSeed)() > .068) continue;
+    const x = px + T/2, y = py + T/2;
+    light(x,y-5,T*2.5,.57);
+    if (!CCScene.cell(ctx,art.gear,4,4,12,x,y,T*1.26)) {
+      ctx.fillStyle = '#ffdb91'; ctx.fillRect(x-1,y-6,3,7);
     }
   }
+  light((pos.x-originX+.5)*T,(pos.y-originY+.5)*T,T*3.4,.25);
 
   // ── Pass 4: Dampfschwaden — NUR im Boss-Umkreis (Radius ~3), Plan §3/§5 ─────────
   const bvx = KRIEGER_BOSS_POS.x - originX, bvy = KRIEGER_BOSS_POS.y - originY;
@@ -2016,7 +1911,7 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
     const isBoss = t.wx === KRIEGER_BOSS_POS.x && t.wy === KRIEGER_BOSS_POS.y;
     if (isBoss) {
       ctx.font = `${Math.floor(T * 0.7)}px sans-serif`;
-      ctx.fillText('🐉', t.px + 2, t.py + T - 3);
+      if (!CCScene.cell(ctx,art.enemies,6,4,21,t.px+T/2,t.py+T/2,T)) ctx.fillText('🐉',t.px+2,t.py+T-3);
     } else if (encounters[key] && !(typeof kriegerEnemyPermaDead === 'function' && kriegerEnemyPermaDead(dd, key))) {
       // Endgültig besiegte Gegner werden GAR NICHT mehr gezeichnet (Entscheidung 2026-07-21:
       // „kann man den permaDead einfach entfernen, war schon so") — das Feld sieht wieder aus
@@ -2027,12 +1922,12 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
       const _cd = (typeof kriegerEnemyOnCooldown === 'function') && kriegerEnemyOnCooldown(dd, key);
       if (_cd) ctx.globalAlpha = 0.28;
       ctx.font = `${Math.floor(T * 0.6)}px sans-serif`;
-      ctx.fillText('⚔️', t.px + 3, t.py + T - 4);
+      if (!CCScene.cell(ctx,art.gear,4,4,0,t.px+T/2,t.py+T/2,T)) ctx.fillText('⚔️',t.px+3,t.py+T-4);
       ctx.globalAlpha = 1.0;
     } else if (gimmickTiles[key]) {
       ctx.globalAlpha = 0.55; // bereits eingesammelt — nur noch schwacher Hinweis
       ctx.font = `${Math.floor(T * 0.55)}px sans-serif`;
-      ctx.fillText('🪙', t.px + 3, t.py + T - 4);
+      ctx.fillStyle = '#ffd66a'; ctx.beginPath(); ctx.arc(t.px+T/2,t.py+T/2,4,0,Math.PI*2); ctx.fill();
       ctx.globalAlpha = 1.0;
     }
   }
@@ -2059,7 +1954,7 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
     if (t.wx === KRIEGER_BOSS_POS.x && t.wy === KRIEGER_BOSS_POS.y) {
       ctx.globalAlpha = 0.55;
       ctx.font = `${Math.floor(T * 0.7)}px sans-serif`;
-      ctx.fillText('🐉', t.px + 2, t.py + T - 3);
+      if (!CCScene.cell(ctx,art.enemies,6,4,21,t.px+T/2,t.py+T/2,T)) ctx.fillText('🐉',t.px+2,t.py+T-3);
       ctx.globalAlpha = 1.0;
     }
   }
@@ -2075,42 +1970,31 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
       const site = kriegerSiteAt(t.wx, t.wy, worldSeed);
       if (!site) continue;
       const isFog = !explored[`${t.wx},${t.wy}`];
-      let icon = site.def.icon, alpha = isFog ? 0.5 : 1.0;
-      if (site.kind === 'castle') {
-        // Erobert → 🚩 Fahne statt Burg (klar unterscheidbar, „das ist erledigt").
-        if (typeof kriegerCastleTaken === 'function' && kriegerCastleTaken(dd, site.def.key)) {
-          icon = '🚩'; alpha = isFog ? 0.4 : 0.75;
-        }
-      } else if (site.kind === 'citadel') {
-        // 🔥 Zitadellen (2026-07-30). Drei Zustände, damit man auf der Karte sieht, wo man
-        // stehengeblieben ist: unangetastet → eigenes Symbol · Bastion gefallen → 🧱 ·
-        // erobert → 🚩. Ohne diesen Zweig wären sie in den Spezialisten-Fall gelaufen und
-        // hätten dauerhaft das Grundsymbol getragen (kein Absturz, aber kein Fortschritt
-        // sichtbar — `site.def.gateCulture` ist bei Zitadellen undefined).
-        const cst = (typeof kriegerCitadelState === 'function')
-          ? kriegerCitadelState(dd, site.def.key) : { wall: 0, lord: 0 };
-        if (cst.lord)      { icon = '🚩'; alpha = isFog ? 0.4 : 0.75; }
-        else if (cst.wall) { icon = '🧱'; }
-      } else if (typeof kriegerHasSeal === 'function' && kriegerHasSeal(dd, site.def.gateCulture)) {
-        icon = '🔱'; alpha = isFog ? 0.4 : 0.7; // Siegel geholt → Spezialist erledigt
+      const status = kriegerSiteStatus(dd, site);
+      const specialist = site.kind === 'specialist';
+      const x = t.px + T/2, y = t.py + T/2;
+      ctx.save();
+      ctx.globalAlpha = isFog ? .67 : 1;
+      ctx.fillStyle = '#271913';
+      ctx.strokeStyle = specialist ? '#90d8ff' : site.kind === 'castle' ? '#ffcb63' : '#ff7445';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (specialist) ctx.arc(x, y, T*.47, 0, Math.PI*2);
+      else ctx.rect(t.px+1, t.py+1, T-2, T-2);
+      ctx.fill();
+      ctx.clip();
+      if (!CCArt.drawSprite(ctx, art, specialist ? site.def.tier : site.def.key, x, y, T)) {
+        ctx.font = Math.floor(T*.72) + 'px sans-serif';
+        ctx.fillText(site.def.icon, t.px+1, t.py+T-3);
       }
-      // Dezenter Sockel, damit die Landmarke sich vom Untergrund abhebt
-      ctx.globalAlpha = isFog ? 0.25 : 0.4;
-      // 🔥 Zitadellen bekommen einen glutroten Sockel — sie sollen sich auf den ersten
-      // Blick von den goldenen Burgen und den blauen Spezialisten unterscheiden.
-      ctx.fillStyle = site.kind === 'castle'  ? 'rgba(250,199,117,.5)'
-                    : site.kind === 'citadel' ? 'rgba(255,120,70,.5)'
-                                              : 'rgba(180,220,255,.45)';
-      ctx.fillRect(t.px + 1, t.py + 1, T - 2, T - 2);
-      ctx.globalAlpha = alpha;
-      ctx.font = `${Math.floor(T * (site.kind === 'castle' || site.kind === 'citadel' ? 0.78 : 0.66))}px sans-serif`;
-      ctx.fillText(icon, t.px + 1, t.py + T - 2);
+      ctx.stroke();
+      ctx.restore();
+      if (status) CCArt.badge(ctx, x+T*.23, y+T*.23, T*.58, status);
       ctx.globalAlpha = 1.0;
     }
   }
 
-  // Spieler-Marker: 🧍-Emoji wie bisher (zuletzt = immer oben). Dezenter heller
-  // Glow-Ring DARUNTER — rein zugunsten der Erkennbarkeit auf dem wärmeren Boden.
+  // Spielerporträt zuletzt, auch über besetzten Feldern.
   const ppx = (pos.x - originX) * T, ppy = (pos.y - originY) * T;
   if (ppx >= 0 && ppx < W && ppy >= 0 && ppy < H) {
     const gcx = ppx + T / 2, gcy = ppy + T / 2;
@@ -2122,9 +2006,16 @@ function kriegerRender(canvas, dd, worldSeed, vpX, vpY) {
     ctx.arc(gcx, gcy, T * 0.65, 0, Math.PI * 2);
     ctx.fill();
     ctx.font = `${Math.floor(T * 0.75)}px sans-serif`;
-    ctx.fillText('🧍', ppx + 2, ppy + T - 3);
+    ctx.beginPath(); ctx.arc(gcx,gcy,T*.56,0,Math.PI*2);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffe3a2'; ctx.stroke();
+    ctx.clip();
+    if (art.characters) {
+      const w = art.characters.naturalWidth;
+      ctx.drawImage(art.characters, w*.696, w*.012, w*.144, w*.144, gcx-T*.56,gcy-T*.56,T*1.12,T*1.12);
+    } else { ctx.fillStyle = '#ffe3a2'; ctx.fillText('●',ppx+4,ppy+T-5); }
   }
 
+  ctx.restore();
   // Dampf-Loop starten/stoppen (einziger animierter Teil — gedrosselt, Boss-nah)
   if (steamVisible) _kriegerSteamLoop(canvas, dd, worldSeed, vpX, vpY);
   else _kriegerSteamStop();

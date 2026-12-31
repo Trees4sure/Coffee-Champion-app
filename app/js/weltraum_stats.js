@@ -1484,12 +1484,12 @@ const WRS_EDGE_DIR = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
         // Planeten unlesbar (das war in JPs Screenshot das eigentliche Problem).
         if (n) {
           const mx = sx / n, my = sy / n - size * 0.55;
-          const txt = r.icon + ' ' + r.name;
+          const txt = r.name;
           // 🗺️ 27an: wer nur führt, steht mit Fortschritt da — sonst sähe eine blockierte
           // Region auf der Karte aus wie eine freie.
           const sub = h ? nameOf(h.id)
             : st.leader ? `${nameOf(st.leader.id)} · ${st.leader.quads.size}/${st.need}` : null;
-          ctx.font = 'bold 11px system-ui';
+          ctx.font = 'bold 12px system-ui';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           const w = Math.max(ctx.measureText(txt).width,
                              sub ? ctx.measureText(sub).width : 0) + 14;
