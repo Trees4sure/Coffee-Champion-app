@@ -690,3 +690,55 @@ dialog.wr-report::backdrop {background:#040c16cf}
 .wr-wrap .wr-ts-row:focus-visible {outline:2px solid #ffc96a}
 .wr-trip .wr-btn[data-wr-boost] {background:#194752;border-color:#437982;color:#fff4d8}
 .wr-trip .wr-btn-go {background:#236359;border-color:#59a186;color:#fff3ce}
+
+/* Sechs eigenständige Panoramen in einer Datei. Den schmalen Rand jeder Zelle ausblenden. */
+.wr-scene {
+  display:block;width:100%;max-width:540px;aspect-ratio:3.1;margin:0 auto 10px;
+  background:#132c3c url('../assets/art/orbit-scenes.webp') 2% 2% / 206% 330% no-repeat;
+  border-radius:11px;box-shadow:inset 0 0 0 1px #ecc18570
+}
+.wr-scene-mine {background-position:98% 2%}
+.wr-scene-salvage {background-position:2% 48.5%}
+.wr-wrap .wr-col-row {grid-template-columns:14px minmax(0,1fr) auto;white-space:normal}
+.wr-wrap :is(.wr-col-row,.wr-gar,.wr-gar-card,.wr-routebox,.wr-route) {
+  min-width:0;overflow-wrap:anywhere;line-height:1.42
+}
+.wr-wrap :is(.wr-gar,.wr-gar-card,.wr-routebox,.wr-route) button,.wr-wrap .wr-col-row {
+  min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere
+}
+.wr-wrap :is(.wr-gar,.wr-routebox) .wr-fs-btn {min-width:44px}
+.wr-wrap :is(.wr-gar,.wr-gar-card,.wr-routebox,.wr-route) .wr-sub {
+  font-size:.76rem;line-height:1.45;color:#bfd6df
+}
+.wr-wrap .wr-gar-card,.wr-wrap .wr-routebox {background:#122c38;border-color:#37626a}
+.wr-wrap .wr-routebox-wreck {background:#272934;border-color:#90684a}
+.wr-wrap .wr-gar-head {gap:4px 12px;color:#ffe1ab}
+.wr-wrap .wr-gar-head > span .wr-sub {display:block}
+.wr-wrap :is(.wr-gar,.wr-gar-card) .wr-fl-row {grid-template-columns:34px minmax(0,1fr) auto auto}
+.wr-wrap .wr-fl-row > .wr-good {grid-column:2/-1;color:#92e1b5}
+.wr-gar-rules summary {padding:12px 0;cursor:pointer;min-height:44px;color:#ffd69d;font-size:.84rem}
+.wr-gar-trip {padding:10px;margin-top:8px;border-radius:10px;background:#1a3e49;color:#ffe5ba;font-size:.86rem}
+.wr-gar-load {display:flex;gap:4px 12px;flex-wrap:wrap;margin:6px 0;color:#e3eff4}
+.wr-gar-boost .wr-btn,.wr-wrap .wr-routebox .wr-btn {width:100%;margin-top:6px}
+.wr-wrap .wr-gar-acts .wr-btn,.wr-wrap .wr-gar-mode .wr-btn {flex:1 1 124px}
+.wr-wrap .wr-gar-mode {flex-wrap:wrap}
+.wr-wrap .wr-gar-pn {display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 6px;color:#f2f4ea}
+.wr-gar-pn .wr-mini {grid-row:1/3}
+.wr-gar-pn .wr-sub {grid-column:2}
+.wr-wrap .wr-gar-pick {padding:8px 0;border-color:#345564;flex-wrap:wrap}
+.wr-wrap .wr-gar-pick .wr-fs-stepper {margin-left:auto}
+.wr-wrap .wr-cargo {display:block;width:100%;padding:8px;border-radius:9px;background:#0b212e;color:#b8d7dc}
+.wr-cargo strong,.wr-cargo progress {display:block;width:100%;margin:4px 0;accent-color:#ffc075}
+.wr-wrap .wr-route {align-items:start;padding:12px 0;border-color:#38606a}
+.wr-wrap .wr-route-eta {color:#b6dce7;font-size:.78rem}
+.wr-wrap .wr-route-eta.wr-bad {color:#ffcb98}
+.wr-route [data-wr-edit-route] {grid-column:2/-1;justify-self:start;margin-top:5px}
+@media (max-width:520px) {
+  .wr-wrap .wr-routebox .wr-fs-row {grid-template-columns:34px minmax(0,1fr)}
+  .wr-wrap .wr-routebox .wr-fs-stepper {grid-column:1/-1;justify-content:space-between}
+  .wr-wrap .wr-gar-pick .wr-fs-stepper {width:100%;justify-content:space-between}
+  .wr-wrap .wr-route {grid-template-columns:36px minmax(0,1fr)}
+  .wr-wrap .wr-route-amt {grid-column:2;max-width:none;align-items:flex-start}
+  .wr-wrap .wr-route-amt > span {white-space:normal}
+}
+.wr-wrap .wr-planet-head > div {min-width:0;overflow-wrap:anywhere}

@@ -2763,6 +2763,34 @@ function wrMothballHtml(m) {
 // Der Rückhol-Knopf holt ALLES von einer Kolonie. Für Teilmengen bleibt der Stepper im
 // Kolonie-Panel zuständig — bewusst kein zweiter Picker: zwei Auswahlwege für dieselbe
 // Sache sind der Weg zu zwei Auffassungen davon, was ausgewählt ist.
+function wrGarrisonTransportHtml(m, p, trip) {
+  const arrive = Date.parse(trip.arriveAt);
+  const ships = SPACE_SHIPS.filter(s => trip.ships?.[s.key] > 0).map(s =>
+    `<span>${wrShipArt(s.key, 'wr-mini wr-mini-md')} ${wrFmt(trip.ships[s.key])} × ${_wrEsc(s.name)}</span>`);
+  return `<div class="wr-gar-trip">
+    <strong>${wrIc('travel')} ${trip.kind === 'recall' ? 'Rückholung zum Hafen' : 'Verlegung zur Kolonie'}</strong>
+    <div class="wr-gar-load">${ships.join('')}</div>
+    Ankunft in <strong data-wr-gareta="${_wrEsc(trip.id || '')}">${wrCountdown(arrive - Date.now())}</strong>
+    <span class="wr-sub">${wrWhen(arrive)}</span>
+    <div class="wr-gar-boost">${wrBoostBtnHtml(m, trip, arrive, p?.ring)}</div>
+  </div>`;
+}
+
+function wrGarrisonRows(m, pid) {
+  const ships = wrGarrisonShips(m, pid);
+  const moth = wrMothCount(m) > 0;
+  return SPACE_SHIPS.filter(s => ships[s.key] > 0).map(s => {
+    const n = parseInt(ships[s.key], 10);
+    return `<div class="wr-fl-row">
+      ${wrShipArt(s.key, 'wr-fl-art')}
+      <span class="wr-fl-name">${_wrEsc(s.name)}</span>
+      <span class="wr-fl-n">${wrFmt(n)}</span>
+      <span class="wr-fl-atk">${wrIc('atk')} ${wrFmt(moth ? 0 : (s.atk || 0) * n)}</span>
+      ${s.key === 'kutter' ? `<span class="wr-good wr-sub">${wrFmt(wrColonyKutterCc(m, pid))} CC/Tag</span>` : ''}
+    </div>`;
+  }).join('') || '<div class="wr-sub">Noch keine Schiffe stationiert.</div>';
+}
+
 function wrGarrisonFleetHtml(m) {
   const all   = wrGarrisonAll(m);
   const trips = wrGarrisonTrips(m);
@@ -2784,7 +2812,7 @@ function wrGarrisonFleetHtml(m) {
     // ⚠️ Sold auch für Schiffe im Transport — sie sind im Dienst (wrsSoldRate zählt sie
     // ebenso). Eine Anzeige, die weniger nennt als die Abbuchung, wirkt wie ein Fehler.
     const quellen = [ships].concat(trip ? [trip.ships || {}] : []);
-    let sold = 0, unterwegsN = 0;
+    let sold = 0;
     for (const q of quellen) {
       for (const [k, v] of Object.entries(q)) {
         const x = parseInt(v, 10) || 0;
@@ -2792,49 +2820,24 @@ function wrGarrisonFleetHtml(m) {
         sold += x * ((SPACE_SHIP_BY_KEY[k]?.cc || 0) * satz);
       }
     }
-    if (trip) unterwegsN = Object.values(trip.ships || {})
-      .reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+    if (moth) sold = 0;
     gesN += n; gesPow += pow; gesSold += sold;
-
-    const rows = SPACE_SHIPS
-      .filter(s => (parseInt(ships[s.key], 10) || 0) > 0)
-      .map(s => {
-        const x = parseInt(ships[s.key], 10) || 0;
-        return `<div class="wr-fl-row">
-            ${wrShipArt(s.key, 'wr-fl-art')}
-            <span class="wr-fl-name">${_wrEsc(s.name)}</span>
-            <span class="wr-fl-n">${wrFmt(x)}</span>
-            <span class="wr-fl-atk">${wrIc('atk')} ${wrFmt((s.atk || 0) * x)}</span>
-          </div>`;
-      }).join('');
 
     return `
       <div class="wr-gar-card">
         <div class="wr-gar-head">
-          <span>🏙️ <strong>${_wrEsc(p?.name || 'Kolonie')}</strong>
+          <span>${wrIc('colony')} <strong>${_wrEsc(p?.name || 'Kolonie')}</strong>
             <span class="wr-sub">${p ? `Ring ${p.ring} · ${_wrEsc(p.quadrant)} · Stufe ${wrColonyLevel(p)}` : 'Planet noch nicht geladen'}</span></span>
           <span class="wr-sub">${wrFmt(n)}${p ? ` von ${wrFmt(wrGarrisonCap(p))}` : ''} Plätze${
             pow ? ` · ${wrIc('atk')} ${wrFmt(pow)}` : ''} · ${ccIcon('anchor')} ${wrFmt(Math.round(sold))} CC/Tag</span>
         </div>
-        ${rows || '<div class="wr-sub" style="padding:4px 0">Noch nichts stationiert.</div>'}
-        ${trip
-          ? `<div class="wr-ok">🚚 ${trip.kind === 'recall' ? 'Rückholung' : 'Verlegung'} unterwegs
-               (${wrFmt(unterwegsN)} Schiffe) — Ankunft in
-               <strong data-wr-gareta="${_wrEsc(trip.id || '')}"
-               >${wrCountdown(Date.parse(trip.arriveAt) - Date.now())}</strong>.</div>
-             ${/* ⚡ 27ah (JP 2026-08-24): „Die Verkürzung soll auch bei der Garnison sein,
-                   sodass man noch den Planeten mit hohen Kosten verbunden aber erreichen
-                   kann." Der Transport selbst bleibt kostenlos — bezahlt wird die EILE,
-                   und zwar zu dem Preis, den dieselben Schiffe als Reise gekostet hätten. */''}
-             ${Date.parse(trip.arriveAt) > Date.now()
-               ? wrBoostBtnHtml(m, trip, Date.parse(trip.arriveAt), p?.ring)
-               : ''}`
-          : ''}
+        ${wrGarrisonRows(m, pid)}
+        ${trip ? wrGarrisonTransportHtml(m, p, trip) : ''}
         <div class="wr-gar-acts">
           <button class="wr-btn wr-btn-sm" data-wr-goto-colony="${_wrEsc(pid)}"
-            >🏙️ Zur Kolonie<span class="wr-btn-sub">einzeln verlegen oder abziehen</span></button>
+            data-wr-to-garrison ${!p ? 'disabled' : ''}>Zur Kolonie<span class="wr-btn-sub">${trip ? 'Transport ansehen' : 'Garnison verwalten'}</span></button>
           <button class="wr-btn wr-btn-sm" data-wr-garpull="${_wrEsc(pid)}"
-            ${(trip || n < 1 || moth) ? 'disabled' : ''}>⬅️ Alles zurückholen
+            ${(trip || n < 1 || moth) ? 'disabled' : ''}>Alles zurückholen
             <span class="wr-btn-sub">${moth
               ? 'erst die eingemottete Flotte auslösen'
               : trip ? 'erst den laufenden Transport abwarten'
@@ -2846,14 +2849,12 @@ function wrGarrisonFleetHtml(m) {
 
   return `
     <div class="wr-card">
+      <div class="wr-scene wr-scene-garrison" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('def')} Garnisonen auf Kolonien
         <span class="wr-sub">— ${wrFmt(gesN)} Schiffe auf ${ids.length} Kolonie(n)${
           gesPow ? ` · ${wrFmt(gesPow)} Feuerkraft` : ''} · ${ccIcon('anchor')} ${wrFmt(Math.round(gesSold))} CC/Tag</span></div>
-      <div class="wr-sub">Diese Schiffe stehen dauerhaft auf deinen Kolonien und verteidigen
-        sie mit voller Kampfkraft. Sie verteidigen den Raumhafen <strong>nicht</strong>, fliegen
-        von dort keine Angriffe und zählen nicht zur Heimatflotte — sie zahlen aber vollen
-        Flottensold, weil sie nichts erwirtschaften. Zurückgeholte Schiffe brauchen die volle
-        Flugzeit; je Kolonie läuft immer nur ein Transport.</div>
+      <div class="wr-sub">Garnisonen schützen nur ihre Kolonie. Kutter verdienen dort CC.
+        Pro Kolonie kann ein Transport fliegen. Der Rückweg dauert genauso lange wie der Hinflug.</div>
       ${moth ? `<div class="wr-warn">🧊 Deine Flotte ist eingemottet — die Garnison zählt
         solange mit 0 Feuerkraft und kostet nichts. Verlegen und Zurückholen sind gesperrt,
         bis die Flotte ausgelöst ist.</div>` : ''}
@@ -4639,17 +4640,6 @@ function wrGarrisonHtml(m, p) {
   const selN  = SPACE_SHIPS.reduce((a, s) => a + (parseInt(sel[s.key], 10) || 0), 0);
   const frei  = Math.max(0, cap - stand);
 
-  // Stationierte Schiffe einzeln.
-  const rows = SPACE_SHIPS
-    .filter(s => (parseInt(ships[s.key], 10) || 0) > 0)
-    .map(s => `<div class="wr-fl-row">
-        ${wrShipArt(s.key, 'wr-fl-art')}
-        <span class="wr-fl-name">${_wrEsc(s.name)}</span>
-        <span class="wr-fl-n">${wrFmt(parseInt(ships[s.key], 10) || 0)}</span>
-        <span class="wr-fl-atk">${wrIc('atk')} ${wrFmt((s.atk || 0) * (parseInt(ships[s.key], 10) || 0))}</span>
-        ${s.key === 'kutter' ? `<span class="wr-good wr-sub">💰 ${wrFmt(wrColonyKutterCc(m, pid))} CC/Tag</span>` : ''}
-      </div>`).join('');
-
   // Auswahl-Stepper: beim Verlegen aus dem Hafen, beim Rückholen aus der Garnison.
   const quelle = _wrGarMode === 'recall' ? ships : home;
   const picker = SPACE_SHIPS
@@ -4658,13 +4648,13 @@ function wrGarrisonHtml(m, p) {
       const max = parseInt(quelle[s.key], 10) || 0;
       const n   = parseInt(sel[s.key], 10) || 0;
       return `<div class="wr-gar-pick">
-          <span class="wr-gar-pn">${wrShipArt(s.key, 'wr-mini')} ${_wrEsc(s.name)}
-            <span class="wr-sub">${max} da${s.key === 'kutter' && _wrGarMode !== 'recall'
+          <span class="wr-gar-pn">${wrShipArt(s.key, 'wr-mini wr-mini-md')} ${_wrEsc(s.name)}
+            <span class="wr-sub">${wrFmt(max)} verfügbar${s.key === 'kutter' && _wrGarMode !== 'recall'
               ? ` · als Handels-Kutter +${WR_KUTTER_CC} CC/Tag` : ''}</span></span>
           <span class="wr-fs-stepper">
-            <button class="wr-fs-btn" data-wr-gar="${pid}:${s.key}:-1" ${n < 1 ? 'disabled' : ''}>−</button>
+            <button class="wr-fs-btn" aria-label="${_wrEsc(s.name)} weniger" data-wr-gar="${_wrEsc(pid)}:${s.key}:-1" ${n < 1 ? 'disabled' : ''}>−</button>
             <span class="wr-fs-n">${n}</span>
-            <button class="wr-fs-btn" data-wr-gar="${pid}:${s.key}:1" ${n >= max ? 'disabled' : ''}>+</button>
+            <button class="wr-fs-btn" aria-label="${_wrEsc(s.name)} mehr" data-wr-gar="${_wrEsc(pid)}:${s.key}:1" ${n >= max ? 'disabled' : ''}>+</button>
           </span>
         </div>`;
     }).join('');
@@ -4675,47 +4665,34 @@ function wrGarrisonHtml(m, p) {
 
   return `
     <div class="wr-gar">
+      <div class="wr-scene wr-scene-garrison" aria-hidden="true"></div>
       <div class="wr-card-title">${wrIc('def')} Garnison
         <span class="wr-sub">— ${wrFmt(stand)} von ${wrFmt(cap)} Plätzen belegt${
           pow ? ` · ${wrFmt(pow)} Feuerkraft` : ''}</span></div>
 
-      <div class="wr-sub">Eigene Schiffe, die hier dauerhaft stehen. Sie verteidigen diese
-        Kolonie mit voller Kampfkraft — dafür verteidigen sie den Raumhafen nicht mehr und
-        können von hier keine Angriffe fliegen. <strong>Sie zahlen vollen Flottensold</strong>.
-        Platz: ${WR_GARRISON_PER_LEVEL} Schiffe je Kolonie-Stufe.</div>
-      ${/* 🚀 27x: der Kutter ist die Ausnahme von „sie erwirtschaften nichts" — deshalb
-            steht der Satz oben jetzt ohne diese Begründung da. Regel 4: die neue Regel
-            gehört an den Ort, an dem man sie benutzt. */''}
-      <div class="wr-sub">🚀 <strong>Espresso-Kutter handeln hier:</strong>
-        ${wrFmt(WR_KUTTER_CC)} CC je Tag und Stück (10 % seines Bauwerts), abzüglich
-        ${wrFmt(Math.round((SPACE_SHIP_BY_KEY.kutter?.cc || 1500) * 0.01))} CC Sold.
-        Er belegt dafür einen Platz, den sonst ein Kampfschiff hätte — Handel gegen Schutz.${
-        (parseInt(ships.kutter, 10) || 0) > 0
-          ? ` Hier stehen <strong>${wrFmt(parseInt(ships.kutter, 10))}</strong> und bringen
-              <strong>${wrFmt(wrColonyKutterCc(m, pid))} CC/Tag</strong>.`
-          : ''}</div>
-
+      <details class="wr-gar-rules"><summary>Handel, Schutz und Sold</summary>
+        <div class="wr-sub">Je Stufe gibt es ${WR_GARRISON_PER_LEVEL} Plätze. Die Schiffe verteidigen nur
+          diese Kolonie, fliegen keine Angriffe und kosten vollen Sold. Ein Espresso-Kutter belegt
+          einen Platz und bringt ${wrFmt(WR_KUTTER_CC)} CC/Tag vor Abzug von
+          ${wrFmt(Math.round((SPACE_SHIP_BY_KEY.kutter?.cc || 1500) * 0.01))} CC Sold.</div>
+      </details>
       ${moth ? `<div class="wr-warn">🧊 Deine Flotte ist eingemottet — die Garnison zählt
         solange mit 0 und kostet auch nichts. Erst auslösen, dann verteidigt sie wieder.</div>` : ''}
-      ${rows || '<div class="wr-sub" style="padding:4px 0">Noch keine Schiffe stationiert.</div>'}
-
+      ${wrGarrisonRows(m, pid)}
       ${trip
-        ? `<div class="wr-ok">🚚 Transport unterwegs (${trip.kind === 'recall' ? 'Rückholung' : 'Verlegung'})
-             — Ankunft in <strong data-wr-gareta="${_wrEsc(trip.id || '')}"
-             >${wrCountdown(Date.parse(trip.arriveAt) - Date.now())}</strong>.
-             <span class="wr-sub">Je Kolonie läuft immer nur ein Transport.</span></div>`
+        ? wrGarrisonTransportHtml(m, p, trip)
         : `<div class="wr-gar-mode">
              <button class="wr-btn wr-btn-sm${_wrGarMode === 'garrison' ? ' wr-btn-on' : ''}"
-                     data-wr-garmode="garrison">➡️ Hinschicken</button>
+                     data-wr-garmode="garrison">Verlegen</button>
              <button class="wr-btn wr-btn-sm${_wrGarMode === 'recall' ? ' wr-btn-on' : ''}"
-                     data-wr-garmode="recall" ${stand < 1 ? 'disabled' : ''}>⬅️ Zurückholen</button>
+                     data-wr-garmode="recall" ${stand < 1 ? 'disabled' : ''}>Zurückholen</button>
            </div>
            ${picker || `<div class="wr-sub" style="padding:4px 0">${_wrGarMode === 'recall'
               ? 'Hier steht nichts, was sich zurückholen ließe.'
               : 'Keine Schiffe im Hafen.'}</div>`}
            ${selN > 0 ? `
              <button class="wr-btn wr-btn-go" data-wr-garsend="${pid}" ${(zuViel || moth) ? 'disabled' : ''}>
-               ${_wrGarMode === 'recall' ? '⬅️ Zurückholen' : '➡️ Verlegen'} · ${wrFmt(selN)} Schiffe
+               ${_wrGarMode === 'recall' ? 'Zurückholen' : 'Verlegen'} · ${wrFmt(selN)} ${selN === 1 ? 'Schiff' : 'Schiffe'}
                <span class="wr-btn-sub">${moth
                  ? 'erst die eingemottete Flotte auslösen'
                  : zuViel
@@ -5848,6 +5825,9 @@ function wrRouteModeHtml(m, p, mode) {
   const tagMain = wreck || kSel < 1 ? 0
                 : Math.min(rohTag, units > 0 ? kSel * WR_KUTTER_CARGO / units : rohTag);
 
+  const cargo = kSel * WR_KUTTER_CARGO;
+  const need = Math.ceil(rohTag * units);
+  const suggest = Math.min(kNeed, kCur + kFree);
   let facts;
   if (wreck) {
     const perDay = wrWreckRate(sel);
@@ -5864,48 +5844,58 @@ function wrRouteModeHtml(m, p, mode) {
     // Betrifft alle vier Rohstoffe — also ja, auch 🌀.
     const ic = wrResIc(p.resource_type);
     const rf = wrRouteMult(p, m);
-    facts = `<span>Ertrag: <strong>${wrFmt(Math.round(tagMain))} ${ic}/Tag</strong>${
+    const minable = wrResMinable(m, p.resource_type);
+    const side = (p.resource_type === 'plasmoid' || p.resource_type === 'quantum')
+      ? `<span>Nebenertrag: ${wrResListe({erz:tagMain * .5, kri:tagMain * .25}, '/Tag') || '—'}</span>` : '';
+    facts = `${side}<span>Ertrag: <strong>${minable ? wrFmt(Math.round(tagMain)) : ccIcon('lock')} ${ic}/Tag</strong>${
       rf !== 1 ? ` <span class="wr-good">(${wrTechRoute(m) > 1 ? `+${wrRegionPct(wrTechRoute(m))} % Bohrkopf` : ''}${
         wrTechRoute(m) > 1 && rf / wrTechRoute(m) > 1 ? ' · ' : ''}${rf / wrTechRoute(m) > 1 ? `🗺️ +${wrRegionPct(WR_REGION_RATES.ertrag)} % Region` : ''})</span>` : ''}</span>`;
-    // 🚀 27ao: Deckel sichtbar machen — sonst sähe ein Kutter zu wenig aus wie ein schwacher Planet.
-    if (kSel > 0 && rohTag - tagMain >= 1) {
-      facts += `<span class="wr-sub">🚀 Kutter ausgelastet — mit ${kNeed} wären es ${wrFmt(Math.round(rohTag))}/Tag</span>`;
+    if (!minable) facts += '<span class="wr-sub">Für den Hauptrohstoff fehlt die Abbau-Technik.</span>';
+    if (sel > 0) {
+      facts += `<span class="wr-cargo">${wrShipArt('kutter', 'wr-mini')} Frachtraum pro Tag
+        <strong>${wrFmt(cargo)} von ${wrFmt(need)} benötigten Einheiten</strong>
+        <progress value="${Math.min(cargo, need)}" max="${Math.max(1, need)}" aria-label="Abgedeckter Frachtbedarf"></progress>
+        ${kSel < kNeed ? `Es fehlen ${wrFmt(kNeed - kSel)} Kutter für den vollen Ertrag.` : 'Genug Platz für die Ernte.'}
+        ${suggest > kSel ? `<button class="wr-btn wr-btn-sm" data-wr-fill="${_wrEsc(rkey)}" data-count="${suggest}">
+          ${wrFmt(suggest)} Kutter auswählen</button>` : ''}
+      </span>`;
     }
   }
 
   return `
-    <div class="wr-routebox${wreck ? ' wr-routebox-wreck' : ''}">
-      <div class="wr-fs-head">${wreck ? wrIc("salvage") + ' Wracks bergen' : '🛰️ Dauerernte einrichten'}
+    <div class="wr-routebox${wreck ? ' wr-routebox-wreck' : ''}" data-wr-panel="${_wrEsc(rkey)}">
+      <div class="wr-scene wr-scene-${wreck ? 'salvage' : 'mine'}" aria-hidden="true"></div>
+      <div class="wr-fs-head">${wreck ? wrIc("salvage") + ' Wracks bergen' : wrIc('mine') + ' Dauerernte'}
         <span class="wr-sub">— ${wreck
           ? 'das Feld ist endlich und wird mit dem ganzen Clan geteilt'
-          : 'sie sammeln automatisch, verteidigen aber den Hafen nicht mehr'}</span></div>
+          : 'Röstkometen sammeln automatisch und fehlen bei der Hafenverteidigung'}</span></div>
       <div class="wr-fs-row${sel > 0 ? ' wr-fs-on' : ''}">
         <span class="wr-fs-ic">${wrShipArt(ship, 'wr-mini wr-mini-md')}</span>
         <span class="wr-fs-name">${_wrEsc(sd.name)} stationieren
           <span class="wr-sub">${cur > 0 ? `aktuell ${cur} dort · ` : ''}${free} im Hafen</span></span>
         <span class="wr-fs-stepper">
-          <button class="wr-fs-btn" data-wr-route="${rkey}:-1" ${sel < 1 ? 'disabled' : ''}>−</button>
+          <button class="wr-fs-btn" aria-label="${_wrEsc(sd.name)} weniger" data-wr-route="${_wrEsc(rkey)}:-1" ${sel < 1 ? 'disabled' : ''}>−</button>
           <span class="wr-fs-n">${sel}</span>
-          <button class="wr-fs-btn" data-wr-route="${rkey}:1" ${sel >= cur + free ? 'disabled' : ''}>+</button>
+          <button class="wr-fs-btn" aria-label="${_wrEsc(sd.name)} mehr" data-wr-route="${_wrEsc(rkey)}:1" ${sel >= cur + free ? 'disabled' : ''}>+</button>
         </span>
       </div>
       ${wreck ? '' : `
       <div class="wr-fs-row${kSel > 0 ? ' wr-fs-on' : ''}">
         <span class="wr-fs-ic">${wrShipArt('kutter', 'wr-mini wr-mini-md')}</span>
         <span class="wr-fs-name">Espresso-Kutter holen ab
-          <span class="wr-sub">je ${WR_KUTTER_CARGO} Einheiten/Tag · ${kCur > 0 ? `aktuell ${kCur} dort · ` : ''}${kFree} im Hafen${
+          <span class="wr-sub">je ${WR_KUTTER_CARGO} Einheiten/Tag · ${kCur > 0 ? `aktuell ${kCur} dort · ` : ''}${wrFmt(kFree)} im Hafen${
             sel > 0 && kNeed > 0 ? ` · voller Ertrag ab ${kNeed}` : ''}</span></span>
         <span class="wr-fs-stepper">
-          <button class="wr-fs-btn" data-wr-routek="${rkey}:-1" ${(kSel < 1 || sel === 0) ? 'disabled' : ''}>−</button>
+          <button class="wr-fs-btn" aria-label="Kutter weniger" data-wr-routek="${_wrEsc(rkey)}:-1" ${(kSel < 1 || sel === 0) ? 'disabled' : ''}>−</button>
           <span class="wr-fs-n">${kSel}</span>
-          <button class="wr-fs-btn" data-wr-routek="${rkey}:1" ${(kSel >= kCur + kFree || sel === 0) ? 'disabled' : ''}>+</button>
+          <button class="wr-fs-btn" aria-label="Kutter mehr" data-wr-routek="${_wrEsc(rkey)}:1" ${(kSel >= kCur + kFree || sel === 0) ? 'disabled' : ''}>+</button>
         </span>
       </div>`}
       <div class="wr-facts">${facts}
-        <span>Treibstoff: <strong>${wrFmt(fuel)} ${wrIc('kri')}/Tag</strong></span></div>
+        <span>Treibstoff: <strong>${wrFmt(!wreck && !kSel ? 0 : fuel)} ${wrIc('kri')}/Tag</strong></span></div>
       ${!wreck && sel > 0 && kSel < 1
-        ? `<div class="wr-warn">🚀 Ohne Espresso-Kutter holt niemand die Ernte ab — ${kFree < 1
-             ? 'bau Kutter in der Werft.' : 'stelle mindestens einen Kutter dazu.'}${cur > 0 ? ' Bis dahin pausiert diese Route.' : ''}</div>`
+        ? `<div class="wr-warn">🚀 Ohne Espresso-Kutter holt niemand die Ernte ab — ${kFree + kCur < 1
+             ? 'baue Kutter in der Werft.' : 'stelle mindestens einen Kutter dazu.'}${cur > 0 && !kCur ? ' Bis dahin pausiert diese Route.' : ''}</div>`
         : (sel !== cur || kSel !== kCur)
           ? `<button class="wr-btn wr-btn-sm" data-wr-routeset="${p.id}:${sel}:${mode}${wreck ? '' : ':' + kSel}">
                ${sel === 0 ? 'Route auflösen' : (cur === 0 ? 'Route einrichten' : 'Route ändern')}</button>`
@@ -5966,17 +5956,16 @@ function wrRoutesHtml(m) {
       else                       pendKri += pd.amount;
       pendErz += pd.sideErz || 0;
       pendKri += pd.sideKri || 0;
-      // Spiegel von wrRoutePending: Ring-Routen werfen zusätzlich 50 % Erz und
-      // 25 % davon als Kristall ab.
+      // Wie in wrRoutePending beziehen sich beide Nebenprodukte auf die Routenmenge.
       const unitsO = wrRouteUnits(m, t);
       const rate = kutO < 1 ? 0                                                  // 🚀 27ao
         : Math.min(wrRouteRate(t, r.richness, cnt) * wrRouteMult(planet, m),     // 🗺️ 2026-09-13
                    unitsO > 0 ? kutO * WR_KUTTER_CARGO / unitsO : Infinity);
       const ring = (t === 'plasmoid' || t === 'quantum');
       day.erz = (t === 'erz' ? rate : 0) + (ring ? rate * 0.5 : 0);
-      day.kri = (t === 'kristall' ? rate : 0) + (ring ? rate * 0.5 * 0.25 : 0);
-      day.pla = t === 'plasmoid' ? rate : 0;
-      day.qua = t === 'quantum'  ? rate : 0;
+      day.kri = (t === 'kristall' ? rate : 0) + (ring ? rate * 0.25 : 0);
+      day.pla = t === 'plasmoid' && wrResMinable(m, t) ? rate : 0;
+      day.qua = t === 'quantum' && wrResMinable(m, t) ? rate : 0;
     }
     dayErz += day.erz; dayKri += day.kri; dayPla += day.pla; dayQua += day.qua;
     const bereit = wreck
@@ -5990,7 +5979,7 @@ function wrRoutesHtml(m) {
     //   ⚠️ ÜBERTRAGBAR: Zwei Aussagen in einem `white-space: nowrap`-Element sind keine
     //   Formatierung, sondern eine Breitenforderung an alle Nachbarn.
     amtTxt = `<span class="wr-route-amt-v">${wrResListe(day, '/Tag', '+', '<br>') || '—'}</span>`
-           + (bereit > 0
+           + (pausiertK ? '' : bereit > 0
                 ? `<span class="wr-sub">${wrFmt(bereit)} liegen bereit</span>`
                 : '<span class="wr-sub">gerade eingesammelt</span>');
     // ⚠️ Die Rate stand hier ein zweites Mal — rechts steht sie als Tagesleistung, und
@@ -5998,15 +5987,17 @@ function wrRoutesHtml(m) {
     // zusätzlich in den Untertitel. Beim Wrack entfällt der Abtrag ebenfalls: wofür man
     // ihn braucht — „wann ist das Feld leer" — rechnet die Hinweiszeile darunter aus.
     const sub = wreck
-      ? `${cnt}× Bergungsschiff · noch `
-        + `${wrFmt(planet ? wrWreckLeft(planet) : 0)} im Feld · `
+      ? `${wrFmt(cnt)}× Bergungsschiff · `
+        + (planet ? `noch ${wrFmt(wrWreckLeft(planet))} im Feld · ` : '')
         + `${wrFmt(wrRouteFuel(cnt))} ${wrIc('kri')}/Tag`
-      : `${cnt}× Röstkomet · ${pausiertK ? '⚠️ kein Kutter' : `${kutO}× Kutter`} · ${'★'.repeat(Math.max(1, Math.min(5, r.richness || 1)))}`;
+      : `${wrFmt(cnt)}× Röstkomet · ${pausiertK ? 'kein Kutter' : `${wrFmt(kutO)}× Kutter · ${wrFmt(kutO * WR_KUTTER_CARGO)} Fracht/Tag`} · ${'★'.repeat(Math.max(1, Math.min(5, r.richness || 1)))}`;
 
     // ⬇️ JP 2026-07-29: „Bei den Bergungs-Trupps fehlt es noch an Information, wie lange
     // noch abgebaut wird und wann erwarteter Rückflug ist."
     let hinweis = '';
-    if (wreck) {
+    if (!planet) {
+      hinweis = '<span class="wr-route-eta">Planet noch nicht geladen.</span>';
+    } else if (wreck) {
       const rate = wrWreckRate(cnt);
       // Der bereits aufgelaufene, noch nicht eingesammelte Ertrag zählt schon gegen das Feld —
       // sonst rechnet die Prognose einen Vorrat mit, der faktisch vergeben ist.
@@ -6016,14 +6007,14 @@ function wrRoutesHtml(m) {
           kehren beim nächsten Einsammeln heim.</span>`;
       } else if (rate > 0) {
         const days = rest / rate;
-        hinweis = `<span class="wr-route-eta">⏳ Feld leer in <strong>${wrDays(days)}</strong>
+        hinweis = `<span class="wr-route-eta">${wrIc('time')} Feld leer in <strong>${wrDays(days)}</strong>
           <span class="wr-sub">(${wrWhen(Date.now() + days * 86400000)}) → dann fliegen die
           ${cnt} Bergungsschiffe zurück</span></span>`;
       }
     } else if (pausiertK) {
       // 🚀 27ao (JP: „alle pausieren, aber Hinweiszeichen geben")
       hinweis = `<span class="wr-route-eta wr-bad">⚠️ <strong>Pausiert — kein Kutter.</strong>
-        Tippe den Planeten an und stelle Espresso-Kutter dazu (je ${WR_KUTTER_CARGO} Einheiten/Tag).</span>`;
+        Ergänze Espresso-Kutter (je ${WR_KUTTER_CARGO} Einheiten/Tag).</span>`;
     } else if (cnt > 0) {
       // Rohstoff-Routen laufen unbefristet — begrenzt ist nur der Treibstoff.
       const reachOne = Math.floor(stock / wrRouteFuel(cnt));
@@ -6040,11 +6031,13 @@ function wrRoutesHtml(m) {
       <div class="wr-route">
         <span class="wr-fl-art">${wrShipArt(wreck ? 'berger' : 'ernter', 'wr-mini wr-mini-md')}</span>
         <span class="wr-route-txt">
-          <strong>${wreck ? '♻️ ' : ''}${_wrEsc(r.name || 'Planet')}</strong>
+          <strong>${wreck ? wrIc('salvage') : wrResIc(r.type)} ${_wrEsc(planet?.name || r.name || 'Planet')}</strong>
           <span class="wr-sub">${sub}</span>
           ${hinweis}
         </span>
         <span class="wr-route-amt">${amtTxt}</span>
+        ${planet?.cleared_by && (!wreck || wrWreckLeft(planet) > 0)
+          ? `<button class="wr-btn wr-btn-sm" data-wr-edit-route="${_wrEsc(rk)}">${wreck ? 'Bergung anpassen' : pausiertK ? 'Kutter zuweisen' : 'Abbau anpassen'}</button>` : ''}
       </div>`;
   }
   const short = fuelSum > stock + pendKri;
@@ -6053,7 +6046,7 @@ function wrRoutesHtml(m) {
   const tagTxt  = wrResListe({ erz: dayErz, kri: dayKri, pla: dayPla, qua: dayQua }, '/Tag');
   return `
     <div class="wr-card">
-      <div class="wr-card-title">🛰️ Dauerernte &amp; Bergung
+      <div class="wr-card-title">${wrIc('mine')} Dauerernte &amp; Bergung
         <span class="wr-sub">— stationierte Schiffe verteidigen den Hafen NICHT mit</span></div>
       <div class="wr-sub" style="padding-bottom:4px">Ein Wrackfeld ist <strong>endlich und
         geteilt</strong> — ein Mitspieler kann schneller abbauen, dann ist es früher leer als
@@ -7994,6 +7987,12 @@ function wrCanvasClick(ev) {
 // ⚠️ ÜBERTRAGBARE LEHRE: `hidden` heisst NICHT „nicht im DOM". Eine Existenzprüfung auf
 // ein bloss verstecktes Element ist immer wahr — die richtige Frage ist, welcher Tab
 // gerade AKTIV ist (`_wrTab`), nicht ob ein Container existiert.
+function wrScrollPanel(panel) {
+  if (!panel) return;
+  panel.style.scrollMarginTop = ((_wrEl.querySelector('.wr-sticky')?.offsetHeight || 0) + 10) + 'px';
+  panel.scrollIntoView({block:'start', behavior:'instant'});
+}
+
 function wrRefreshDetail() {
   const d = document.getElementById('wr-detail');
   // Nur auf der Sternkarte lohnt der billige Teil-Redraw (er lässt den Canvas stehen).
@@ -8122,17 +8121,13 @@ function wrBindEvents() {
     const goCol = e.target.closest('[data-wr-goto-colony]');
     if (goCol) {
       const pid = goCol.getAttribute('data-wr-goto-colony');
+      if (_wrGarSel?.planetId !== pid) _wrGarMode = 'garrison';
       _wrTab = 'hafen';          // wrSetTab() würde bei gleichem Tab früh aussteigen
       _wrSec.colonies = true;    // Abschnitt offen, falls zugeklappt
       _wrColOpen = pid;          // genau diese Kolonie aufklappen
       wrRender();
-      // Nach dem Neuaufbau zur Kolonie scrollen — sonst landet man oben und sucht sie.
-      setTimeout(() => {
-        try {
-          document.querySelector(`[data-wr-coltoggle="${pid}"]`)
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } catch (err) {}
-      }, 60);
+      const row = Array.from(_wrEl.querySelectorAll('[data-wr-coltoggle]')).find(el => el.dataset.wrColtoggle === pid);
+      wrScrollPanel(goCol.hasAttribute('data-wr-to-garrison') ? _wrEl.querySelector('.wr-col-body .wr-gar') || row : row);
       return;
     }
     // ⚔️ Fälligen Angriff von Hand auswerten.
@@ -8310,6 +8305,25 @@ function wrBindEvents() {
       _wrCart = _wrCart || {};
       _wrCart[key] = Math.max(0, Math.min(50, (parseInt(_wrCart[key], 10) || 0) + parseInt(d, 10)));
       wrRender();
+      return;
+    }
+    const edit = e.target.closest('[data-wr-edit-route]');
+    if (edit) {
+      const key = edit.dataset.wrEditRoute;
+      const planet = wrPlanetById(wrRoutes(_wrMember)[key]?.planetId || key.replace(/:w$/, ''));
+      if (!planet) return;
+      _wrTab = 'karte';
+      _wrSel = { planet };
+      wrRender();
+      const detail = _wrEl.querySelector('#wr-detail');
+      wrScrollPanel(Array.from(detail?.querySelectorAll('[data-wr-panel]') || []).find(el => el.dataset.wrPanel === key) || detail);
+      return;
+    }
+    const fill = e.target.closest('[data-wr-fill]');
+    if (fill) {
+      _wrRouteSelK = _wrRouteSelK || {};
+      _wrRouteSelK[fill.dataset.wrFill] = Number(fill.dataset.count);
+      wrRefreshDetail();
       return;
     }
     const rAdj = e.target.closest('[data-wr-route]');
@@ -10294,6 +10308,10 @@ function wrStartLoop() {
       const rem = Date.parse(g.arriveAt) - Date.now();
       for (const eta of document.querySelectorAll(`[data-wr-gareta="${g.id}"]`)) {
         eta.textContent = wrCountdown(rem);
+        const boost = eta.closest('.wr-gar-trip')?.querySelector('.wr-gar-boost');
+        if (rem < (WR_BOOST_MINUTES + 5) * 60000 && boost?.querySelector('[data-wr-boost]')) {
+          boost.innerHTML = wrBoostBtnHtml(_wrMember, g, Date.parse(g.arriveAt), wrPlanetById(g.planetId)?.ring);
+        }
       }
       if (rem <= 0) garDue = true;
     }

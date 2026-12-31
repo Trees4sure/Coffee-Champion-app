@@ -521,3 +521,46 @@ test('Rückruf behält das Kolonieschiff und sperrt weitere Reiseaktionen', () =
   trip.returnAt = time(-1);
   assert.match(wrTripHtml(m,trip), /data-wr-claim=/);
 });
+
+test('Garnison zeigt dieselbe Reise im Hafen und in der Flotte, auch bei gesperrtem Boost', () => {
+  const { wrGarrisonFleetHtml, wrGarrisonHtml } = run('({wrGarrisonFleetHtml, wrGarrisonHtml})');
+  const trip = {id:'g2',planetId:'p1',kind:'recall',ships:{jaeger:8,schlachtschiff:2},
+    arriveAt:new Date(Date.now()+7200000).toISOString()};
+  const m = {id:'lokal',space:{fleets:{},garrison:{p1:{ships:{kutter:2}}},garrisonTrips:[trip]}};
+  const p = {id:'p1',ring:2,colony_level:3};
+  const views = () => [wrGarrisonFleetHtml(m),wrGarrisonHtml(m,p)];
+  for (const html of views()) {
+    assert.match(html,/wr-scene-garrison/);
+    assert.match(html,/data-wr-gareta="g2"/);
+    assert.match(html,/data-wr-boost="g2"/);
+    assert.match(html,/ship_schlachtschiff.png/);
+    assert.match(html,/300 CC\/Tag/);
+    assert.doesNotMatch(html,/data-wr-garsend/);
+  }
+  trip.arriveAt = new Date(Date.now()+1200000).toISOString();
+  for (const html of views()) assert.doesNotMatch(html,/data-wr-boost=/);
+  m.space.fleets.mothballed = {jaeger:1};
+  assert.match(wrGarrisonFleetHtml(m), /data-wr-garpull="p1"\s+disabled/);
+  assert.doesNotMatch(wrGarrisonHtml(m,p),/300 CC\/Tag/);
+});
+
+test('Abbau und Bergung haben getrennte Ziele, Frachtraum und keine automatische Buchung', () => {
+  const { wrRoutePanelHtml, wrRoutesHtml } = run('({wrRoutePanelHtml,wrRoutesHtml})');
+  const p = {id:'a',resource_type:'erz',richness:5,wreck_left:5500,cleared_by:'ich'};
+  const a = {planetId:'a',type:'erz',richness:5,count:3,kutter:1,lastClaim:new Date().toISOString()};
+  const m = {id:'ich',space:{routes:{a,'a:w':{...a,mode:'wreck',count:4}},fleets:{home:{ships:{kutter:12345}}}}};
+  const html = wrRoutePanelHtml(m,p);
+  assert.match(html,/wr-scene-mine/);
+  assert.match(html,/wr-scene-salvage/);
+  assert.match(html,/data-wr-panel="a:w"/);
+  assert.match(html,/20 von 60 benötigten Einheiten/);
+  assert.match(html,/data-wr-fill="a" data-count="3"/);
+  assert.doesNotMatch(html,/data-wr-routeset=/);
+  assert.equal(a.kutter,1);
+  a.kutter = 0;
+  assert.match(wrRoutesHtml(m),/Planet noch nicht geladen/);
+  assert.doesNotMatch(wrRoutesHtml(m),/Feld abgetragen|data-wr-edit-route=/);
+  p.wreck_left = 0;
+  assert.doesNotMatch(wrRoutePanelHtml(m,p),/wr-scene-salvage/);
+  assert.match(wrRoutePanelHtml(m,p),/data-wr-routeset="a:3:res:3"/);
+});
